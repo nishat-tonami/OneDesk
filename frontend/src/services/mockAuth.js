@@ -1,6 +1,28 @@
 import { mockStudent } from '../data/mockData.js'
 
-const STORAGE_KEY = 'onedesk_demo_user'
+const STUDENT_STORAGE_KEY = 'onedesk_demo_user'
+const STAFF_STORAGE_KEY = 'onedesk_demo_staff_user'
+
+const STAFF_ROLES = {
+  officer: 'Clearance Officer',
+  authority: 'Department Authority',
+  registrar: 'Registrar Staff',
+}
+
+const STAFF_CREDENTIALS = {
+  officer: {
+    identifier: 'CO001',
+    password: 'demo123',
+  },
+  authority: {
+    identifier: 'DA001',
+    password: 'demo123',
+  },
+  registrar: {
+    identifier: 'RS001',
+    password: 'demo123',
+  },
+}
 
 export function loginWithMockData(identifier, password) {
   const normalizedIdentifier = identifier.trim().toLowerCase()
@@ -27,7 +49,7 @@ export function loginWithMockData(identifier, password) {
     phone: mockStudent.phone,
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(safeUser))
+  localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(safeUser))
 
   return {
     success: true,
@@ -35,8 +57,37 @@ export function loginWithMockData(identifier, password) {
   }
 }
 
+export function loginAsStaff(staffRole, identifier, password) {
+  const credentials = STAFF_CREDENTIALS[staffRole]
+
+  if (
+    !credentials ||
+    identifier.trim().toLowerCase() !== credentials.identifier.toLowerCase() ||
+    password !== credentials.password
+  ) {
+    return {
+      success: false,
+      message: 'Invalid staff ID or password.',
+    }
+  }
+
+  const staffUser = {
+    id: credentials.identifier,
+    role: staffRole,
+    name: STAFF_ROLES[staffRole] || 'Staff User',
+    loginTime: new Date().toISOString(),
+  }
+
+  localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffUser))
+
+  return {
+    success: true,
+    user: staffUser,
+  }
+}
+
 export function getCurrentUser() {
-  const stored = localStorage.getItem(STORAGE_KEY)
+  const stored = localStorage.getItem(STUDENT_STORAGE_KEY)
 
   if (!stored) {
     return null
@@ -45,11 +96,27 @@ export function getCurrentUser() {
   try {
     return JSON.parse(stored)
   } catch {
-    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(STUDENT_STORAGE_KEY)
+    return null
+  }
+}
+
+export function getCurrentStaffUser() {
+  const stored = localStorage.getItem(STAFF_STORAGE_KEY)
+
+  if (!stored) {
+    return null
+  }
+
+  try {
+    return JSON.parse(stored)
+  } catch {
+    localStorage.removeItem(STAFF_STORAGE_KEY)
     return null
   }
 }
 
 export function logoutMockUser() {
-  localStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(STUDENT_STORAGE_KEY)
+  localStorage.removeItem(STAFF_STORAGE_KEY)
 }

@@ -7,11 +7,84 @@ import {
   LockKeyhole,
   Route,
   UserRound,
+  ChevronDown,
+  GraduationCap,
+  ShieldCheck,
+  Building2,
+  ClipboardList,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
-import { getCurrentUser, loginWithMockData } from '../services/mockAuth.js'
+import { getCurrentUser, getCurrentStaffUser, loginWithMockData, loginAsStaff } from '../services/mockAuth.js'
+
+const ROLES = [
+  { value: 'student', label: 'Student', icon: GraduationCap },
+  { value: 'officer', label: 'Clearance Officer', icon: ShieldCheck },
+  { value: 'authority', label: 'Department Authority', icon: Building2 },
+  { value: 'registrar', label: 'Registrar Staff', icon: ClipboardList },
+]
+
+const ROLE_CONTENT = {
+  student: {
+    eyebrow: 'STUDENT PORTAL',
+    description: 'Sign in to view notices, submit document requests, and track your current applications.',
+  },
+  officer: {
+    eyebrow: 'CLEARANCE PORTAL',
+    description: 'Sign in to review and manage student clearance requests.',
+  },
+  authority: {
+    eyebrow: 'DEPARTMENT PORTAL',
+    description: 'Sign in to verify academic document requests and manage departmental reviews.',
+  },
+  registrar: {
+    eyebrow: 'REGISTRAR PORTAL',
+    description: 'Sign in to process academic document requests and manage final verification.',
+  },
+}
+
+const ROLE_HERO_CONTENT = {
+  student: {
+    eyebrow: 'SUST ONEDESK',
+    headline: 'Follow your request without chasing office updates.',
+    description: 'Request academic documents online and see the progress of each application from submission to collection.',
+  },
+  officer: {
+    eyebrow: 'SUST ONEDESK',
+    headline: 'Review clearance requests without the paperwork chase.',
+    description: 'Review student clearance information and manage requests through a clear digital workflow.',
+  },
+  authority: {
+    eyebrow: 'SUST ONEDESK',
+    headline: 'Verify academic requests with a clear workflow.',
+    description: 'Review and verify student academic document requests efficiently.',
+  },
+  registrar: {
+    eyebrow: 'SUST ONEDESK',
+    headline: 'Process academic documents with complete visibility.',
+    description: 'Review, verify, and process document requests through one centralized workflow.',
+  },
+}
+
+const ROLE_IDENTIFIER_FIELD = {
+  student: {
+    label: 'Student ID',
+    placeholder: 'Enter your student ID',
+  },
+  officer: {
+    label: 'Staff ID',
+    placeholder: 'Enter your staff ID',
+  },
+  authority: {
+    label: 'Staff ID',
+    placeholder: 'Enter your staff ID',
+  },
+  registrar: {
+    label: 'Staff ID',
+    placeholder: 'Enter your staff ID',
+  },
+}
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -19,17 +92,51 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [selectedRole, setSelectedRole] = useState('student')
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const dropdownRef = useRef(null)
+
+  const currentRole = ROLES.find((role) => role.value === selectedRole)
 
   useEffect(() => {
     if (getCurrentUser()) {
       navigate('/student/dashboard', { replace: true })
+    } else if (getCurrentStaffUser()) {
+      navigate('/staff/dashboard', { replace: true })
     }
   }, [navigate])
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false)
+      }
+    }
+
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [isDropdownOpen])
 
   function handleSubmit(event) {
     event.preventDefault()
     setError('')
 
+    // Staff roles
+    if (selectedRole !== 'student') {
+      const result = loginAsStaff(selectedRole, identifier, password)
+
+      if (!result.success) {
+        setError(result.message)
+        return
+      }
+
+      navigate('/staff/dashboard', { replace: true })
+      return
+    }
+
+    // Student role
     const result = loginWithMockData(identifier, password)
 
     if (!result.success) {
@@ -57,7 +164,7 @@ export default function LoginPage() {
 
         <div className="w-full max-w-[430px] mx-auto my-auto py-12">
           <p className="text-xs font-black uppercase tracking-[0.17em] text-primary">
-            Student Portal
+            {ROLE_CONTENT[selectedRole].eyebrow}
           </p>
 
           <h1 className="mt-3 text-3xl sm:text-4xl font-black tracking-[-0.035em] text-ink">
@@ -65,14 +172,86 @@ export default function LoginPage() {
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-muted">
-            Sign in to view notices, submit document requests, and track your
-            current applications.
+            {ROLE_CONTENT[selectedRole].description}
           </p>
 
           <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+            <div className="block" ref={dropdownRef}>
+              <span className="text-sm font-bold text-ink">
+                Login as:
+              </span>
+
+              <div className="mt-2 relative">
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="w-full h-12 rounded-xl border border-[#DDE6F3] bg-white px-4 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition flex items-center justify-between gap-2 hover:border-primary/30"
+                >
+                  <div className="flex items-center gap-3">
+                    {currentRole && (
+                      <>
+                        {currentRole.icon &&
+                          (() => {
+                            const Icon = currentRole.icon
+                            return (
+                              <Icon
+                                size={18}
+                                className="text-[#8997AA] flex-shrink-0"
+                              />
+                            )
+                          })()}
+                        <span className="font-bold text-ink">
+                          {currentRole.label}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <ChevronDown
+                    size={18}
+                    className={`text-[#8997AA] flex-shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {isDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 rounded-xl border border-[#DDE6F3] bg-white shadow-lg z-10 overflow-hidden">
+                    {ROLES.map((role) => {
+                      const Icon = role.icon
+                      const isSelected = role.value === selectedRole
+
+                      return (
+                        <button
+                          key={role.value}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRole(role.value)
+                            setIsDropdownOpen(false)
+                          }}
+                          className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${isSelected
+                              ? 'bg-primary/10 text-primary'
+                              : 'text-ink hover:bg-[#F5F8FD]'
+                            }`}
+                        >
+                          {Icon && (
+                            <Icon
+                              size={18}
+                              className="flex-shrink-0"
+                            />
+                          )}
+                          <span className="font-bold text-sm">
+                            {role.label}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
             <label className="block">
               <span className="text-sm font-bold text-ink">
-                Student ID / Email
+                {ROLE_IDENTIFIER_FIELD[selectedRole].label}
               </span>
 
               <div className="mt-2 relative">
@@ -85,7 +264,7 @@ export default function LoginPage() {
                   type="text"
                   value={identifier}
                   onChange={(event) => setIdentifier(event.target.value)}
-                  placeholder="Enter your student ID or email"
+                  placeholder={ROLE_IDENTIFIER_FIELD[selectedRole].placeholder}
                   autoComplete="username"
                   className="w-full h-12 rounded-xl border border-[#DDE6F3] bg-white pl-11 pr-4 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition"
                 />
@@ -156,16 +335,15 @@ export default function LoginPage() {
 
         <div className="relative w-full max-w-[580px]">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-white/65">
-            SUST OneDesk
+            {ROLE_HERO_CONTENT[selectedRole].eyebrow}
           </p>
 
           <h2 className="mt-4 text-4xl xl:text-5xl font-black tracking-[-0.04em] leading-tight">
-            Follow your request without chasing office updates.
+            {ROLE_HERO_CONTENT[selectedRole].headline}
           </h2>
 
           <p className="mt-5 text-base leading-7 text-white/72 max-w-[520px]">
-            Request academic documents online and see the progress of each
-            application from submission to collection.
+            {ROLE_HERO_CONTENT[selectedRole].description}
           </p>
 
           <div className="mt-9 grid grid-cols-2 gap-4">

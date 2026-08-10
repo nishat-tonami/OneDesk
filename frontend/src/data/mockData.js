@@ -117,3 +117,63 @@ export const dashboardStats = {
   totalRequests: requests.length,
   unreadNotices: notices.length,
 }
+
+// Staff Dashboard Mock Data
+export const staffRequests = [
+  {
+    id: 'OD-2026-0157',
+    studentName: 'Nishat Anjum Tonami',
+    studentId: '2022831052',
+    documentType: 'Certificate',
+    currentStage: 'Department Review',
+    status: 'In Progress',
+    submittedAt: '10 Aug 2026',
+  },
+  {
+    id: 'OD-2026-0156',
+    studentName: 'Md. Raihan Khan',
+    studentId: '2022831045',
+    documentType: 'Transcript',
+    currentStage: 'Clearance Review',
+    status: 'In Progress',
+    submittedAt: '10 Aug 2026',
+  },
+  {
+    id: 'OD-2026-0155',
+    studentName: 'Sarah Johnson',
+    studentId: '2022831038',
+    documentType: 'Grade Sheet',
+    currentStage: 'Verification',
+    status: 'In Progress',
+    submittedAt: '09 Aug 2026',
+  },
+  {
+    id: 'OD-2026-0154',
+    studentName: 'Ahmad Hassan',
+    studentId: '2022831021',
+    documentType: 'Certificate',
+    currentStage: 'Ready for Processing',
+    status: 'Pending',
+    submittedAt: '08 Aug 2026',
+  },
+  {
+    id: 'OD-2026-0148',
+    studentName: 'Emily Davis',
+    studentId: '2022831009',
+    documentType: 'Transcript',
+    currentStage: 'Department Review',
+    status: 'In Progress',
+    submittedAt: '08 Aug 2026',
+  },
+]
+
+export const staffDashboardStats = {
+  pendingRequests: staffRequests.filter((r) => r.status === 'Pending').length,
+  pendingClearance: staffRequests.filter((r) => r.currentStage === 'Clearance Review').length,
+  pendingVerification: staffRequests.filter((r) => r.currentStage === 'Verification').length,
+  readyForProcessing: staffRequests.filter((r) => r.currentStage === 'Ready for Processing').length,
+}
+
+export const certificateRequests = staffRequests.filter((r) => r.documentType === 'Certificate')
+export const transcriptRequests = staffRequests.filter((r) => r.documentType === 'Transcript')
+export const gradeSheetRequests = staffRequests.filter((r) => r.documentType === 'Grade Sheet')
