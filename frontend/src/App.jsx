@@ -8,6 +8,14 @@ import Notices from './pages/student/Notices.jsx'
 import Profile from './pages/student/Profile.jsx'
 import RequestDetails from './pages/student/RequestDetails.jsx'
 import ProtectedStudentRoute from './components/student/ProtectedStudentRoute.jsx'
+import StaffDashboard from './pages/staff/StaffDashboard.jsx'
+import ProtectedStaffRoute from './components/staff/ProtectedStaffRoute.jsx'
+import CertificateQueue from './pages/staff/CertificateQueue.jsx'
+import CertificateReview from './pages/staff/CertificateReview.jsx'
+import TranscriptVerification from './pages/staff/TranscriptVerification.jsx'
+import TranscriptVerificationReview from './pages/staff/TranscriptVerificationReview.jsx'
+import GradeSheetRequests from './pages/staff/GradeSheetRequests.jsx'
+import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -75,6 +83,70 @@ export default function App() {
           <StudentRoute>
             <Profile />
           </StudentRoute>
+        }
+      />
+
+      {/* Staff Portal */}
+      <Route
+        path="/staff/dashboard"
+        element={
+          <ProtectedStaffRoute>
+            <StaffDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['officer']}>
+            <CertificateQueue />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/certificates/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['officer']}>
+            <CertificateReview />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/transcripts/verification"
+        element={
+          <ProtectedStaffRoute allowedRoles={['authority']}>
+            <TranscriptVerification />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/transcripts/verification/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['authority']}>
+            <TranscriptVerificationReview />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['registrar']}>
+            <GradeSheetRequests />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/grade-sheets/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['registrar']}>
+            <GradeSheetReview />
+          </ProtectedStaffRoute>
         }
       />
 
