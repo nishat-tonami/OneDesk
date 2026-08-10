@@ -9,11 +9,30 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
+import { loginWithMockData } from '../services/mockAuth.js'
 
 export default function LoginPage() {
+  const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+
+    const result = loginWithMockData(identifier, password)
+
+    if (!result.success) {
+      setError(result.message)
+      return
+    }
+
+    navigate('/student/dashboard', { replace: true })
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F8FD] grid lg:grid-cols-[0.88fr_1.12fr]">
@@ -44,10 +63,7 @@ export default function LoginPage() {
             current applications.
           </p>
 
-          <form
-            className="mt-8 space-y-5"
-            onSubmit={(event) => event.preventDefault()}
-          >
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
             <label className="block">
               <span className="text-sm font-bold text-ink">
                 Student ID / Email
@@ -61,7 +77,10 @@ export default function LoginPage() {
 
                 <input
                   type="text"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
                   placeholder="Enter your student ID or email"
+                  autoComplete="username"
                   className="w-full h-12 rounded-xl border border-[#DDE6F3] bg-white pl-11 pr-4 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition"
                 />
               </div>
@@ -80,7 +99,10 @@ export default function LoginPage() {
 
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                   placeholder="Enter your password"
+                  autoComplete="current-password"
                   className="w-full h-12 rounded-xl border border-[#DDE6F3] bg-white pl-11 pr-12 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition"
                 />
 
@@ -94,6 +116,12 @@ export default function LoginPage() {
                 </button>
               </div>
             </label>
+
+            {error && (
+              <div className="rounded-xl border border-[#F1CCCC] bg-[#FFF6F6] px-4 py-3 text-xs font-semibold text-[#A94242]">
+                {error}
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-4 text-xs">
               <label className="inline-flex items-center gap-2 text-muted">
@@ -113,7 +141,6 @@ export default function LoginPage() {
               Login
             </button>
           </form>
-
         </div>
       </div>
 
