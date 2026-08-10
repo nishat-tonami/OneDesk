@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getCurrentUser } from '../services/mockAuth.js'
 import Logo from './Logo.jsx'
 
 const navItems = [
@@ -11,6 +12,8 @@ const navItems = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const currentUser = getCurrentUser()
+  const portalPath = currentUser ? '/student/dashboard' : '/login'
 
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-white/95 backdrop-blur-xl">

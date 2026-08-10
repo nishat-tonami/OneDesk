@@ -10,6 +10,7 @@ import {
   University,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { getCurrentUser } from '../services/mockAuth.js'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
 import FeatureCard from '../components/FeatureCard.jsx'
@@ -81,6 +82,8 @@ function getGreeting() {
 
 export default function LandingPage() {
   const greeting = getGreeting()
+  const currentUser = getCurrentUser()
+  const portalPath = currentUser ? '/student/dashboard' : '/login'
 
   return (
     <div className="min-h-screen bg-white text-ink">
@@ -113,8 +116,8 @@ export default function LandingPage() {
               </p>
 
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
-                <Link to="/login" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_16px_35px_rgba(45,104,196,0.24)] hover:bg-primary-dark transition-colors">
-                  Enter portal <ArrowRight size={17} />
+                <Link to={portalPath} className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_16px_35px_rgba(45,104,196,0.24)] hover:bg-primary-dark transition-colors">
+                  {currentUser ? 'Open Dashboard' : 'Enter portal'} <ArrowRight size={17} />
                 </Link>
                 <a href="#features" className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white border border-[#DCE6F4] text-sm font-extrabold text-ink hover:text-primary hover:border-primary/25 transition-colors">
                   Explore features

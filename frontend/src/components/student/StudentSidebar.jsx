@@ -6,14 +6,15 @@ import {
   PlusCircle,
   UserRound,
 } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 import Logo from '../Logo.jsx'
 
 const items = [
-  { label: 'Dashboard', icon: Home, active: true },
-  { label: 'My Requests', icon: FileText },
-  { label: 'Apply Document', icon: PlusCircle },
-  { label: 'Notices', icon: Bell },
-  { label: 'Profile', icon: UserRound },
+  { label: 'Dashboard', icon: Home, to: '/student/dashboard' },
+  { label: 'My Requests', icon: FileText, to: '/student/requests' },
+  { label: 'Apply Document', icon: PlusCircle, to: '/student/apply' },
+  { label: 'Notices', icon: Bell, to: '/student/notices' },
+  { label: 'Profile', icon: UserRound, to: '/student/profile' },
 ]
 
 export default function StudentSidebar({ onLogout }) {
@@ -22,19 +23,21 @@ export default function StudentSidebar({ onLogout }) {
       <Logo light />
 
       <nav className="mt-10 space-y-1.5">
-        {items.map(({ label, icon: Icon, active }) => (
-          <button
+        {items.map(({ label, icon: Icon, to }) => (
+          <NavLink
             key={label}
-            type="button"
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-left transition-colors ${
-              active
-                ? 'bg-white/14 text-white'
-                : 'text-white/65 hover:bg-white/8 hover:text-white'
-            }`}
+            to={to}
+            className={({ isActive }) =>
+              `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
+                isActive
+                  ? 'bg-white/14 text-white'
+                  : 'text-white/65 hover:bg-white/8 hover:text-white'
+              }`
+            }
           >
             <Icon size={18} />
             {label}
-          </button>
+          </NavLink>
         ))}
       </nav>
 

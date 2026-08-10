@@ -8,10 +8,10 @@ import {
   Route,
   UserRound,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
-import { loginWithMockData } from '../services/mockAuth.js'
+import { getCurrentUser, loginWithMockData } from '../services/mockAuth.js'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -19,6 +19,12 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (getCurrentUser()) {
+      navigate('/student/dashboard', { replace: true })
+    }
+  }, [navigate])
 
   function handleSubmit(event) {
     event.preventDefault()
