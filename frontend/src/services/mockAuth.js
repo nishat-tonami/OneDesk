@@ -1,5 +1,3 @@
-import { mockStudent } from '../data/mockData.js'
-
 const STUDENT_STORAGE_KEY = 'onedesk_demo_user'
 const STAFF_STORAGE_KEY = 'onedesk_demo_staff_user'
 
@@ -9,114 +7,127 @@ const STAFF_ROLES = {
   registrar: 'Registrar Staff',
 }
 
-const STAFF_CREDENTIALS = {
-  officer: {
-    identifier: 'CO001',
-    password: 'demo123',
-  },
-  authority: {
-    identifier: 'DA001',
-    password: 'demo123',
-  },
-  registrar: {
-    identifier: 'RS001',
-    password: 'demo123',
-  },
-}
+const STAFF_USERS = {
+  officer: [
+    {
+      id: 'CO001',
+      name: 'Clearance Officer',
+      password: 'demo123',
+      role: 'officer',
+    },
+  ],
 
-export function loginWithMockData(identifier, password) {
-  const normalizedIdentifier = identifier.trim().toLowerCase()
+  authority: [
+    {
+      id: 'DH001',
+      name: 'Software Engineering Department Head',
+      password: 'demo123',
+      role: 'authority',
+      authorityType: 'department_head',
+      department: 'Software Engineering',
+    },
+    {
+      id: 'DH002',
+      name: 'Computer Science Department Head',
+      password: 'demo123',
+      role: 'authority',
+      authorityType: 'department_head',
+      department: 'Computer Science',
+    },
+    {
+      id: 'DH003',
+      name: 'Electrical Engineering Department Head',
+      password: 'demo123',
+      role: 'authority',
+      authorityType: 'department_head',
+      department: 'Electrical Engineering',
+    },
+    {
+      id: 'HO001',
+      name: 'Hall Officer',
+      password: 'demo123',
+      role: 'authority',
+      authorityType: 'hall_officer',
+    },
+    {
+      id: 'LO001',
+      name: 'Library Officer',
+      password: 'demo123',
+      role: 'authority',
+      authorityType: 'library_officer',
+    },
+  ],
 
-  const matchesIdentity =
-    normalizedIdentifier === mockStudent.id.toLowerCase() ||
-    normalizedIdentifier === mockStudent.email.toLowerCase()
-
-  if (!matchesIdentity || password !== mockStudent.password) {
-    return {
-      success: false,
-      message: 'Invalid Student ID / email or password.',
-    }
-  }
-
-  const safeUser = {
-    id: mockStudent.id,
-    name: mockStudent.name,
-    email: mockStudent.email,
-    role: mockStudent.role,
-    department: mockStudent.department,
-    session: mockStudent.session,
-    semester: mockStudent.semester,
-    phone: mockStudent.phone,
-  }
-
-  localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(safeUser))
-
-  return {
-    success: true,
-    user: safeUser,
-  }
+  registrar: [
+    {
+      id: 'RS001',
+      name: 'Registrar Staff',
+      password: 'demo123',
+      role: 'registrar',
+    },
+  ],
 }
 
 export function loginAsStaff(staffRole, identifier, password) {
-  const credentials = STAFF_CREDENTIALS[staffRole]
+  const users = STAFF_USERS[staffRole] || []
 
-  if (
-    !credentials ||
-    identifier.trim().toLowerCase() !== credentials.identifier.toLowerCase() ||
-    password !== credentials.password
-  ) {
+  const user = users.find(
+    (staff) =>
+      staff.id.toLowerCase() === identifier.trim().toLowerCase() &&
+      staff.password === password
+  )
+
+  if (!user) {
     return {
       success: false,
       message: 'Invalid staff ID or password.',
     }
   }
 
-  const staffUser = {
-    id: credentials.identifier,
-    role: staffRole,
-    name: STAFF_ROLES[staffRole] || 'Staff User',
+  const sessionUser = {
+    id: user.id,
+    name: user.name,
+    role: user.role,
+    authorityType: user.authorityType || null,
+    department: user.department || null,
     loginTime: new Date().toISOString(),
   }
 
-  localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffUser))
+  localStorage.setItem(
+    STAFF_STORAGE_KEY,
+    JSON.stringify(sessionUser)
+  )
 
   return {
     success: true,
-    user: staffUser,
-  }
-}
-
-export function getCurrentUser() {
-  const stored = localStorage.getItem(STUDENT_STORAGE_KEY)
-
-  if (!stored) {
-    return null
-  }
-
-  try {
-    return JSON.parse(stored)
-  } catch {
-    localStorage.removeItem(STUDENT_STORAGE_KEY)
-    return null
+    user: sessionUser,
   }
 }
 
 export function getCurrentStaffUser() {
-  const stored = localStorage.getItem(STAFF_STORAGE_KEY)
+  const storedUser = localStorage.getItem(STAFF_STORAGE_KEY)
 
-  if (!stored) {
+  if (!storedUser) {
     return null
   }
 
   try {
-    return JSON.parse(stored)
-  } catch {
+    return JSON.parse(storedUser)
+  } catch (error) {
+    console.error('Failed to parse staff session:', error)
     localStorage.removeItem(STAFF_STORAGE_KEY)
     return null
   }
 }
 
-export function logoutMockUser() {
-  localStorage.removeItem(STUDENT_STORAGE_KEY)
+export function logoutStaff() {
   localStorage.removeItem(STAFF_STORAGE_KEY)
+}
+
+export function getStaffRoles() {
+  return STAFF_ROLES
+}
+
+export function getStaffUsers() {
+  return STAFF_USERS
 }

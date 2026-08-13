@@ -1,156 +1,52 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
+
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
-import StudentDashboard from './pages/student/StudentDashboard.jsx'
-import MyRequests from './pages/student/MyRequests.jsx'
-import ApplyDocument from './pages/student/ApplyDocument.jsx'
-import Notices from './pages/student/Notices.jsx'
-import Profile from './pages/student/Profile.jsx'
-import RequestDetails from './pages/student/RequestDetails.jsx'
-import ProtectedStudentRoute from './components/student/ProtectedStudentRoute.jsx'
-import StaffDashboard from './pages/staff/StaffDashboard.jsx'
-import ProtectedStaffRoute from './components/staff/ProtectedStaffRoute.jsx'
-import CertificateQueue from './pages/staff/CertificateQueue.jsx'
-import CertificateReview from './pages/staff/CertificateReview.jsx'
-import TranscriptVerification from './pages/staff/TranscriptVerification.jsx'
-import TranscriptVerificationReview from './pages/staff/TranscriptVerificationReview.jsx'
-import GradeSheetRequests from './pages/staff/GradeSheetRequests.jsx'
-import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
 
-function StudentRoute({ children }) {
-  return (
-    <ProtectedStudentRoute>
-      {children}
-    </ProtectedStudentRoute>
-  )
-}
+import DepartmentHead from './pages/admin/DepartmentHead.jsx'
+import HallOfficer from './pages/admin/HallOfficer.jsx'
+import LibraryOfficer from './pages/admin/LibraryOfficer.jsx'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
 
+      {/* Landing */}
       <Route
-        path="/student/dashboard"
-        element={
-          <StudentRoute>
-            <StudentDashboard />
-          </StudentRoute>
-        }
+        path="/"
+        element={<LandingPage />}
       />
 
+      {/* Login */}
       <Route
-        path="/student/requests"
-        element={
-          <StudentRoute>
-            <MyRequests />
-          </StudentRoute>
-        }
+        path="/login"
+        element={<LoginPage />}
       />
 
-
+      {/* Department Head */}
       <Route
-        path="/student/requests/:requestId"
-        element={
-          <StudentRoute>
-            <RequestDetails />
-          </StudentRoute>
-        }
+        path="/admin/department"
+        element={<DepartmentHead />}
       />
 
+      {/* Hall Officer */}
       <Route
-        path="/student/apply"
-        element={
-          <StudentRoute>
-            <ApplyDocument />
-          </StudentRoute>
-        }
+        path="/admin/hall"
+        element={<HallOfficer />}
       />
 
+      {/* Library Officer */}
       <Route
-        path="/student/notices"
-        element={
-          <StudentRoute>
-            <Notices />
-          </StudentRoute>
-        }
+        path="/admin/library"
+        element={<LibraryOfficer />}
       />
 
+      {/* Unknown route */}
       <Route
-        path="/student/profile"
-        element={
-          <StudentRoute>
-            <Profile />
-          </StudentRoute>
-        }
+        path="*"
+        element={<Navigate to="/" replace />}
       />
 
-      {/* Staff Portal */}
-      <Route
-        path="/staff/dashboard"
-        element={
-          <ProtectedStaffRoute>
-            <StaffDashboard />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/certificates"
-        element={
-          <ProtectedStaffRoute allowedRoles={['officer']}>
-            <CertificateQueue />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/certificates/:requestId"
-        element={
-          <ProtectedStaffRoute allowedRoles={['officer']}>
-            <CertificateReview />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/transcripts/verification"
-        element={
-          <ProtectedStaffRoute allowedRoles={['authority']}>
-            <TranscriptVerification />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/transcripts/verification/:requestId"
-        element={
-          <ProtectedStaffRoute allowedRoles={['authority']}>
-            <TranscriptVerificationReview />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/grade-sheets"
-        element={
-          <ProtectedStaffRoute allowedRoles={['registrar']}>
-            <GradeSheetRequests />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/grade-sheets/:requestId"
-        element={
-          <ProtectedStaffRoute allowedRoles={['registrar']}>
-            <GradeSheetReview />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
