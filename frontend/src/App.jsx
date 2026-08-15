@@ -20,6 +20,10 @@ import DocumentInstructions from './pages/student/documents/DocumentInstructions
 import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
 import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
 import DocumentForm from './pages/student/documents/DocumentForm.jsx'
+import ControllerDashboard from './pages/staff/controller/ControllerDashboard.jsx'
+import ControllerRequestList from './pages/staff/controller/ControllerRequestList.jsx'
+import ControllerRequestDetails from './pages/staff/controller/ControllerRequestDetails.jsx'
+import ControllerProfile from './pages/staff/controller/ControllerProfile.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -150,6 +154,62 @@ export default function App() {
           <StudentRoute>
             <Profile />
           </StudentRoute>
+        }
+      />
+
+
+      {/* Controller Office Portal */}
+      <Route
+        path="/staff/controller/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/controller/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/controller/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/controller/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/controller/requests/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/controller/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['controller']}>
+            <ControllerProfile />
+          </ProtectedStaffRoute>
         }
       />
 

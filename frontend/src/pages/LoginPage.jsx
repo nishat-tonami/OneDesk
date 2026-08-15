@@ -12,7 +12,7 @@ import Logo from '../components/Logo.jsx'
 import {
   getCurrentUser,
   getCurrentStaffUser,
-  loginWithMockData,
+  loginWithMockCredentials,
 } from '../services/mockAuth.js'
 
 export default function LoginPage() {
@@ -30,8 +30,14 @@ export default function LoginPage() {
       return
     }
 
-    if (getCurrentStaffUser()) {
-      navigate('/staff/dashboard', { replace: true })
+    const staffUser = getCurrentStaffUser()
+    if (staffUser) {
+      navigate(
+        staffUser.role === 'controller'
+          ? '/staff/controller/dashboard'
+          : '/staff/dashboard',
+        { replace: true },
+      )
     }
   }, [navigate])
 
@@ -49,14 +55,24 @@ export default function LoginPage() {
       return
     }
 
-    const result = loginWithMockData(loginId.trim(), password)
+    const result = loginWithMockCredentials(loginId.trim(), password)
 
     if (!result.success) {
       setError(result.message)
       return
     }
 
-    navigate('/student/dashboard', { replace: true })
+    if (result.userType === 'student') {
+      navigate('/student/dashboard', { replace: true })
+      return
+    }
+
+    navigate(
+      result.user.role === 'controller'
+        ? '/staff/controller/dashboard'
+        : '/staff/dashboard',
+      { replace: true },
+    )
   }
 
   return (

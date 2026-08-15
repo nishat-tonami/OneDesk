@@ -4,12 +4,17 @@ const STUDENT_STORAGE_KEY = 'onedesk_demo_user'
 const STAFF_STORAGE_KEY = 'onedesk_demo_staff_user'
 
 const STAFF_ROLES = {
+  controller: 'Application Scrutiny Officer',
   officer: 'Clearance Officer',
   authority: 'Department Authority',
   registrar: 'Registrar Staff',
 }
 
 const STAFF_CREDENTIALS = {
+  controller: {
+    identifier: 'CTRL001',
+    password: 'demo123',
+  },
   officer: {
     identifier: 'CO001',
     password: 'demo123',
@@ -22,6 +27,66 @@ const STAFF_CREDENTIALS = {
     identifier: 'RS001',
     password: 'demo123',
   },
+}
+
+export function loginWithMockCredentials(identifier, password) {
+  const normalizedIdentifier = identifier.trim().toLowerCase()
+
+  const matchesStudentIdentity =
+    normalizedIdentifier === mockStudent.id.toLowerCase() ||
+    normalizedIdentifier === mockStudent.email.toLowerCase()
+
+  if (matchesStudentIdentity && password === mockStudent.password) {
+    const safeUser = {
+      id: mockStudent.id,
+      name: mockStudent.name,
+      email: mockStudent.email,
+      role: mockStudent.role,
+      department: mockStudent.department,
+      session: mockStudent.session,
+      semester: mockStudent.semester,
+      phone: mockStudent.phone,
+    }
+
+    localStorage.removeItem(STAFF_STORAGE_KEY)
+    localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(safeUser))
+
+    return {
+      success: true,
+      userType: 'student',
+      user: safeUser,
+    }
+  }
+
+  const matchingStaffEntry = Object.entries(STAFF_CREDENTIALS).find(
+    ([, credentials]) =>
+      normalizedIdentifier === credentials.identifier.toLowerCase() &&
+      password === credentials.password,
+  )
+
+  if (matchingStaffEntry) {
+    const [staffRole, credentials] = matchingStaffEntry
+    const staffUser = {
+      id: credentials.identifier,
+      role: staffRole,
+      name: STAFF_ROLES[staffRole] || 'Staff User',
+      loginTime: new Date().toISOString(),
+    }
+
+    localStorage.removeItem(STUDENT_STORAGE_KEY)
+    localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffUser))
+
+    return {
+      success: true,
+      userType: 'staff',
+      user: staffUser,
+    }
+  }
+
+  return {
+    success: false,
+    message: 'Invalid ID / email or password.',
+  }
 }
 
 export function loginWithMockData(identifier, password) {
