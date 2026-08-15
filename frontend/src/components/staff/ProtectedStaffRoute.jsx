@@ -16,7 +16,12 @@ export default function ProtectedStaffRoute({ children, allowedRoles }) {
 
     // Logged in, but wrong role
     if (!allowedRoles.includes(staffUser.role)) {
-        return <Navigate to="/staff/dashboard" replace />
+        return (
+            <Navigate
+                to={staffUser.role === 'controller' ? '/staff/controller/dashboard' : '/staff/dashboard'}
+                replace
+            />
+        )
     }
 
     return children

@@ -2,7 +2,8 @@ import { UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import StaffSidebar from '../components/staff/StaffSidebar.jsx'
-import { logoutMockUser } from '../services/mockAuth.js'
+import ControllerSidebar from '../components/staff/controller/ControllerSidebar.jsx'
+import { getCurrentStaffUser, logoutMockUser } from '../services/mockAuth.js'
 
 export default function StaffLayout({
     title,
@@ -11,6 +12,8 @@ export default function StaffLayout({
     children,
 }) {
     const navigate = useNavigate()
+    const staffUser = getCurrentStaffUser()
+    const isController = staffUser?.role === 'controller'
 
     function handleLogout() {
         logoutMockUser()
@@ -27,7 +30,11 @@ export default function StaffLayout({
 
     return (
         <div className="min-h-screen bg-[#F5F8FD] lg:flex">
-            <StaffSidebar onLogout={handleLogout} />
+            {isController ? (
+                <ControllerSidebar onLogout={handleLogout} />
+            ) : (
+                <StaffSidebar onLogout={handleLogout} />
+            )}
 
             <div className="flex-1 min-w-0">
                 <header className="lg:hidden h-[72px] bg-white border-b border-[#E4EAF3] px-5 flex items-center justify-between">
@@ -72,8 +79,8 @@ export default function StaffLayout({
                                 </span>
 
                                 <div className="hidden sm:block text-left">
-                                    <p className="text-[11px] font-extrabold text-ink">STAFF USER</p>
-                                    <p className="text-xs text-muted font-bold">Staff</p>
+                                    <p className="text-[11px] font-extrabold text-ink">{staffUser?.id || 'STAFF'}</p>
+                                    <p className="text-xs text-muted font-bold">{staffUser?.name || 'Staff User'}</p>
                                 </div>
                             </button>
                         </div>
