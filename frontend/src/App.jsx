@@ -16,6 +16,10 @@ import TranscriptVerification from './pages/staff/TranscriptVerification.jsx'
 import TranscriptVerificationReview from './pages/staff/TranscriptVerificationReview.jsx'
 import GradeSheetRequests from './pages/staff/GradeSheetRequests.jsx'
 import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
+import DocumentInstructions from './pages/student/documents/DocumentInstructions.jsx'
+import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
+import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
+import DocumentForm from './pages/student/documents/DocumentForm.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -64,6 +68,69 @@ export default function App() {
         element={
           <StudentRoute>
             <ApplyDocument />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/certificate"
+        element={
+          <StudentRoute>
+            <ClearanceRequired />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/certificate/form"
+        element={
+          <StudentRoute>
+            <DocumentForm type="certificate" />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/transcript"
+        element={
+          <StudentRoute>
+            <DocumentInstructions type="transcript" />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/transcript/form"
+        element={
+          <StudentRoute>
+            <DocumentForm type="transcript" />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/grade-sheet"
+        element={
+          <StudentRoute>
+            <DocumentInstructions type="grade-sheet" />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/grade-sheet/form"
+        element={
+          <StudentRoute>
+            <DocumentForm type="grade-sheet" />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/apply/clearance"
+        element={
+          <StudentRoute>
+            <ClearanceApplication />
           </StudentRoute>
         }
       />

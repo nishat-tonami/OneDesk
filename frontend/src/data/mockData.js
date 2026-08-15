@@ -1,13 +1,21 @@
 export const mockStudent = {
   id: '2022831052',
   name: 'Nishat Anjum Tonami',
+  fatherName: 'Kays Ahmed',
+  motherName: 'Jesmin Sultana',
   email: 'nishat.tonami121@gmail.com',
   password: 'student123',
   role: 'student',
   department: 'Software Engineering',
+  departmentCode: 'SWE',
+  school: 'Institute of Information and Communication Technology',
   session: '2022-23',
   semester: '7th Semester',
   phone: '+880 1XXXXXXXXX',
+  nationality: 'Bangladeshi',
+  presentAddress: 'Antorongo 41/2, North Kazitula, Sylhet',
+  permanentAddress: 'Antorongo 41/2, North Kazitula, Sylhet',
+  degree: 'Bachelor of Science (Engineering)',
 }
 
 export const notices = [

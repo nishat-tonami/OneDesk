@@ -46,6 +46,8 @@ export function createMockRequest(documentType, formData = {}) {
     semester: formData.semester || '',
     certificateType: formData.certificateType || '',
     copies: formData.copies || 1,
+    deliveryType: formData.deliveryType || '',
+    payableAmount: formData.payableAmount || 0,
     stages:
       documentType === 'Grade Sheet'
         ? [

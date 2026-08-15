@@ -1,29 +1,18 @@
 import {
-  ArrowRight,
   Bell,
   CalendarDays,
-  Check,
-  ChevronRight,
   FileCheck2,
   FileText,
-  GraduationCap,
-  Mail,
-  Pencil,
-  Plus,
   UserRound,
+  LifeBuoy,
+  House,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import Logo from '../../components/Logo.jsx'
 import StudentSidebar from '../../components/student/StudentSidebar.jsx'
 import NotificationBell from '../../components/student/NotificationBell.jsx'
-import StatusBadge from '../../components/student/StatusBadge.jsx'
-import {
-  dashboardStats,
-  documentTypes,
-  notices,
-  requests,
-} from '../../data/mockData.js'
+import { dashboardStats } from '../../data/mockData.js'
 import { getCurrentUser, logoutMockUser } from '../../services/mockAuth.js'
 
 function getGreeting() {
@@ -45,9 +34,7 @@ function StatCard({ label, value, icon: Icon, accent = false }) {
     >
       <div
         className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-          accent
-            ? 'bg-white/14 text-white'
-            : 'bg-primary-soft text-primary'
+          accent ? 'bg-white/15 text-white' : 'bg-primary-soft text-primary'
         }`}
       >
         <Icon size={19} />
@@ -55,7 +42,7 @@ function StatCard({ label, value, icon: Icon, accent = false }) {
 
       <p
         className={`mt-5 text-xs font-semibold ${
-          accent ? 'text-white/65' : 'text-muted'
+          accent ? 'text-white/70' : 'text-muted'
         }`}
       >
         {label}
@@ -72,91 +59,110 @@ function StatCard({ label, value, icon: Icon, accent = false }) {
   )
 }
 
-function CurrentRequestCard({ navigate }) {
-  const currentRequest = requests.find(
-    (request) => request.id === 'OD-2026-0148',
-  )
+function AcademicInformation({ user }) {
+  const items = [
+    ['Name', user?.name],
+    ['Registration No', user?.id],
+    ['Department', user?.department],
+    ['School', 'Institute of Information and Communication Technology'],
+    ['Degree', 'Bachelor of Science (Engineering)'],
+    ['Session', user?.session],
+    ['Semester', user?.semester],
+  ]
 
   return (
-    <section className="rounded-[24px] border border-[#E2EAF5] bg-white p-5 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-            Current Request
-          </p>
+    <section className="rounded-2xl border border-[#E2EAF5] bg-white p-5 sm:p-6 lg:p-7">
+      <h2 className="text-lg font-black text-ink">Academic Information</h2>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-black text-ink">
-              {currentRequest.documentType}
-            </h2>
-            <StatusBadge status={currentRequest.status} />
+      <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
+        {items.map(([label, value]) => (
+          <div key={label}>
+            <p className="text-sm text-muted">{label}</p>
+            <p className="mt-1 text-sm sm:text-[15px] font-medium text-ink leading-5">
+              {value || '—'}
+            </p>
           </div>
+        ))}
+      </div>
+    </section>
+  )
+}
 
-          <p className="mt-1 text-xs text-muted">
-            {currentRequest.id} • Submitted {currentRequest.submittedAt}
+function PersonalInformation({ user }) {
+  return (
+    <section className="rounded-2xl border border-[#E2EAF5] bg-white p-5 sm:p-6 lg:p-7">
+      <h2 className="text-lg font-black text-ink">Personal Information</h2>
+
+      <div className="mt-6 grid sm:grid-cols-2 gap-6">
+        <div>
+          <p className="text-sm text-muted">Mobile</p>
+          <p className="mt-1 text-sm sm:text-[15px] font-medium text-ink">
+            {user?.phone || '—'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            navigate(`/student/requests/${currentRequest.id}`)
-          }
-          className="inline-flex items-center gap-1.5 text-sm font-extrabold text-primary"
-        >
-          View details
-          <ChevronRight size={16} />
-        </button>
+        <div>
+          <p className="text-sm text-muted">Email</p>
+          <p className="mt-1 text-sm sm:text-[15px] font-medium text-ink break-all">
+            {user?.email || '—'}
+          </p>
+        </div>
       </div>
+    </section>
+  )
+}
 
-      <div className="mt-7">
-        <p className="text-xs text-muted">
-          Current stage
-        </p>
-        <p className="mt-1 font-extrabold text-ink">
-          {currentRequest.currentStage}
-        </p>
-      </div>
+function QuickNavigation({ navigate }) {
+  const items = [
+    {
+      label: 'Dashboard',
+      icon: House,
+      action: () => navigate('/student/dashboard'),
+    },
+    {
+      label: 'Notices',
+      icon: Bell,
+      action: () => navigate('/student/notices'),
+    },
+    {
+      label: 'Document Applications',
+      icon: FileText,
+      action: () => navigate('/student/apply'),
+    },
+    {
+      label: 'My Profile',
+      icon: UserRound,
+      action: () => navigate('/student/profile'),
+    },
+    {
+      label: 'Support',
+      icon: LifeBuoy,
+      action: () => {
+        window.location.href = 'mailto:nishat.tonami121@gmail.com?subject=OneDesk Support'
+      },
+    },
+  ]
 
-      <div className="mt-7 grid grid-cols-4 gap-2">
-        {currentRequest.stages.map((stage, index) => {
-          const completed = stage.status === 'completed'
-          const current = stage.status === 'current'
+  return (
+    <section className="rounded-2xl border border-[#E2EAF5] bg-white p-5 sm:p-6 lg:p-7">
+      <h2 className="text-lg font-black text-ink">Quick Navigation</h2>
 
-          return (
-            <div key={stage.name} className="relative">
-              <div className="flex items-center">
-                <span
-                  className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${
-                    completed
-                      ? 'bg-primary text-white'
-                      : current
-                        ? 'bg-primary text-white ring-4 ring-primary/10'
-                        : 'bg-[#E9EEF5] text-[#8D99A8]'
-                  }`}
-                >
-                  {completed ? <Check size={15} strokeWidth={3} /> : index + 1}
-                </span>
-
-                {index < currentRequest.stages.length - 1 && (
-                  <span
-                    className={`h-[2px] flex-1 ${
-                      completed ? 'bg-primary' : 'bg-[#E2E8F0]'
-                    }`}
-                  />
-                )}
-              </div>
-
-              <p
-                className={`mt-3 pr-2 text-[10px] sm:text-[11px] font-bold leading-4 ${
-                  current ? 'text-primary' : 'text-[#697789]'
-                }`}
-              >
-                {stage.name}
-              </p>
-            </div>
-          )
-        })}
+      <div className="mt-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        {items.map(({ label, icon: Icon, action }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={action}
+            className="min-h-[125px] rounded-2xl border border-[#EDF1F6] bg-white px-4 py-5 flex flex-col items-center justify-center text-center hover:border-primary/30 hover:bg-primary-soft/40 transition-colors"
+          >
+            <span className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+              <Icon size={20} />
+            </span>
+            <span className="mt-4 text-sm font-extrabold text-ink leading-5">
+              {label}
+            </span>
+          </button>
+        ))}
       </div>
     </section>
   )
@@ -167,17 +173,13 @@ export default function StudentDashboard() {
   const user = getCurrentUser()
 
   function handleLogout() {
-  logoutMockUser()
-  navigate('/', { replace: true })
+    logoutMockUser()
+    navigate('/', { replace: true })
 
-  setTimeout(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: 'auto',
-    })
-  }, 0)
-}
+    setTimeout(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    }, 0)
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F8FD] lg:flex">
@@ -199,9 +201,7 @@ export default function StudentDashboard() {
         <main className="max-w-[1220px] mx-auto px-5 sm:px-7 lg:px-8 py-7 sm:py-8">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
             <div>
-              <p className="text-sm text-muted">
-                {getGreeting()},
-              </p>
+              <p className="text-sm text-muted">{getGreeting()},</p>
 
               <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-[-0.035em] text-ink">
                 {user?.name}
@@ -224,18 +224,17 @@ export default function StudentDashboard() {
                   <UserRound size={15} />
                 </span>
 
-                <div className="hidden sm:block">
+                <div className="hidden sm:block text-left">
                   <p className="text-[11px] font-extrabold text-ink">
                     {user?.id}
                   </p>
-                  <p className="text-[10px] text-muted">
-                    Student
-                  </p>
+                  <p className="text-[10px] text-muted">Student</p>
                 </div>
               </button>
             </div>
           </div>
 
+          {/* Existing dashboard statistics remain unchanged. */}
           <section className="mt-7 grid grid-cols-2 xl:grid-cols-4 gap-4">
             <StatCard
               label="Active Requests"
@@ -260,228 +259,13 @@ export default function StudentDashboard() {
             />
           </section>
 
-          <div className="mt-5 grid xl:grid-cols-[1.45fr_0.75fr] gap-5">
-            <div className="space-y-5">
-              <CurrentRequestCard navigate={navigate} />
-
-              <section className="rounded-[24px] border border-[#E2EAF5] bg-white p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                      Quick Actions
-                    </p>
-                    <h2 className="mt-1 text-xl font-black text-ink">
-                      Apply for a document
-                    </h2>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/student/apply')}
-                    className="hidden sm:inline-flex items-center gap-1.5 text-sm font-extrabold text-primary"
-                  >
-                    View all
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
-
-                <div className="mt-5 grid md:grid-cols-3 gap-3">
-                  {documentTypes.map((document) => (
-                    <button
-                      key={document.id}
-                      type="button"
-                      onClick={() => navigate('/student/apply')}
-                      className="group text-left rounded-2xl border border-[#E2EAF5] p-4 hover:border-primary/30 hover:bg-[#FAFCFF] transition-colors"
-                    >
-                      <span className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
-                        {document.id === 'certificate' ? (
-                          <GraduationCap size={19} />
-                        ) : (
-                          <FileText size={19} />
-                        )}
-                      </span>
-
-                      <p className="mt-4 text-sm font-extrabold text-ink">
-                        {document.title}
-                      </p>
-
-                      <p className="mt-1.5 text-xs leading-5 text-muted">
-                        {document.description}
-                      </p>
-
-                      <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-primary">
-                        Apply
-                        <Plus size={14} />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
-                <div className="px-5 sm:px-6 py-5 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                      Request History
-                    </p>
-                    <h2 className="mt-1 text-xl font-black text-ink">
-                      Recent requests
-                    </h2>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/student/requests')}
-                    className="text-sm font-extrabold text-primary"
-                  >
-                    View all
-                  </button>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[650px]">
-                    <thead className="bg-[#F8FAFD] text-left">
-                      <tr className="text-[11px] uppercase tracking-[0.08em] text-[#7A8798]">
-                        <th className="px-6 py-3 font-bold">Request</th>
-                        <th className="px-4 py-3 font-bold">Submitted</th>
-                        <th className="px-4 py-3 font-bold">Current Stage</th>
-                        <th className="px-4 py-3 font-bold">Status</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {requests.map((request) => (
-                        <tr
-                          key={request.id}
-                          className="border-t border-[#EDF1F6]"
-                        >
-                          <td className="px-6 py-4">
-                            <p className="text-sm font-extrabold text-ink">
-                              {request.documentType}
-                            </p>
-                            <p className="mt-1 text-[11px] text-muted">
-                              {request.id}
-                            </p>
-                          </td>
-
-                          <td className="px-4 py-4 text-xs text-muted">
-                            {request.submittedAt}
-                          </td>
-
-                          <td className="px-4 py-4 text-xs font-semibold text-[#4C5A6C]">
-                            {request.currentStage}
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <StatusBadge status={request.status} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-
-            <div className="space-y-5">
-              <section className="rounded-[24px] border border-[#E2EAF5] bg-white p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                      Notices
-                    </p>
-                    <h2 className="mt-1 text-lg font-black text-ink">
-                      Latest updates
-                    </h2>
-                  </div>
-
-                  <Bell size={19} className="text-primary" />
-                </div>
-
-                <div className="mt-5 space-y-4">
-                  {notices.map((notice) => (
-                    <article
-                      key={notice.id}
-                      className="pb-4 border-b border-[#EDF1F6] last:border-0 last:pb-0"
-                    >
-                      <p className="text-sm font-extrabold text-ink">
-                        {notice.title}
-                      </p>
-
-                      <p className="mt-1.5 text-xs leading-5 text-muted">
-                        {notice.message}
-                      </p>
-
-                      <p className="mt-2 text-[10px] font-bold text-primary">
-                        {notice.date}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="rounded-[24px] border border-[#E2EAF5] bg-white p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                      Profile
-                    </p>
-                    <h2 className="mt-1 text-lg font-black text-ink">
-                      Student information
-                    </h2>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center"
-                  >
-                    <Pencil size={15} />
-                  </button>
-                </div>
-
-                <div className="mt-5 space-y-4">
-                  <div className="flex gap-3">
-                    <UserRound size={17} className="mt-0.5 text-primary" />
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-[#8A96A5]">
-                        Student ID
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold text-ink">
-                        {user?.id}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3">
-                    <GraduationCap size={17} className="mt-0.5 text-primary" />
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-[#8A96A5]">
-                        Department
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold text-ink">
-                        {user?.department}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        Session {user?.session}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3">
-                    <Mail size={17} className="mt-0.5 text-primary" />
-                    <div className="min-w-0">
-                      <p className="text-[10px] uppercase font-bold text-[#8A96A5]">
-                        Email
-                      </p>
-                      <p className="mt-0.5 text-sm font-bold text-ink break-all">
-                        {user?.email}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
+          {/* MySUST-style student information section. */}
+          <div className="mt-5 space-y-5">
+            <AcademicInformation user={user} />
+            <PersonalInformation user={user} />
+            <QuickNavigation navigate={navigate} />
           </div>
+
         </main>
       </div>
     </div>
