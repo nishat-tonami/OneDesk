@@ -6,6 +6,8 @@ import {
     LogOut,
     ClipboardList,
     ChevronDown,
+    FileOutput,
+    UserRound,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useState } from 'react'
@@ -27,6 +29,9 @@ export default function StaffSidebar({ onLogout }) {
 
     const [expandedGradeSheet, setExpandedGradeSheet] = useState(
         location.pathname.includes('/staff/grade-sheets')
+    )
+    const [expandedDocumentGeneration, setExpandedDocumentGeneration] = useState(
+        location.pathname.includes('/staff/document-generation')
     )
 
     const certificateMenu = [
@@ -61,11 +66,13 @@ export default function StaffSidebar({ onLogout }) {
     const showCertificate = role === 'officer'
     const showTranscript = role === 'authority' || role === 'registrar'
     const showGradeSheet = role === 'registrar'
+    const showDocumentGeneration = role === 'generator'
 
     const staffRoleNames = {
         officer: 'Clearance Officer',
         authority: 'Department Authority',
         registrar: 'Registrar Staff',
+        generator: 'Document Generation Officer',
     }
 
     return (
@@ -244,6 +251,120 @@ export default function StaffSidebar({ onLogout }) {
                             </div>
                         )}
                     </div>
+                )}
+
+                {/* Document Generation */}
+                {showDocumentGeneration && (
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setExpandedDocumentGeneration(
+                                    !expandedDocumentGeneration
+                                )
+                            }
+                            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-white/65 hover:bg-white/8 hover:text-white transition-colors"
+                        >
+                            <FileOutput size={18} />
+
+                            <span className="flex-1 text-left">
+                                Document Generation
+                            </span>
+
+                            <ChevronDown
+                                size={16}
+                                className={`transition-transform ${expandedDocumentGeneration ? 'rotate-180' : ''
+                                    }`}
+                            />
+                        </button>
+
+                        {expandedDocumentGeneration && (
+                            <div className="ml-6 mt-1 space-y-1">
+
+                                <NavLink
+                                    to="/staff/document-generation"
+                                    end
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileOutput size={16} />
+                                    All Applications
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-generation/transcripts"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileText size={16} />
+                                    Transcript Requests
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-generation/certificates"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileCheck2 size={16} />
+                                    Certificate Requests
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-generation/grade-sheets"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <ClipboardList size={16} />
+                                    Grade Sheet Requests
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-generation/generated"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileCheck2 size={16} />
+                                    Generated Documents
+                                </NavLink>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Profile */}
+                {showDocumentGeneration && (
+                    <NavLink
+                        to="/staff/document-generation/profile"
+                        className={({ isActive }) =>
+                            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive
+                                ? 'bg-white/14 text-white'
+                                : 'text-white/65 hover:bg-white/8 hover:text-white'
+                            }`
+                        }
+                    >
+                        <UserRound size={18} />
+                        Profile
+                    </NavLink>
                 )}
 
                 {/* Notifications — available to everyone */}

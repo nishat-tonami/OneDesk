@@ -35,7 +35,9 @@ export default function LoginPage() {
       navigate(
         staffUser.role === 'controller'
           ? '/staff/controller/dashboard'
-          : '/staff/dashboard',
+          : staffUser.role === 'generator'
+            ? '/staff/document-generation'
+            : '/staff/dashboard',
         { replace: true },
       )
     }
@@ -70,7 +72,9 @@ export default function LoginPage() {
     navigate(
       result.user.role === 'controller'
         ? '/staff/controller/dashboard'
-        : '/staff/dashboard',
+        : result.user.role === 'generator'
+          ? '/staff/document-generation'
+          : '/staff/dashboard',
       { replace: true },
     )
   }

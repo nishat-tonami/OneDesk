@@ -24,6 +24,12 @@ import ControllerDashboard from './pages/staff/controller/ControllerDashboard.js
 import ControllerRequestList from './pages/staff/controller/ControllerRequestList.jsx'
 import ControllerRequestDetails from './pages/staff/controller/ControllerRequestDetails.jsx'
 import ControllerProfile from './pages/staff/controller/ControllerProfile.jsx'
+import DocumentGenerationDashboard from './pages/staff/documentGenerator/DocumentGenerationDashboard.jsx'
+import DocumentGenerationRequest from './pages/staff/documentGenerator/DocumentGenerationRequest.jsx'
+import DocumentGenerationPreview from './pages/staff/documentGenerator/DocumentGenerationPreview.jsx'
+import GeneratedDocuments from './pages/staff/documentGenerator/GeneratedDocuments.jsx'
+import DocumentGenerationProfile from './pages/staff/documentGenerator/DocumentGenerationProfile.jsx'
+import DocumentGenerationRequestList from './pages/staff/documentGenerator/DocumentGenerationRequestList.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -273,6 +279,73 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['registrar']}>
             <GradeSheetReview />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-generation"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationRequest />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-generation/:requestId/preview"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationPreview />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-generation/generated"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <GeneratedDocuments />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-generation/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-generation/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationProfile />
           </ProtectedStaffRoute>
         }
       />
