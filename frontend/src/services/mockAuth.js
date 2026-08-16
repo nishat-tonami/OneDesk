@@ -10,6 +10,8 @@ const STAFF_ROLES = {
   registrar: 'Registrar Staff',
   generator: 'Document Generation Officer',
   verifier: 'Document Verification Officer',
+  signing: 'Document Signing & Authorization Officer',
+  delivery: 'Delivery & Collection Officer',
 }
 
 const STAFF_CREDENTIALS = {
@@ -35,6 +37,14 @@ const STAFF_CREDENTIALS = {
   },
   verifier: {
     identifier: 'DVO001',
+    password: 'demo123',
+  },
+  signing: {
+    identifier: 'SO001',
+    password: 'demo123',
+  },
+  delivery: {
+    identifier: 'DCO001',
     password: 'demo123',
   },
 }
@@ -76,6 +86,7 @@ export function loginWithMockCredentials(identifier, password) {
 
   if (matchingStaffEntry) {
     const [staffRole, credentials] = matchingStaffEntry
+
     const staffUser = {
       id: credentials.identifier,
       role: staffRole,
@@ -153,6 +164,7 @@ export function loginAsStaff(staffRole, identifier, password) {
     loginTime: new Date().toISOString(),
   }
 
+  localStorage.removeItem(STUDENT_STORAGE_KEY)
   localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffUser))
 
   return {

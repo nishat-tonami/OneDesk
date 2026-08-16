@@ -34,6 +34,17 @@ import DocumentVerificationDashboard from './pages/staff/documentVerification/Do
 import DocumentVerificationRequestList from './pages/staff/documentVerification/DocumentVerificationRequestList.jsx'
 import DocumentVerificationRequest from './pages/staff/documentVerification/DocumentVerificationRequest.jsx'
 import DocumentVerificationProfile from './pages/staff/documentVerification/DocumentVerificationProfile.jsx'
+import DocumentSigningDashboard from './pages/staff/documentVerification/DocumentSigningDashboard.jsx'
+import DocumentSigningRequest from './pages/staff/documentVerification/DocumentSigningRequest.jsx'
+import SignedDocuments from './pages/staff/documentVerification/SignedDocuments.jsx'
+import DocumentSigningRequestList from './pages/staff/documentVerification/DocumentSigningRequestList.jsx'
+import DocumentSigningProfile from './pages/staff/documentVerification/DocumentSigningProfile.jsx'
+import DocumentDeliveryDashboard from './pages/staff/documentDelivery/DocumentDeliveryDashboard.jsx'
+import DocumentDeliveryRequestList from './pages/staff/documentDelivery/DocumentDeliveryRequestList.jsx'
+import DocumentDeliveryRequest from './pages/staff/documentDelivery/DocumentDeliveryRequest.jsx'
+import CollectedDocuments from './pages/staff/documentDelivery/CollectedDocuments.jsx'
+import DocumentDeliveryProfile from './pages/staff/documentDelivery/DocumentDeliveryProfile.jsx'
+import StaffNotices from './pages/staff/StaffNotices.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -167,7 +178,15 @@ export default function App() {
         }
       />
 
-
+      <Route
+        path="/staff/notices"
+        element={
+          <ProtectedStaffRoute>
+            <StaffNotices />
+          </ProtectedStaffRoute>
+        }
+      />
+      
       {/* Controller Office Portal */}
       <Route
         path="/staff/controller/dashboard"
@@ -406,7 +425,131 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
-      
+
+      {/* Document Signing / Authorization */}
+      <Route
+        path="/staff/document-signing"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-signing/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningRequest />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-signing/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-signing/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-signing/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-signing/signed"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <SignedDocuments />
+          </ProtectedStaffRoute>
+        }
+      />
+      <Route
+        path="/staff/document-signing/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <DocumentSigningProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+      {/* Delivery & Collection */}
+      <Route
+        path="/staff/document-delivery"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryRequest />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/collected"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <CollectedDocuments />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-delivery/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['delivery']}>
+            <DocumentDeliveryProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

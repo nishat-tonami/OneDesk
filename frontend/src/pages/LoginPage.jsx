@@ -31,6 +31,7 @@ export default function LoginPage() {
     }
 
     const staffUser = getCurrentStaffUser()
+
     if (staffUser) {
       navigate(
         staffUser.role === 'controller'
@@ -39,7 +40,11 @@ export default function LoginPage() {
             ? '/staff/document-generation'
             : staffUser.role === 'verifier'
               ? '/staff/document-verification/dashboard'
-              : '/staff/dashboard',
+              : staffUser.role === 'signing'
+                ? '/staff/document-signing'
+                : staffUser.role === 'delivery'
+                  ? '/staff/document-delivery'
+                  : '/staff/dashboard',
         { replace: true },
       )
     }
@@ -59,7 +64,10 @@ export default function LoginPage() {
       return
     }
 
-    const result = loginWithMockCredentials(loginId.trim(), password)
+    const result = loginWithMockCredentials(
+      loginId.trim(),
+      password,
+    )
 
     if (!result.success) {
       setError(result.message)
@@ -78,7 +86,11 @@ export default function LoginPage() {
           ? '/staff/document-generation'
           : result.user.role === 'verifier'
             ? '/staff/document-verification/dashboard'
-            : '/staff/dashboard',
+            : result.user.role === 'signing'
+              ? '/staff/document-signing'
+              : result.user.role === 'delivery'
+                ? '/staff/document-delivery'
+                : '/staff/dashboard',
       { replace: true },
     )
   }
@@ -92,10 +104,10 @@ export default function LoginPage() {
       <header className="h-[80px] bg-white border-b border-[#DDE6F3]">
         <div className="h-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 flex items-center justify-between">
 
-          {/* OneDesk logo - LEFT */}
+          {/* OneDesk logo */}
           <Logo />
 
-          {/* Back - RIGHT */}
+          {/* Back */}
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-sm font-medium text-[#5F7189] hover:text-[#2D68C4] transition-colors"
@@ -210,8 +222,8 @@ export default function LoginPage() {
                     placeholder="Enter your Login ID"
                     autoComplete="username"
                     className={`w-full h-[60px] rounded-xl border bg-white pl-12 pr-4 text-[15px] text-[#142B49] outline-none transition ${error && !loginId.trim()
-                        ? 'border-red-400 focus:border-red-500'
-                        : 'border-[#CDD9E8] focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10'
+                      ? 'border-red-400 focus:border-red-500'
+                      : 'border-[#CDD9E8] focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10'
                       }`}
                   />
                 </div>
@@ -244,14 +256,16 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     className={`w-full h-[60px] rounded-xl border bg-white pl-12 pr-14 text-[15px] text-[#142B49] outline-none transition ${error && !password
-                        ? 'border-red-400 focus:border-red-500'
-                        : 'border-[#CDD9E8] focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10'
+                      ? 'border-red-400 focus:border-red-500'
+                      : 'border-[#CDD9E8] focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10'
                       }`}
                   />
 
                   <button
                     type="button"
-                    onClick={() => setShowPassword((value) => !value)}
+                    onClick={() =>
+                      setShowPassword((value) => !value)
+                    }
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8191A6] hover:text-[#2D68C4] transition-colors"
                     aria-label={
                       showPassword
