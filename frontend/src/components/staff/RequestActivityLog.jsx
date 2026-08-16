@@ -96,7 +96,7 @@ export default function RequestActivityLog({ request, className = '' }) {
                 </p>
                 {isClearance && (
                   <p className="mt-2 text-xs font-bold text-[#617086]">
-                    {activities.length}/7 clearance authorities have recorded an activity.
+                    {activities.length} clearance / administrative activities recorded.
                   </p>
                 )}
               </div>
