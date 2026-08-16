@@ -3,6 +3,7 @@ export default function StatusBadge({ status }) {
     // Student statuses
     'In Progress': 'bg-[#EEF4FF] text-[#2D68C4]',
     'Action Required': 'bg-[#FFF4E5] text-[#A46516]',
+    'Due Exists': 'bg-[#FFF0F0] text-[#B24747]',
     'Ready for Collection': 'bg-[#EAF8F0] text-[#258357]',
     Cleared: 'bg-[#EAF8F0] text-[#258357]',
     Collected: 'bg-[#F0F2F5] text-[#637083]',

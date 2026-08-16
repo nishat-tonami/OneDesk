@@ -5,6 +5,7 @@ import {
 } from '../data/mockData.js'
 
 const STORAGE_KEY = 'onedesk_demo_requests'
+const CLEARANCE_OVERRIDES_KEY = 'onedesk_clearance_actions'
 
 function getStoredRequests() {
   const stored = localStorage.getItem(STORAGE_KEY)
@@ -35,8 +36,11 @@ function createDocumentStages(currentKey = 'application-scrutiny') {
 function createClearanceUnits() {
   return clearanceAuthorities.map((authority) => ({
     ...authority,
-    status: 'pending',
+    status: authority.phase === 'final' ? 'locked' : 'pending',
     updatedAt: '',
+    officerName: '',
+    officerId: '',
+    remarks: '',
   }))
 }
 
@@ -92,38 +96,70 @@ function normalizeLegacyDocumentRequest(request) {
 }
 
 function normalizeLegacyClearanceRequest(request) {
-  const clearanceUnits = Array.isArray(request.clearanceUnits)
-    ? request.clearanceUnits
-    : createClearanceUnits()
+  const existingUnits = Array.isArray(request.clearanceUnits) ? request.clearanceUnits : []
+  const byKey = new Map(existingUnits.map((unit) => [unit.key, unit]))
+
+  const clearanceUnits = createClearanceUnits().map((definition) => {
+    const legacy = byKey.get(definition.key)
+    if (!legacy) return definition
+
+    const legacyStatus = String(legacy.status || '').toLowerCase()
+    const normalizedStatus = legacyStatus === 'cleared' ? 'no-due' : legacyStatus || definition.status
+
+    return {
+      ...definition,
+      ...legacy,
+      status: normalizedStatus,
+    }
+  })
+
+  const parallelUnits = clearanceUnits.filter((unit) => unit.phase !== 'final')
+  const parallelComplete = parallelUnits.length > 0 && parallelUnits.every((unit) => unit.status === 'no-due')
+  const department = clearanceUnits.find((unit) => unit.phase === 'final')
+  const fullyCleared = parallelComplete && department?.status === 'no-due'
+
+  const normalizedUnits = clearanceUnits.map((unit) =>
+    unit.phase === 'final' && unit.status === 'locked' && parallelComplete
+      ? { ...unit, status: 'pending' }
+      : unit,
+  )
 
   return {
     ...request,
-    studentId: request.studentId || '2022831052',
-    currentStage: request.currentStage || 'Parallel Clearance Review',
-    clearanceUnits,
-    stages:
-      Array.isArray(request.stages) && request.stages.some((stage) => stage.key === 'parallel-clearance')
-        ? request.stages
-        : [
-            {
-              key: 'submitted',
-              name: 'Submitted',
-              role: 'Student',
-              status: 'completed',
-            },
-            {
-              key: 'parallel-clearance',
-              name: 'Parallel Clearance Review',
-              role: 'Required University Offices',
-              status: 'current',
-            },
-            {
-              key: 'clearance-completed',
-              name: 'Clearance Completed',
-              role: 'University Clearance System',
-              status: 'pending',
-            },
-          ],
+    studentId: request.studentId || request.applicationData?.registrationNumber || '2022831052',
+    status: fullyCleared ? 'Cleared' : request.status === 'Cleared' ? 'In Progress' : (request.status || 'In Progress'),
+    currentStage: fullyCleared
+      ? 'Clearance Completed'
+      : parallelComplete
+        ? 'Department Final Clearance'
+        : 'Parallel Clearance Review',
+    clearanceUnits: normalizedUnits,
+    stages: [
+      {
+        key: 'submitted',
+        name: 'Submitted',
+        role: 'Student',
+        status: 'completed',
+      },
+      {
+        key: 'parallel-clearance',
+        name: 'Parallel Clearance Review',
+        role: 'Six University Clearance Offices',
+        status: parallelComplete ? 'completed' : 'current',
+      },
+      {
+        key: 'department-clearance',
+        name: 'Department Final Clearance',
+        role: 'Department Head',
+        status: fullyCleared ? 'completed' : parallelComplete ? 'current' : 'pending',
+      },
+      {
+        key: 'clearance-completed',
+        name: 'Clearance Completed',
+        role: 'University Clearance System',
+        status: fullyCleared ? 'completed' : 'pending',
+      },
+    ],
   }
 }
 
@@ -135,9 +171,27 @@ function normalizeStoredRequest(request) {
   return normalizeLegacyDocumentRequest(request)
 }
 
+function getClearanceOverrides() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CLEARANCE_OVERRIDES_KEY) || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
 export function getMockRequests() {
-  const extraRequests = getStoredRequests().map(normalizeStoredRequest)
-  return [...extraRequests, ...seedRequests]
+  const clearanceOverrides = getClearanceOverrides()
+  const combined = [...getStoredRequests(), ...seedRequests]
+
+  return combined.map((request) => {
+    const withClearanceOverride =
+      request.documentType === 'Clearance' && clearanceOverrides[request.id]
+        ? { ...request, ...clearanceOverrides[request.id] }
+        : request
+
+    return normalizeStoredRequest(withClearanceOverride)
+  })
 }
 
 export function createMockRequest(documentType, formData = {}) {
@@ -174,6 +228,7 @@ export function createMockRequest(documentType, formData = {}) {
           ...commonFields,
           currentStage: 'Parallel Clearance Review',
           clearanceUnits: createClearanceUnits(),
+          activityLog: [],
           stages: [
             {
               key: 'submitted',
@@ -184,8 +239,14 @@ export function createMockRequest(documentType, formData = {}) {
             {
               key: 'parallel-clearance',
               name: 'Parallel Clearance Review',
-              role: 'Required University Offices',
+              role: 'Six University Clearance Offices',
               status: 'current',
+            },
+            {
+              key: 'department-clearance',
+              name: 'Department Final Clearance',
+              role: 'Department Head',
+              status: 'pending',
             },
             {
               key: 'clearance-completed',

@@ -34,6 +34,11 @@ import DocumentVerificationDashboard from './pages/staff/documentVerification/Do
 import DocumentVerificationRequestList from './pages/staff/documentVerification/DocumentVerificationRequestList.jsx'
 import DocumentVerificationRequest from './pages/staff/documentVerification/DocumentVerificationRequest.jsx'
 import DocumentVerificationProfile from './pages/staff/documentVerification/DocumentVerificationProfile.jsx'
+import ClearanceDashboard from './pages/staff/clearance/ClearanceDashboard.jsx'
+import ClearanceApplications from './pages/staff/clearance/ClearanceApplications.jsx'
+import ClearanceRequestDetails from './pages/staff/clearance/ClearanceRequestDetails.jsx'
+import ClearanceProfile from './pages/staff/clearance/ClearanceProfile.jsx'
+import ClearanceNotices from './pages/staff/clearance/ClearanceNotices.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -219,6 +224,93 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['controller']}>
             <ControllerProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      {/* Clearance Administration Portal */}
+      <Route
+        path="/staff/clearance/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/applications"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceApplications />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/applications/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+
+      <Route
+        path="/staff/clearance/notices"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceNotices />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceProfile />
           </ProtectedStaffRoute>
         }
       />

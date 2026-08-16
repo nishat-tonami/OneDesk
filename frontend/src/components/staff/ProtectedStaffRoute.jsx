@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import { getCurrentStaffUser } from '../../services/mockAuth.js'
+import { getCurrentStaffUser, getStaffHomePath } from '../../services/mockAuth.js'
 
 export default function ProtectedStaffRoute({ children, allowedRoles }) {
     const staffUser = getCurrentStaffUser()
@@ -16,12 +16,7 @@ export default function ProtectedStaffRoute({ children, allowedRoles }) {
 
     // Logged in, but wrong role
     if (!allowedRoles.includes(staffUser.role)) {
-        return (
-            <Navigate
-                to={staffUser.role === 'controller' ? '/staff/controller/dashboard' : '/staff/dashboard'}
-                replace
-            />
-        )
+        return <Navigate to={getStaffHomePath(staffUser)} replace />
     }
 
     return children

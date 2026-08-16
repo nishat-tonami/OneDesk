@@ -74,7 +74,7 @@ function DocumentProgressLine({ stages }) {
 
 function ClearanceProgress({ request }) {
   const units = request.clearanceUnits || []
-  const cleared = units.filter((unit) => unit.status === 'cleared').length
+  const cleared = units.filter((unit) => ['cleared', 'no-due'].includes(unit.status)).length
   const total = units.length
   const progress = total ? Math.round((cleared / total) * 100) : 0
 
@@ -84,7 +84,7 @@ function ClearanceProgress({ request }) {
         <div>
           <p className="text-xs font-black text-ink">Clearance Progress</p>
           <p className="mt-1 text-[11px] text-muted">
-            All required offices process this request independently.
+            Six offices review in parallel; Department clearance is completed last.
           </p>
         </div>
         <p className="text-xs font-extrabold text-primary">
@@ -101,9 +101,10 @@ function ClearanceProgress({ request }) {
 
       <div className="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         {units.map((unit) => {
-          const isCleared = unit.status === 'cleared'
-          const isRejected = unit.status === 'rejected'
-          const isReturned = unit.status === 'returned'
+          const isCleared = ['cleared', 'no-due'].includes(unit.status)
+          const isRejected = ['rejected', 'due'].includes(unit.status)
+          const isReturned = ['returned', 'edit-requested'].includes(unit.status)
+          const isLocked = unit.status === 'locked'
 
           return (
             <div
@@ -115,7 +116,9 @@ function ClearanceProgress({ request }) {
                     ? 'border-[#F3CCCC] bg-[#FFF7F7]'
                     : isReturned
                       ? 'border-[#F2DFC1] bg-[#FFF9EF]'
-                      : 'border-[#E3EAF4] bg-[#F9FBFD]'
+                      : isLocked
+                        ? 'border-[#E3E7EC] bg-[#F5F7FA]'
+                        : 'border-[#E3EAF4] bg-[#F9FBFD]'
               }`}
             >
               <div className="flex items-start gap-2.5">
@@ -127,7 +130,9 @@ function ClearanceProgress({ request }) {
                         ? 'bg-[#FCE3E3] text-[#B24747]'
                         : isReturned
                           ? 'bg-[#FCEFD8] text-[#A46516]'
-                          : 'bg-[#EAF0F7] text-[#7F8B99]'
+                          : isLocked
+                            ? 'bg-[#ECEFF3] text-[#8994A1]'
+                            : 'bg-[#EAF0F7] text-[#7F8B99]'
                   }`}
                 >
                   {isCleared ? (
@@ -144,7 +149,7 @@ function ClearanceProgress({ request }) {
                     {unit.name}
                   </p>
                   <p className="mt-1 text-[10px] capitalize text-muted">
-                    {unit.status || 'Pending'}
+                    {unit.status === 'no-due' ? 'No Due' : unit.status === 'edit-requested' ? 'Edit Requested' : unit.status === 'locked' ? 'Waiting' : unit.status || 'Pending'}
                   </p>
                 </div>
               </div>
