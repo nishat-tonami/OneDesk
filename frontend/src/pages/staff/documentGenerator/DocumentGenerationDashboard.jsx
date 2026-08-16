@@ -66,10 +66,10 @@ export default function DocumentGenerationDashboard() {
             eyebrow="DOCUMENT GENERATION OFFICE"
             description="Review approved document requests and generate official documents."
         >
-            <div className="w-full mt-8">
+            <div className="mt-8 w-full">
 
                 {/* Header */}
-                <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <p className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
                             DOCUMENT GENERATION
@@ -89,7 +89,7 @@ export default function DocumentGenerationDashboard() {
                         onClick={() =>
                             navigate('/staff/document-generation/generated')
                         }
-                        className="h-9 px-3 rounded-lg border border-[#8CB5ED] bg-white text-[#2D68C4] inline-flex items-center justify-center gap-1.5 text-[10.5px] font-extrabold hover:bg-[#F4F8FF]"
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#8CB5ED] bg-white px-3 text-[10.5px] font-extrabold text-[#2D68C4] hover:bg-[#F4F8FF]"
                     >
                         <FileCheck2 size={14} />
                         Generated Documents
@@ -98,7 +98,7 @@ export default function DocumentGenerationDashboard() {
 
                 {/* Filters */}
                 <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white p-4 shadow-[0_3px_14px_rgba(31,71,127,0.04)]">
-                    <div className="flex flex-col lg:flex-row gap-3">
+                    <div className="flex flex-col gap-3 lg:flex-row">
                         <div className="relative flex-1">
                             <Search
                                 size={16}
@@ -112,7 +112,7 @@ export default function DocumentGenerationDashboard() {
                                     setSearch(event.target.value)
                                 }
                                 placeholder="Search by request ID, student name, or student ID"
-                                className="w-full h-10 rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] pl-9 pr-3 text-[12px] font-semibold text-[#17283D] outline-none focus:border-[#2D68C4]"
+                                className="h-10 w-full rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] pl-9 pr-3 text-[12px] font-semibold text-[#17283D] outline-none focus:border-[#2D68C4]"
                             />
                         </div>
 
@@ -132,45 +132,45 @@ export default function DocumentGenerationDashboard() {
                 </div>
 
                 {/* Table */}
-                <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white overflow-hidden shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
+                <div className="mt-5 overflow-hidden rounded-2xl border border-[#DCE5F0] bg-white shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1520px] table-fixed border-collapse">
+                        <table className="w-full min-w-[1120px] table-fixed border-collapse">
                             <thead>
-                                <tr className="bg-[#FBFCFE] border-b border-[#E7EDF5]">
+                                <tr className="border-b border-[#E7EDF5] bg-[#FBFCFE]">
 
-                                    <th className="w-[145px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[100px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Request ID
                                     </th>
 
-                                    <th className="w-[210px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[155px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Student
                                     </th>
 
-                                    <th className="w-[170px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[105px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Department
                                     </th>
 
-                                    <th className="w-[130px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[95px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Document
                                     </th>
 
-                                    <th className="w-[125px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[90px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Submitted
                                     </th>
 
-                                    <th className="w-[125px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[90px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Status
                                     </th>
 
-                                    <th className="w-[150px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[85px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Details
                                     </th>
 
-                                    <th className="w-[185px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[105px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Generate
                                     </th>
 
-                                    <th className="w-[340px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[350px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Actions
                                     </th>
                                 </tr>
@@ -181,78 +181,91 @@ export default function DocumentGenerationDashboard() {
                                     filteredRequests.map((request) => (
                                         <tr
                                             key={request.id}
-                                            className="border-b border-[#EDF1F6] last:border-b-0 align-middle"
+                                            className="border-b border-[#EDF1F6] align-middle last:border-b-0"
                                         >
-                                            <td className="px-4 py-4">
-                                                <span className="text-[11.5px] font-black text-[#2D68C4] whitespace-nowrap">
+                                            <td className="px-2.5 py-3">
+                                                <span className="whitespace-nowrap text-[11px] font-black text-[#2D68C4]">
                                                     {request.id}
                                                 </span>
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <p className="text-[11.5px] font-extrabold text-[#132238]">
+                                            <td className="px-2.5 py-3">
+                                                <p className="text-[11px] font-extrabold text-[#132238]">
                                                     {request.studentName}
                                                 </p>
 
-                                                <p className="mt-1 text-[10px] text-[#71849A]">
+                                                <p className="mt-0.5 text-[10px] text-[#71849A]">
                                                     {request.studentId}
                                                 </p>
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <span className="text-[11px] font-bold text-[#536A84]">
+                                            <td className="px-2.5 py-3">
+                                                <span className="text-[10.5px] font-bold text-[#536A84]">
                                                     {request.department}
                                                 </span>
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <p className="text-[11px] font-extrabold text-[#132238]">
+                                            <td className="px-2.5 py-3">
+                                                <p className="text-[10.5px] font-extrabold text-[#132238]">
                                                     {request.document}
                                                 </p>
-                                                <p className="mt-1 text-[10px] text-[#71849A]">
-                                                    {request.mode}
+
+                                                <p className="mt-0.5 text-[9.5px] text-[#71849A]">
+                                                    {request.deliveryType}
                                                 </p>
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <span className="text-[10.5px] font-bold text-[#536A84] whitespace-nowrap">
+                                            <td className="px-2.5 py-3">
+                                                <span className="whitespace-nowrap text-[10px] font-bold text-[#536A84]">
                                                     {request.submitted}
                                                 </span>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-2.5 py-3">
                                                 <DocumentGenerationStatusBadge
                                                     status={request.genStatus}
                                                 />
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-2.5 py-3">
                                                 <button
                                                     type="button"
-                                                    onClick={() => viewDetails(request.id)}
-                                                    className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#D7E2F1] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
+                                                    onClick={() =>
+                                                        viewDetails(request.id)
+                                                    }
+                                                    className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#D7E2F1] bg-white px-2 py-1.5 text-[10px] font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
                                                 >
-                                                    <Eye size={15} />
-                                                    View Details
+                                                    <Eye size={13} />
+                                                    View
                                                 </button>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-2.5 py-3">
                                                 <button
                                                     type="button"
-                                                    onClick={() => generatePdf(request.id)}
+                                                    onClick={() =>
+                                                        generatePdf(request.id)
+                                                    }
                                                     disabled={request.isGenerated}
-                                                    className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#8CB5ED] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#2D68C4] hover:bg-[#F4F8FF] disabled:border-[#E6EAF0] disabled:bg-[#F7F8FA] disabled:text-[#B8BEC8] disabled:cursor-not-allowed"
+                                                    className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#8CB5ED] bg-white px-2 py-1.5 text-[10px] font-extrabold text-[#2D68C4] hover:bg-[#F4F8FF] disabled:cursor-not-allowed disabled:border-[#E6EAF0] disabled:bg-[#F7F8FA] disabled:text-[#B8BEC8]"
                                                 >
-                                                    <FileOutput size={15} />
-                                                    {request.isGenerated ? 'Generated' : 'Generate PDF'}
+                                                    <FileOutput size={13} />
+                                                    {request.isGenerated
+                                                        ? 'Generated'
+                                                        : 'Generate'}
                                                 </button>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-2.5 py-3">
                                                 <DocumentGenerationActionPanel
                                                     request={request}
-                                                    onAction={(action, note) => handleAction(request.id, action, note)}
+                                                    onAction={(action, note) =>
+                                                        handleAction(
+                                                            request.id,
+                                                            action,
+                                                            note
+                                                        )
+                                                    }
                                                     compact
                                                 />
                                             </td>
@@ -274,7 +287,8 @@ export default function DocumentGenerationDashboard() {
                                             </p>
 
                                             <p className="mt-1 text-[11px] text-[#8A99AA]">
-                                                Try changing your search or document filter.
+                                                Try changing your search or document
+                                                filter.
                                             </p>
                                         </td>
                                     </tr>

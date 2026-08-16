@@ -56,7 +56,8 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
   if (terminalStatus) {
     return (
       <span
-        className={`inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-extrabold ${terminalStatus.className}`}
+        className={`inline-flex items-center whitespace-nowrap rounded-full border font-extrabold ${compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
+          } ${terminalStatus.className}`}
       >
         {terminalStatus.label}
       </span>
@@ -82,7 +83,7 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
 
   return (
     <>
-      <div className={`flex flex-nowrap items-center gap-2 ${compact ? '' : 'mt-5'}`}>
+      <div className={`flex flex-nowrap items-center ${compact ? 'gap-1' : 'gap-2'} ${compact ? '' : 'mt-5'}`}>
         {Object.entries(actionConfig).map(([key, config]) => {
           const Icon = config.icon
           return (
@@ -90,9 +91,10 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
               key={key}
               type="button"
               onClick={() => beginAction(key)}
-              className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition-colors ${config.buttonClass}`}
+              className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-extrabold transition-colors ${compact ? 'gap-1 rounded-lg px-2 py-1.5 text-[10px]' : 'gap-2 rounded-xl px-3.5 py-2.5 text-xs'
+                } ${config.buttonClass}`}
             >
-              <Icon size={15} />
+              <Icon size={compact ? 12 : 15} />
               {config.label}
             </button>
           )

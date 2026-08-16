@@ -8,6 +8,7 @@ import {
     ChevronDown,
     FileOutput,
     UserRound,
+    FileSearch,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useState } from 'react'
@@ -32,6 +33,9 @@ export default function StaffSidebar({ onLogout }) {
     )
     const [expandedDocumentGeneration, setExpandedDocumentGeneration] = useState(
         location.pathname.includes('/staff/document-generation')
+    )
+    const [expandedDocumentVerification, setExpandedDocumentVerification] = useState(
+        location.pathname.includes('/staff/document-verification')
     )
 
     const certificateMenu = [
@@ -67,12 +71,13 @@ export default function StaffSidebar({ onLogout }) {
     const showTranscript = role === 'authority' || role === 'registrar'
     const showGradeSheet = role === 'registrar'
     const showDocumentGeneration = role === 'generator'
-
+    const showDocumentVerification = role === 'verifier'
     const staffRoleNames = {
         officer: 'Clearance Officer',
         authority: 'Department Authority',
         registrar: 'Registrar Staff',
         generator: 'Document Generation Officer',
+        verifier: 'Document Verification Officer',
     }
 
     return (
@@ -351,10 +356,108 @@ export default function StaffSidebar({ onLogout }) {
                     </div>
                 )}
 
+                {/* Document Verification */}
+                {showDocumentVerification && (
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setExpandedDocumentVerification(
+                                    !expandedDocumentVerification
+                                )
+                            }
+                            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-white/65 hover:bg-white/8 hover:text-white transition-colors"
+                        >
+                            <FileSearch size={18} />
+
+                            <span className="flex-1 text-left">
+                                Document Verification
+                            </span>
+
+                            <ChevronDown
+                                size={16}
+                                className={`transition-transform ${expandedDocumentVerification ? 'rotate-180' : ''
+                                    }`}
+                            />
+                        </button>
+
+                        {expandedDocumentVerification && (
+                            <div className="ml-6 mt-1 space-y-1">
+
+                                <NavLink
+                                    to="/staff/document-verification/dashboard"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <Home size={16} />
+                                    Dashboard
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-verification/transcripts"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileText size={16} />
+                                    Transcript Requests
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-verification/certificates"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <FileCheck2 size={16} />
+                                    Certificate Requests
+                                </NavLink>
+
+                                <NavLink
+                                    to="/staff/document-verification/grade-sheets"
+                                    className={({ isActive }) =>
+                                        `w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-bold transition-colors ${isActive
+                                            ? 'bg-white/14 text-white'
+                                            : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    <ClipboardList size={16} />
+                                    Grade Sheet Requests
+                                </NavLink>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* Profile */}
                 {showDocumentGeneration && (
                     <NavLink
                         to="/staff/document-generation/profile"
+                        className={({ isActive }) =>
+                            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive
+                                ? 'bg-white/14 text-white'
+                                : 'text-white/65 hover:bg-white/8 hover:text-white'
+                            }`
+                        }
+                    >
+                        <UserRound size={18} />
+                        Profile
+                    </NavLink>
+                )}
+                {showDocumentVerification && (
+                    <NavLink
+                        to="/staff/document-verification/profile"
                         className={({ isActive }) =>
                             `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive
                                 ? 'bg-white/14 text-white'
