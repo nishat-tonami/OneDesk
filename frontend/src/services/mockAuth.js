@@ -8,6 +8,7 @@ const STAFF_ROLES = {
   officer: 'Clearance Officer',
   authority: 'Department Authority',
   registrar: 'Registrar Staff',
+  generator: 'Document Generation Officer',
 }
 
 const STAFF_CREDENTIALS = {
@@ -25,6 +26,10 @@ const STAFF_CREDENTIALS = {
   },
   registrar: {
     identifier: 'RS001',
+    password: 'demo123',
+  },
+  generator: {
+    identifier: 'DGO001',
     password: 'demo123',
   },
 }
