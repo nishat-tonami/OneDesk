@@ -2,6 +2,7 @@ import { clearanceAuthorities, mockStudent } from '../data/mockData.js'
 import { getCurrentStaffUser } from './mockAuth.js'
 import { createRequestActivityEntry } from './requestActivity.js'
 import { getMockRequests } from './mockRequestStore.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 import {
   DEPARTMENT_CLEARANCE_OFFICE,
   PARALLEL_CLEARANCE_OFFICES,
@@ -162,7 +163,9 @@ function normalizeClearanceRequest(request) {
   const existingActivities = Array.isArray(request.activityLog) ? request.activityLog : []
 
   let status = request.status || 'In Progress'
-  if (state.fullyCleared) status = 'Cleared'
+  const superAdminRejected = request.superAdminClearanceStatus === 'Rejected'
+  if (superAdminRejected) status = 'Rejected'
+  else if (state.fullyCleared) status = 'Cleared'
   else if (state.hasEditRequest) status = 'Action Required'
   else if (state.hasDue) status = 'Due Exists'
   else status = 'In Progress'
@@ -179,11 +182,13 @@ function normalizeClearanceRequest(request) {
     permanentAddress: data.permanentAddress || request.permanentAddress || mockStudent.permanentAddress,
     clearanceUnits: units,
     status,
-    currentStage: state.fullyCleared
-      ? 'Clearance Completed'
-      : state.parallelComplete
-        ? 'Department Final Clearance'
-        : 'Parallel Clearance Review',
+    currentStage: superAdminRejected
+      ? 'Rejected'
+      : state.fullyCleared
+        ? 'Clearance Completed'
+        : state.parallelComplete
+          ? 'Department Final Clearance'
+          : 'Parallel Clearance Review',
     stages: buildStages(state),
     activityLog: existingActivities.length ? existingActivities : [initialActivity(request)],
     clearanceProgress: state,
@@ -207,6 +212,7 @@ export function getClearanceRequests() {
   let requests = getMockRequests()
     .filter((request) => request.documentType === 'Clearance')
     .map((request) => applyOverride(request, overrides))
+    .map(applySuperAdminOverride)
     .map(normalizeClearanceRequest)
     .sort(sortNewestFirst)
 

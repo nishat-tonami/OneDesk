@@ -3,6 +3,7 @@ import {
   documentProcessingStages,
   requests as seedRequests,
 } from '../data/mockData.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 
 const STORAGE_KEY = 'onedesk_demo_requests'
 const CLEARANCE_OVERRIDES_KEY = 'onedesk_clearance_actions'
@@ -124,15 +125,19 @@ function normalizeLegacyClearanceRequest(request) {
       : unit,
   )
 
+  const superAdminRejected = request.superAdminClearanceStatus === 'Rejected' || request.status === 'Rejected'
+
   return {
     ...request,
     studentId: request.studentId || request.applicationData?.registrationNumber || '2022831052',
-    status: fullyCleared ? 'Cleared' : request.status === 'Cleared' ? 'In Progress' : (request.status || 'In Progress'),
-    currentStage: fullyCleared
-      ? 'Clearance Completed'
-      : parallelComplete
-        ? 'Department Final Clearance'
-        : 'Parallel Clearance Review',
+    status: superAdminRejected ? 'Rejected' : fullyCleared ? 'Cleared' : request.status === 'Cleared' ? 'In Progress' : (request.status || 'In Progress'),
+    currentStage: superAdminRejected
+      ? 'Rejected'
+      : fullyCleared
+        ? 'Clearance Completed'
+        : parallelComplete
+          ? 'Department Final Clearance'
+          : 'Parallel Clearance Review',
     clearanceUnits: normalizedUnits,
     stages: [
       {
@@ -190,7 +195,7 @@ export function getMockRequests() {
         ? { ...request, ...clearanceOverrides[request.id] }
         : request
 
-    return normalizeStoredRequest(withClearanceOverride)
+    return normalizeStoredRequest(applySuperAdminOverride(withClearanceOverride))
   })
 }
 

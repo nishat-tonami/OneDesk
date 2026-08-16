@@ -1,4 +1,5 @@
 import { getGeneratedDocuments } from './mockGeneratedDocuments.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 
 const STORAGE_KEY = 'onedesk_demo_document_verification'
 
@@ -42,19 +43,20 @@ export function getDocumentVerificationRequests() {
 
     return getGeneratedDocuments().map((doc) => {
         const override = overrides[doc.requestId]
-        return {
+        return applySuperAdminOverride({
             id: doc.requestId,
             generatedDocumentId: doc.id,
             studentName: doc.studentName,
             studentId: doc.studentId,
             document: doc.document,
+            documentType: doc.document,
             deliveryType: doc.mode,
             generatedAt: doc.generatedAt,
             generatedBy: doc.generatedBy,
             verifyStatus: override?.verifyStatus || 'Pending',
             verifyRemarks: override?.verifyRemarks || '',
             comparison: buildComparison(doc),
-        }
+        })
     })
 }
 

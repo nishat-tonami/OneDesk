@@ -7,6 +7,7 @@ import {
   createRequestActivityEntry,
   getCurrentStaffActor,
 } from './requestActivity.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 
 const STUDENT_REQUESTS_KEY = 'onedesk_demo_requests'
 const CONTROLLER_ACTIONS_KEY = 'onedesk_controller_request_actions'
@@ -150,6 +151,7 @@ export function getControllerRequests() {
 
   return combined
     .map((request) => applyOverride(request, overrides))
+    .map(applySuperAdminOverride)
     .map(ensureActivityLog)
     .sort(sortNewestFirst)
 }

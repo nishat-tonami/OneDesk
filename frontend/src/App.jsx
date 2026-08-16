@@ -39,6 +39,11 @@ import ClearanceApplications from './pages/staff/clearance/ClearanceApplications
 import ClearanceRequestDetails from './pages/staff/clearance/ClearanceRequestDetails.jsx'
 import ClearanceProfile from './pages/staff/clearance/ClearanceProfile.jsx'
 import ClearanceNotices from './pages/staff/clearance/ClearanceNotices.jsx'
+import SuperAdminDashboard from './pages/staff/superAdmin/SuperAdminDashboard.jsx'
+import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestList.jsx'
+import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
+import SuperAdminProfile from './pages/staff/superAdmin/SuperAdminProfile.jsx'
+import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -172,6 +177,79 @@ export default function App() {
         }
       />
 
+
+      {/* Super Administrator Portal */}
+      <Route
+        path="/staff/super-admin/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/clearance"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Clearance" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/requests/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/notices"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminNotices />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminProfile />
+          </ProtectedStaffRoute>
+        }
+      />
 
       {/* Controller Office Portal */}
       <Route
