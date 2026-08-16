@@ -95,36 +95,43 @@ export const clearanceAuthorities = [
     key: 'library',
     name: 'Library',
     role: 'Library Clearance Officer',
+    phase: 'parallel',
   },
   {
     key: 'store',
-    name: 'Central Store',
-    role: 'Store Clearance Officer',
+    name: 'Central Store & Inventory',
+    role: 'Central Store & Inventory Officer',
+    phase: 'parallel',
   },
   {
     key: 'student-guidance',
     name: 'Student Counseling & Guidance',
-    role: 'Authorized Clearance Officer',
+    role: 'Student Counseling & Guidance Officer',
+    phase: 'parallel',
   },
   {
-    key: 'student-affairs',
-    name: 'Student Affairs / Student Union',
-    role: 'Treasurer / Authorized Officer',
+    key: 'student-union',
+    name: 'Student Union',
+    role: 'Student Union Clearance Officer',
+    phase: 'parallel',
   },
   {
     key: 'medical-centre',
     name: 'Medical Centre',
-    role: 'Medical Officer',
+    role: 'Medical Centre Clearance Officer',
+    phase: 'parallel',
   },
   {
-    key: 'proctor-hall',
-    name: 'Proctor / Hall Administration',
-    role: 'Proctor / Provost',
+    key: 'hall-provost',
+    name: 'Hall / Provost',
+    role: 'Hall Clearance Officer',
+    phase: 'parallel',
   },
   {
     key: 'department',
     name: 'Department',
-    role: 'Department Head / Authorized Officer',
+    role: 'Department Head',
+    phase: 'final',
   },
 ]
 
@@ -148,7 +155,561 @@ function clearedAuthority(authority, updatedAt) {
   }
 }
 
+const clearanceOfficerDirectory = {
+  library: {
+    office: 'University Library',
+    officerName: 'Md. Kamrul Hasan',
+    officerId: 'LIB001',
+    designation: 'Library Clearance Officer',
+  },
+  store: {
+    office: 'Central Store & Inventory Office',
+    officerName: 'Farhana Akter',
+    officerId: 'STORE001',
+    designation: 'Central Store & Inventory Officer',
+  },
+  'student-guidance': {
+    office: 'Student Counseling & Guidance Office',
+    officerName: 'Dr. Mahmudul Islam',
+    officerId: 'SCG001',
+    designation: 'Student Counseling & Guidance Officer',
+  },
+  'student-union': {
+    office: 'Student Union Office',
+    officerName: 'Nusrat Jahan',
+    officerId: 'SU001',
+    designation: 'Student Union Clearance Officer',
+  },
+  'medical-centre': {
+    office: 'University Medical Centre',
+    officerName: 'Dr. Samira Rahman',
+    officerId: 'MED001',
+    designation: 'Medical Centre Clearance Officer',
+  },
+  'hall-provost': {
+    office: 'Hall Administration / Provost Office',
+    officerName: 'Md. Shahidul Karim',
+    officerId: 'HALL001',
+    designation: 'Hall Clearance Officer',
+  },
+}
+
+function buildDepartmentReadyClearance({
+  id,
+  studentId,
+  studentName,
+  departmentCode,
+  department,
+  school,
+  email,
+  phone,
+  permanentAddress,
+  submittedAt,
+  submittedAtISO,
+  clearedAtBase,
+  departmentCompleted = false,
+}) {
+  const parallelAuthorities = clearanceAuthorities.filter((authority) => authority.key !== 'department')
+  const clearanceUnits = clearanceAuthorities.map((authority, index) => {
+    if (authority.key === 'department') {
+      return {
+        ...authority,
+        status: departmentCompleted ? 'cleared' : 'pending',
+        updatedAt: departmentCompleted ? new Date(new Date(clearedAtBase).getTime() + 7 * 3600000).toISOString() : '',
+        officerName: departmentCompleted ? `Department Head - ${departmentCode}` : '',
+        officerId: departmentCompleted ? 'DH001' : '',
+        remarks: departmentCompleted ? 'Final department clearance completed. No outstanding departmental dues.' : '',
+      }
+    }
+
+    const parallelIndex = parallelAuthorities.findIndex((item) => item.key === authority.key)
+    const officer = clearanceOfficerDirectory[authority.key]
+    const timestamp = new Date(new Date(clearedAtBase).getTime() + parallelIndex * 3600000).toISOString()
+    return {
+      ...authority,
+      status: 'cleared',
+      updatedAt: timestamp,
+      officerName: officer.officerName,
+      officerId: officer.officerId,
+      designation: officer.designation,
+      remarks: 'No outstanding dues or liabilities were found for this office.',
+      dueReason: '',
+    }
+  })
+
+  const activityLog = parallelAuthorities.map((authority, index) => {
+    const officer = clearanceOfficerDirectory[authority.key]
+    const timestamp = new Date(new Date(clearedAtBase).getTime() + index * 3600000).toISOString()
+    return {
+      id: `${id}-${authority.key}-mock`,
+      stage: 'Parallel Clearance Review',
+      office: officer.office,
+      action: 'No Due',
+      officerName: officer.officerName,
+      officerId: officer.officerId,
+      designation: officer.designation,
+      fromOffice: officer.office,
+      toOffice: officer.office,
+      remarks: 'No outstanding dues or liabilities were found for this office.',
+      timestamp,
+    }
+  })
+
+  if (departmentCompleted) {
+    activityLog.push({
+      id: `${id}-department-mock`,
+      stage: 'Department Final Clearance',
+      office: `${department} Department`,
+      action: 'No Due',
+      officerName: `Department Head - ${departmentCode}`,
+      officerId: 'DH001',
+      designation: 'Department Head',
+      fromOffice: `${department} Department`,
+      toOffice: 'Clearance Completed',
+      remarks: 'Final department clearance completed. No outstanding departmental dues.',
+      timestamp: new Date(new Date(clearedAtBase).getTime() + 7 * 3600000).toISOString(),
+    })
+  }
+
+  return {
+    id,
+    studentId,
+    studentName,
+    documentType: 'Clearance',
+    submittedAt,
+    submittedAtISO,
+    status: departmentCompleted ? 'Cleared' : 'In Progress',
+    currentStage: departmentCompleted ? 'Clearance Completed' : 'Department Final Clearance',
+    purpose: 'Certificate Eligibility',
+    applicationData: {
+      name: studentName.toUpperCase(),
+      registrationNumber: studentId,
+      email,
+      phone,
+      departmentCode,
+      department,
+      school,
+      permanentAddress,
+    },
+    clearanceUnits,
+    activityLog,
+    stages: [
+      { key: 'submitted', name: 'Submitted', role: 'Student', status: 'completed' },
+      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six University Clearance Offices', status: 'completed' },
+      { key: 'department-clearance', name: 'Department Final Clearance', role: 'Department Head', status: departmentCompleted ? 'completed' : 'current' },
+      { key: 'clearance-completed', name: 'Clearance Completed', role: 'University Clearance System', status: departmentCompleted ? 'completed' : 'pending' },
+    ],
+  }
+}
+
+
+function buildParallelClearanceMock({
+  id,
+  studentId,
+  studentName,
+  departmentCode,
+  department,
+  school,
+  email,
+  phone,
+  permanentAddress,
+  submittedAt,
+  submittedAtISO,
+  statusByOffice = {},
+}) {
+  const parallelAuthorities = clearanceAuthorities.filter((authority) => authority.key !== 'department')
+  const baseTime = new Date(submittedAtISO || '2026-08-17T09:00:00+06:00').getTime()
+
+  const clearanceUnits = clearanceAuthorities.map((authority) => {
+    if (authority.key === 'department') {
+      return {
+        ...authority,
+        status: 'locked',
+        updatedAt: '',
+        officerName: '',
+        officerId: '',
+        remarks: '',
+        dueReason: '',
+      }
+    }
+
+    const officeState = statusByOffice[authority.key]
+    const status = typeof officeState === 'string' ? officeState : officeState?.status || 'pending'
+    const note = typeof officeState === 'object' ? officeState?.note || '' : ''
+    const acted = status !== 'pending'
+    const officer = clearanceOfficerDirectory[authority.key]
+    const index = parallelAuthorities.findIndex((item) => item.key === authority.key)
+    const timestamp = acted ? new Date(baseTime + (index + 1) * 45 * 60000).toISOString() : ''
+    const isDue = status === 'due'
+    const isEdit = status === 'edit-requested'
+
+    return {
+      ...authority,
+      status,
+      updatedAt: timestamp,
+      officerName: acted ? officer.officerName : '',
+      officerId: acted ? officer.officerId : '',
+      designation: acted ? officer.designation : '',
+      remarks: acted
+        ? note || (isDue
+          ? 'Outstanding due recorded by this office.'
+          : isEdit
+            ? 'Student correction is required before clearance can be completed.'
+            : 'No outstanding dues or liabilities were found for this office.')
+        : '',
+      dueReason: isDue ? note || 'Outstanding university due requires resolution.' : '',
+    }
+  })
+
+  const activityLog = clearanceUnits
+    .filter((unit) => unit.phase === 'parallel' && unit.status !== 'pending')
+    .map((unit) => {
+      const officer = clearanceOfficerDirectory[unit.key]
+      return {
+        id: `${id}-${unit.key}-mock`,
+        stage: 'Parallel Clearance Review',
+        office: officer.office,
+        action: unit.status === 'cleared' ? 'No Due' : unit.status === 'due' ? 'Due' : 'Edit Requested',
+        officerName: officer.officerName,
+        officerId: officer.officerId,
+        designation: officer.designation,
+        fromOffice: officer.office,
+        toOffice: officer.office,
+        remarks: unit.remarks,
+        timestamp: unit.updatedAt,
+      }
+    })
+
+  const noDueCount = clearanceUnits.filter((unit) => unit.phase === 'parallel' && unit.status === 'cleared').length
+  const hasDue = clearanceUnits.some((unit) => unit.status === 'due')
+  const hasEdit = clearanceUnits.some((unit) => unit.status === 'edit-requested')
+
+  return {
+    id,
+    studentId,
+    studentName,
+    documentType: 'Clearance',
+    submittedAt,
+    submittedAtISO,
+    status: hasEdit ? 'Action Required' : hasDue ? 'Due Exists' : 'In Progress',
+    currentStage: 'Parallel Clearance Review',
+    purpose: 'Certificate Eligibility',
+    applicationData: {
+      name: studentName.toUpperCase(),
+      registrationNumber: studentId,
+      email,
+      phone,
+      departmentCode,
+      department,
+      school,
+      permanentAddress,
+    },
+    clearanceUnits,
+    activityLog,
+    stages: [
+      { key: 'submitted', name: 'Submitted', role: 'Student', status: 'completed' },
+      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six University Clearance Offices', status: 'current' },
+      { key: 'department-clearance', name: 'Department Final Clearance', role: 'Department Head', status: 'pending' },
+      { key: 'clearance-completed', name: 'Clearance Completed', role: 'University Clearance System', status: 'pending' },
+    ],
+    mockProgressLabel: `${noDueCount}/6 Initial No Due`,
+  }
+}
+
 export const requests = [
+  // Parallel-stage clearance demo requests used by the six initial clearance offices.
+  buildParallelClearanceMock({
+    id: 'OD-2026-0194',
+    studentId: '2022331041',
+    studentName: 'Saima Rahman',
+    departmentCode: 'CSE',
+    department: 'Computer Science & Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'saima.rahman@example.com',
+    phone: '+880 1710-110041',
+    permanentAddress: 'Akhalia, Sylhet',
+    submittedAt: '17 Aug 2026',
+    submittedAtISO: '2026-08-17T08:10:00+06:00',
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0193',
+    studentId: '2022332027',
+    studentName: 'Fahim Ahmed',
+    departmentCode: 'EEE',
+    department: 'Electrical & Electronic Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'fahim.ahmed@example.com',
+    phone: '+880 1810-220027',
+    permanentAddress: 'Subidbazar, Sylhet',
+    submittedAt: '17 Aug 2026',
+    submittedAtISO: '2026-08-17T08:25:00+06:00',
+    statusByOffice: { library: 'cleared' },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0192',
+    studentId: '2022211048',
+    studentName: 'Tania Sultana',
+    departmentCode: 'BMB',
+    department: 'Biochemistry and Molecular Biology',
+    school: 'School of Life Sciences',
+    email: 'tania.sultana@example.com',
+    phone: '+880 1910-330048',
+    permanentAddress: 'Tilagor, Sylhet',
+    submittedAt: '17 Aug 2026',
+    submittedAtISO: '2026-08-17T08:40:00+06:00',
+    statusByOffice: { library: 'cleared', store: 'cleared' },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0191',
+    studentId: '2022123019',
+    studentName: 'Imran Kabir',
+    departmentCode: 'MAT',
+    department: 'Mathematics',
+    school: 'School of Physical Sciences',
+    email: 'imran.kabir@example.com',
+    phone: '+880 1610-440019',
+    permanentAddress: 'Moulvibazar',
+    submittedAt: '16 Aug 2026',
+    submittedAtISO: '2026-08-16T14:10:00+06:00',
+    statusByOffice: { library: 'cleared', store: 'cleared', 'student-guidance': 'cleared' },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0190',
+    studentId: '2022122023',
+    studentName: 'Rafi Hasan',
+    departmentCode: 'PHY',
+    department: 'Physics',
+    school: 'School of Physical Sciences',
+    email: 'rafi.hasan@example.com',
+    phone: '+880 1510-550023',
+    permanentAddress: 'Sunamganj',
+    submittedAt: '16 Aug 2026',
+    submittedAtISO: '2026-08-16T13:30:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: 'cleared',
+      'student-guidance': 'cleared',
+      'student-union': 'cleared',
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0189',
+    studentId: '2022241011',
+    studentName: 'Ayesha Noor',
+    departmentCode: 'ECO',
+    department: 'Economics',
+    school: 'School of Social Sciences',
+    email: 'ayesha.noor@example.com',
+    phone: '+880 1710-660011',
+    permanentAddress: 'Habiganj',
+    submittedAt: '16 Aug 2026',
+    submittedAtISO: '2026-08-16T12:45:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: 'cleared',
+      'student-guidance': 'cleared',
+      'student-union': 'cleared',
+      'medical-centre': 'cleared',
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0188',
+    studentId: '2022331056',
+    studentName: 'Tanvir Mahmud',
+    departmentCode: 'CSE',
+    department: 'Computer Science & Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'tanvir.mahmud@example.com',
+    phone: '+880 1810-770056',
+    permanentAddress: 'Shahjalal Uposhohor, Sylhet',
+    submittedAt: '15 Aug 2026',
+    submittedAtISO: '2026-08-15T15:20:00+06:00',
+    statusByOffice: {
+      library: { status: 'due', note: 'Two borrowed library books are still outstanding.' },
+      store: 'cleared',
+      'student-guidance': 'cleared',
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0187',
+    studentId: '2022324014',
+    studentName: 'Sumaiya Islam',
+    departmentCode: 'CHE',
+    department: 'Chemistry',
+    school: 'School of Physical Sciences',
+    email: 'sumaiya.islam@example.com',
+    phone: '+880 1910-880014',
+    permanentAddress: 'Beanibazar, Sylhet',
+    submittedAt: '15 Aug 2026',
+    submittedAtISO: '2026-08-15T14:35:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: { status: 'due', note: 'Department-issued laboratory safety equipment has not been returned.' },
+      'medical-centre': 'cleared',
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0186',
+    studentId: '2022251028',
+    studentName: 'Mahin Chowdhury',
+    departmentCode: 'SOC',
+    department: 'Sociology',
+    school: 'School of Social Sciences',
+    email: 'mahin.chowdhury@example.com',
+    phone: '+880 1610-990028',
+    permanentAddress: 'Kumarpara, Sylhet',
+    submittedAt: '15 Aug 2026',
+    submittedAtISO: '2026-08-15T13:15:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      'student-guidance': { status: 'edit-requested', note: 'Please correct the permanent address before clearance review.' },
+      'student-union': 'cleared',
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0185',
+    studentId: '2022261033',
+    studentName: 'Rida Karim',
+    departmentCode: 'PAD',
+    department: 'Public Administration',
+    school: 'School of Social Sciences',
+    email: 'rida.karim@example.com',
+    phone: '+880 1510-101033',
+    permanentAddress: 'Sylhet Sadar',
+    submittedAt: '14 Aug 2026',
+    submittedAtISO: '2026-08-14T16:05:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: 'cleared',
+      'student-guidance': 'cleared',
+      'hall-provost': { status: 'due', note: 'Outstanding hall seat and utility charge requires settlement.' },
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0184',
+    studentId: '2022312017',
+    studentName: 'Samin Hossain',
+    departmentCode: 'FET',
+    department: 'Food Engineering & Tea Technology',
+    school: 'School of Applied Sciences & Technology',
+    email: 'samin.hossain@example.com',
+    phone: '+880 1710-111017',
+    permanentAddress: 'Srimangal, Moulvibazar',
+    submittedAt: '14 Aug 2026',
+    submittedAtISO: '2026-08-14T14:40:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: 'cleared',
+      'student-union': 'cleared',
+      'medical-centre': { status: 'due', note: 'Medical centre service charge remains unpaid.' },
+    },
+  }),
+  buildParallelClearanceMock({
+    id: 'OD-2026-0183',
+    studentId: '2022231046',
+    studentName: 'Farzana Haque',
+    departmentCode: 'ENG',
+    department: 'English',
+    school: 'School of Social Sciences',
+    email: 'farzana.haque@example.com',
+    phone: '+880 1810-121046',
+    permanentAddress: 'Golapganj, Sylhet',
+    submittedAt: '14 Aug 2026',
+    submittedAtISO: '2026-08-14T12:20:00+06:00',
+    statusByOffice: {
+      library: 'cleared',
+      store: 'cleared',
+      'student-union': { status: 'edit-requested', note: 'Please update the contact number before Student Union clearance.' },
+      'medical-centre': 'cleared',
+      'hall-provost': 'cleared',
+    },
+  }),
+  // Department Head demo requests: all six initial offices have already recorded No Due.
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0176',
+    studentId: '2021331008',
+    studentName: 'Arafat Hossain',
+    departmentCode: 'CSE',
+    department: 'Computer Science & Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'arafat.hossain@example.com',
+    phone: '+880 1711-223344',
+    permanentAddress: 'Mirabazar, Sylhet',
+    submittedAt: '16 Aug 2026',
+    submittedAtISO: '2026-08-16T09:10:00+06:00',
+    clearedAtBase: '2026-08-16T10:00:00+06:00',
+  }),
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0172',
+    studentId: '2021332015',
+    studentName: 'Tasnim Ahmed',
+    departmentCode: 'EEE',
+    department: 'Electrical & Electronic Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'tasnim.ahmed@example.com',
+    phone: '+880 1812-334455',
+    permanentAddress: 'Zindabazar, Sylhet',
+    submittedAt: '15 Aug 2026',
+    submittedAtISO: '2026-08-15T11:25:00+06:00',
+    clearedAtBase: '2026-08-15T12:00:00+06:00',
+  }),
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0169',
+    studentId: '2022211012',
+    studentName: 'Mehjabin Islam',
+    departmentCode: 'BMB',
+    department: 'Biochemistry and Molecular Biology',
+    school: 'School of Life Sciences',
+    email: 'mehjabin.islam@example.com',
+    phone: '+880 1913-445566',
+    permanentAddress: 'Uposhohor, Sylhet',
+    submittedAt: '14 Aug 2026',
+    submittedAtISO: '2026-08-14T10:40:00+06:00',
+    clearedAtBase: '2026-08-14T11:00:00+06:00',
+  }),
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0164',
+    studentId: '2020304019',
+    studentName: 'Samiul Kabir',
+    departmentCode: 'CEE',
+    department: 'Civil & Environmental Engineering',
+    school: 'School of Applied Sciences & Technology',
+    email: 'samiul.kabir@example.com',
+    phone: '+880 1614-556677',
+    permanentAddress: 'Shibganj, Sylhet',
+    submittedAt: '13 Aug 2026',
+    submittedAtISO: '2026-08-13T09:30:00+06:00',
+    clearedAtBase: '2026-08-13T10:00:00+06:00',
+  }),
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0158',
+    studentId: '2022231024',
+    studentName: 'Nafisa Rahman',
+    departmentCode: 'ENG',
+    department: 'English',
+    school: 'School of Social Sciences',
+    email: 'nafisa.rahman@example.com',
+    phone: '+880 1515-667788',
+    permanentAddress: 'Ambarkhana, Sylhet',
+    submittedAt: '12 Aug 2026',
+    submittedAtISO: '2026-08-12T08:50:00+06:00',
+    clearedAtBase: '2026-08-12T09:15:00+06:00',
+  }),
+  buildDepartmentReadyClearance({
+    id: 'OD-2026-0153',
+    studentId: '2020831066',
+    studentName: 'Raihan Chowdhury',
+    departmentCode: 'SWE',
+    department: 'Software Engineering',
+    school: 'Institute of Information and Communication Technology',
+    email: 'raihan.chowdhury@example.com',
+    phone: '+880 1716-778899',
+    permanentAddress: 'Pathantula, Sylhet',
+    submittedAt: '11 Aug 2026',
+    submittedAtISO: '2026-08-11T10:20:00+06:00',
+    clearedAtBase: '2026-08-11T11:00:00+06:00',
+    departmentCompleted: true,
+  }),
   {
     id: 'OD-2026-0148',
     documentType: 'Transcript',
@@ -245,15 +806,30 @@ export const requests = [
   },
   {
     id: 'OD-2026-0129',
+    studentId: mockStudent.id,
     documentType: 'Clearance',
     submittedAt: '30 Jul 2026',
-    completedAt: '01 Aug 2026',
-    status: 'Cleared',
-    currentStage: 'Clearance Completed',
+    status: 'In Progress',
+    currentStage: 'Parallel Clearance Review',
     purpose: 'Certificate Eligibility',
-    clearanceUnits: clearanceAuthorities.map((authority) =>
-      clearedAuthority(authority, '01 Aug 2026'),
-    ),
+    applicationData: {
+      name: mockStudent.name.toUpperCase(),
+      registrationNumber: mockStudent.id,
+      email: mockStudent.email,
+      phone: mockStudent.phone,
+      departmentCode: mockStudent.departmentCode,
+      department: mockStudent.department,
+      school: mockStudent.school,
+      permanentAddress: mockStudent.permanentAddress,
+    },
+    clearanceUnits: clearanceAuthorities.map((authority) => ({
+      ...authority,
+      status: authority.key === 'department' ? 'locked' : 'pending',
+      updatedAt: '',
+      officerName: '',
+      officerId: '',
+      remarks: '',
+    })),
     stages: [
       {
         key: 'submitted',
@@ -264,14 +840,20 @@ export const requests = [
       {
         key: 'parallel-clearance',
         name: 'Parallel Clearance Review',
-        role: 'Required University Offices',
-        status: 'completed',
+        role: 'Six University Clearance Offices',
+        status: 'current',
+      },
+      {
+        key: 'department-clearance',
+        name: 'Department Final Clearance',
+        role: 'Department Head',
+        status: 'pending',
       },
       {
         key: 'clearance-completed',
         name: 'Clearance Completed',
         role: 'University Clearance System',
-        status: 'completed',
+        status: 'pending',
       },
     ],
   },

@@ -12,6 +12,7 @@ import Logo from '../components/Logo.jsx'
 import {
   getCurrentUser,
   getCurrentStaffUser,
+  getStaffHomePath,
   loginWithMockCredentials,
 } from '../services/mockAuth.js'
 
@@ -32,16 +33,7 @@ export default function LoginPage() {
 
     const staffUser = getCurrentStaffUser()
     if (staffUser) {
-      navigate(
-        staffUser.role === 'controller'
-          ? '/staff/controller/dashboard'
-          : staffUser.role === 'generator'
-            ? '/staff/document-generation'
-            : staffUser.role === 'verifier'
-              ? '/staff/document-verification/dashboard'
-              : '/staff/dashboard',
-        { replace: true },
-      )
+      navigate(getStaffHomePath(staffUser), { replace: true })
     }
   }, [navigate])
 
@@ -71,16 +63,7 @@ export default function LoginPage() {
       return
     }
 
-    navigate(
-      result.user.role === 'controller'
-        ? '/staff/controller/dashboard'
-        : result.user.role === 'generator'
-          ? '/staff/document-generation'
-          : result.user.role === 'verifier'
-            ? '/staff/document-verification/dashboard'
-            : '/staff/dashboard',
-      { replace: true },
-    )
+    navigate(getStaffHomePath(result.user), { replace: true })
   }
 
   return (
