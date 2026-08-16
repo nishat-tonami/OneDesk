@@ -125,7 +125,7 @@ export default function DocumentGenerationRequest() {
                                 </span>
 
                                 <span className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-[11px] font-extrabold text-[#536A84]">
-                                    {request.mode}
+                                    {request.deliveryType}
                                 </span>
                             </div>
 
@@ -194,7 +194,7 @@ export default function DocumentGenerationRequest() {
 
                                 <InfoItem label="Request ID" value={request.id} />
                                 <InfoItem label="Document Type" value={request.document} />
-                                <InfoItem label="Processing Mode" value={request.mode} />
+                                <InfoItem label="Delivery Type" value={request.deliveryType} />
                                 <InfoItem label="Submitted" value={request.submitted} />
 
                             </div>

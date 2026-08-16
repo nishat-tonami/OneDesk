@@ -37,7 +37,9 @@ export default function LoginPage() {
           ? '/staff/controller/dashboard'
           : staffUser.role === 'generator'
             ? '/staff/document-generation'
-            : '/staff/dashboard',
+            : staffUser.role === 'verifier'
+              ? '/staff/document-verification/dashboard'
+              : '/staff/dashboard',
         { replace: true },
       )
     }
@@ -74,7 +76,9 @@ export default function LoginPage() {
         ? '/staff/controller/dashboard'
         : result.user.role === 'generator'
           ? '/staff/document-generation'
-          : '/staff/dashboard',
+          : result.user.role === 'verifier'
+            ? '/staff/document-verification/dashboard'
+            : '/staff/dashboard',
       { replace: true },
     )
   }

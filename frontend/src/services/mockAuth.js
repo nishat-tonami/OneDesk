@@ -9,6 +9,7 @@ const STAFF_ROLES = {
   authority: 'Department Authority',
   registrar: 'Registrar Staff',
   generator: 'Document Generation Officer',
+  verifier: 'Document Verification Officer',
 }
 
 const STAFF_CREDENTIALS = {
@@ -30,6 +31,10 @@ const STAFF_CREDENTIALS = {
   },
   generator: {
     identifier: 'DGO001',
+    password: 'demo123',
+  },
+  verifier: {
+    identifier: 'DVO001',
     password: 'demo123',
   },
 }

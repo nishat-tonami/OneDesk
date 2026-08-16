@@ -33,18 +33,18 @@ export default function ControllerRequestTable({ requests, onAction, compact = f
           <tbody>
             {requests.map((request) => (
               <tr key={request.id} className="border-b border-[#EDF1F6] last:border-b-0 align-top hover:bg-[#FBFCFE]">
-                <td className="px-5 py-4 text-sm font-extrabold text-primary whitespace-nowrap">{request.id}</td>
-                <td className="px-5 py-4">
+                <td className="px-4 py-3 text-sm font-extrabold text-primary whitespace-nowrap">{request.id}</td>
+                <td className="px-4 py-3">
                   <p className="text-sm font-bold text-ink">{request.studentName}</p>
                   <p className="mt-0.5 text-xs text-muted">{request.studentId}</p>
                 </td>
-                <td className="px-5 py-4">
+                <td className="px-4 py-3">
                   <p className="text-sm font-bold text-ink whitespace-nowrap">{request.documentType}</p>
                   <p className="mt-0.5 text-xs text-muted">{request.deliveryType || '—'}</p>
                 </td>
-                <td className="px-5 py-4 text-sm text-muted whitespace-nowrap">{request.submittedAt}</td>
-                <td className="px-5 py-4"><ControllerStatusBadge status={request.controllerStatus} /></td>
-                <td className="px-5 py-4">
+                <td className="px-4 py-3 text-sm text-muted whitespace-nowrap">{request.submittedAt}</td>
+                <td className="px-4 py-3"><ControllerStatusBadge status={request.controllerStatus} /></td>
+                <td className="px-4 py-3">
                   <Link
                     to={`/staff/controller/requests/${request.id}`}
                     className="inline-flex items-center gap-1.5 text-xs font-extrabold text-primary hover:text-primary-dark whitespace-nowrap"

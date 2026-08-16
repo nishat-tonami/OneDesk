@@ -30,6 +30,10 @@ import DocumentGenerationPreview from './pages/staff/documentGenerator/DocumentG
 import GeneratedDocuments from './pages/staff/documentGenerator/GeneratedDocuments.jsx'
 import DocumentGenerationProfile from './pages/staff/documentGenerator/DocumentGenerationProfile.jsx'
 import DocumentGenerationRequestList from './pages/staff/documentGenerator/DocumentGenerationRequestList.jsx'
+import DocumentVerificationDashboard from './pages/staff/documentVerification/DocumentVerificationDashboard.jsx'
+import DocumentVerificationRequestList from './pages/staff/documentVerification/DocumentVerificationRequestList.jsx'
+import DocumentVerificationRequest from './pages/staff/documentVerification/DocumentVerificationRequest.jsx'
+import DocumentVerificationProfile from './pages/staff/documentVerification/DocumentVerificationProfile.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -349,7 +353,60 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+      <Route
+        path="/staff/document-verification/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
 
+      <Route
+        path="/staff/document-verification/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-verification/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-verification/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-verification/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationRequest />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-verification/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <DocumentVerificationProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+      
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

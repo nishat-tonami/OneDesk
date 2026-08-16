@@ -129,18 +129,18 @@ export default function DocumentGenerationRequestList({ documentType }) {
                 {/* Table */}
                 <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white overflow-hidden shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1350px] table-fixed border-collapse">
+                        <table className="w-full min-w-[1205px] table-fixed border-collapse">
                             <thead>
                                 <tr className="bg-[#FBFCFE] border-b border-[#E7EDF5]">
-                                    <th className="w-[145px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Request ID</th>
-                                    <th className="w-[210px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Student</th>
-                                    <th className="w-[170px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Department</th>
-                                    <th className="w-[105px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Mode</th>
-                                    <th className="w-[125px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Submitted</th>
-                                    <th className="w-[125px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Status</th>
-                                    <th className="w-[150px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Details</th>
-                                    <th className="w-[185px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Generate</th>
-                                    <th className="w-[340px] px-4 py-4 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Actions</th>
+                                    <th className="w-[110px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Request ID</th>
+                                    <th className="w-[170px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Student</th>
+                                    <th className="w-[130px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Department</th>
+                                    <th className="w-[105px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Delivery Type</th>
+                                    <th className="w-[95px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Submitted</th>
+                                    <th className="w-[95px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Status</th>
+                                    <th className="w-[90px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Details</th>
+                                    <th className="w-[110px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Generate</th>
+                                    <th className="w-[300px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Actions</th>
                                 </tr>
                             </thead>
 
@@ -148,55 +148,55 @@ export default function DocumentGenerationRequestList({ documentType }) {
                                 {filteredRequests.length > 0 ? (
                                     filteredRequests.map((request) => (
                                         <tr key={request.id} className="border-b border-[#EDF1F6] last:border-b-0 align-middle">
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <span className="text-[11.5px] font-black text-[#2D68C4] whitespace-nowrap">{request.id}</span>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <p className="text-[11.5px] font-extrabold text-[#132238]">{request.studentName}</p>
                                                 <p className="mt-1 text-[10px] text-[#71849A]">{request.studentId}</p>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <span className="text-[11px] font-bold text-[#536A84]">{request.department}</span>
                                             </td>
 
-                                            <td className="px-4 py-4">
-                                                <span className="text-[10.5px] font-bold text-[#536A84]">{request.mode}</span>
+                                            <td className="px-3 py-3">
+                                                <span className="text-[10.5px] font-bold text-[#536A84]">{request.deliveryType}</span>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <span className="text-[10.5px] font-bold text-[#536A84] whitespace-nowrap">{request.submitted}</span>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <DocumentGenerationStatusBadge status={request.genStatus} />
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <button
                                                     type="button"
                                                     onClick={() => viewDetails(request.id)}
-                                                    className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#D7E2F1] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
+                                                    className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#D7E2F1] bg-white px-2 py-1.5 text-[10px] font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
                                                 >
-                                                    <Eye size={15} />
+                                                    <Eye size={13} />
                                                     View Details
                                                 </button>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <button
                                                     type="button"
                                                     onClick={() => generatePdf(request.id)}
                                                     disabled={request.isGenerated}
-                                                    className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#8CB5ED] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#2D68C4] hover:bg-[#F4F8FF] disabled:border-[#E6EAF0] disabled:bg-[#F7F8FA] disabled:text-[#B8BEC8] disabled:cursor-not-allowed"
+                                                    className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#8CB5ED] bg-white px-2 py-1.5 text-[10px] font-extrabold text-[#2D68C4] hover:bg-[#F4F8FF] disabled:border-[#E6EAF0] disabled:bg-[#F7F8FA] disabled:text-[#B8BEC8] disabled:cursor-not-allowed"
                                                 >
-                                                    <FileOutput size={15} />
+                                                    <FileOutput size={13} />
                                                     {request.isGenerated ? 'Generated' : 'Generate PDF'}
                                                 </button>
                                             </td>
 
-                                            <td className="px-4 py-4">
+                                            <td className="px-3 py-3">
                                                 <DocumentGenerationActionPanel
                                                     request={request}
                                                     onAction={(action, note) => handleAction(request.id, action, note)}
