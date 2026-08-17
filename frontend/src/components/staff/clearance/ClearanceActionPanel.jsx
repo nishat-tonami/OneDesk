@@ -49,12 +49,37 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
   }
 
   const isRejectModal = mode === 'headReject'
-  const modalTitle = isRejectModal ? 'Reject Clearance Recommendation' : 'Record Outstanding Due'
+  const isDueModal = mode === 'due'
+  const isNoDueConfirm = mode === 'noDue'
+  const isApproveConfirm = mode === 'headAccept'
+  const requiresNote = isRejectModal || isDueModal
+
+  const modalTitle = isRejectModal
+    ? 'Reject Clearance Recommendation'
+    : isDueModal
+      ? 'Record Outstanding Due'
+      : isApproveConfirm
+        ? 'Confirm Clearance Approval'
+        : 'Confirm No Due'
+
   const modalLabel = isRejectModal ? 'Rejection Reason' : 'Due Reason'
   const modalPlaceholder = isRejectModal
     ? 'Explain why this clearance recommendation is being rejected...'
     : 'Describe the outstanding due...'
-  const confirmLabel = isRejectModal ? 'Confirm Reject' : 'Confirm Due'
+
+  const modalMessage = isApproveConfirm
+    ? 'Approve this No Due recommendation?'
+    : isNoDueConfirm
+      ? 'Confirm this student as Not Due?'
+      : ''
+
+  const confirmLabel = isRejectModal
+    ? 'Confirm Reject'
+    : isDueModal
+      ? 'Confirm Due'
+      : isApproveConfirm
+        ? 'Confirm Approve'
+        : 'Confirm No Due'
 
   return (
     <>
@@ -62,7 +87,7 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
         <div className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
           <button
             type="button"
-            onClick={() => submit('headAccept', '')}
+            onClick={() => openModal('headAccept')}
             className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#2D68C4] px-1.5 py-1 text-[9px] font-extrabold text-white hover:bg-[#245AA9]"
           >
             <CheckCircle2 size={10} />
@@ -81,7 +106,7 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
         <div className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
           <button
             type="button"
-            onClick={() => submit('noDue', '')}
+            onClick={() => openModal('noDue')}
             className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#2D68C4] px-1.5 py-1 text-[9px] font-extrabold text-white hover:bg-[#245AA9]"
           >
             <CheckCircle2 size={10} />
@@ -107,7 +132,7 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
             aria-label="Close action dialog"
           />
 
-          <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[#DDE6F2] bg-white shadow-2xl">
+          <div className="relative z-10 w-full max-w-lg whitespace-normal break-words rounded-2xl border border-[#DDE6F2] bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[#E7EDF5] px-5 py-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-[#2D68C4]">
@@ -126,17 +151,23 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
             </div>
 
             <div className="px-5 py-5">
-              <label className="block text-sm font-extrabold text-ink">
-                {modalLabel} <span className="text-[#C83F3F]">*</span>
-              </label>
-              <textarea
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                rows="4"
-                autoFocus
-                placeholder={modalPlaceholder}
-                className="mt-2 block w-full resize-none rounded-xl border border-[#CDD9E8] bg-white px-3.5 py-3 text-sm text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
-              />
+              {requiresNote ? (
+                <>
+                  <label className="block text-sm font-extrabold text-ink">
+                    {modalLabel} <span className="text-[#C83F3F]">*</span>
+                  </label>
+                  <textarea
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    rows="4"
+                    autoFocus
+                    placeholder={modalPlaceholder}
+                    className="mt-2 block w-full resize-none rounded-xl border border-[#CDD9E8] bg-white px-3.5 py-3 text-sm text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
+                  />
+                </>
+              ) : (
+                <p className="max-w-full whitespace-normal break-words text-sm leading-6 text-[#536176]">{modalMessage}</p>
+              )}
               {error && <p className="mt-2 text-xs font-bold text-[#B33D3D]">{error}</p>}
             </div>
 
@@ -150,8 +181,12 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
               </button>
               <button
                 type="button"
-                onClick={() => submit(mode)}
-                className="rounded-xl bg-[#B33D3D] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#9F3434]"
+                onClick={() => submit(mode, requiresNote ? note : '')}
+                className={`rounded-xl px-4 py-2.5 text-sm font-extrabold text-white ${
+                  isRejectModal || isDueModal
+                    ? 'bg-[#B33D3D] hover:bg-[#9F3434]'
+                    : 'bg-[#2D68C4] hover:bg-[#245AA9]'
+                }`}
               >
                 {confirmLabel}
               </button>
