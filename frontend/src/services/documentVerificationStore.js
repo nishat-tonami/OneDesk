@@ -1,4 +1,5 @@
 import { getGeneratedDocuments } from './mockGeneratedDocuments.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 
 const STORAGE_KEY = 'onedesk_demo_document_verification'
 
@@ -14,6 +15,7 @@ const SIGNING_ACTION_TO_STATUS = {
     sendBack: 'Sent Back',
     reject: 'Rejected',
 }
+
 const DELIVERY_ACTION_TO_STATUS = {
     markCollected: 'Collected',
 }
@@ -32,6 +34,10 @@ function saveOverrides(overrides) {
 }
 
 // Mock "official record" fields for the side-by-side comparison view.
+// Assumption: there's no real student-records source to pull from, so both
+// sides are seeded identically by default — the officer is visually
+// confirming the generated PDF matches, not hunting a pre-planted mismatch.
+// Swap buildComparison() out once a real records source exists.
 function buildComparison(doc) {
     const official = {
         name: doc.studentName,
@@ -40,10 +46,7 @@ function buildComparison(doc) {
         session: '2022–2023',
     }
 
-    return {
-        official,
-        generated: { ...official },
-    }
+    return { official, generated: { ...official } }
 }
 
 export function getDocumentVerificationRequests() {
@@ -52,12 +55,13 @@ export function getDocumentVerificationRequests() {
     return getGeneratedDocuments().map((doc) => {
         const override = overrides[doc.requestId] || {}
 
-        return {
+        return applySuperAdminOverride({
             id: doc.requestId,
             generatedDocumentId: doc.id,
             studentName: doc.studentName,
             studentId: doc.studentId,
             document: doc.document,
+            documentType: doc.document,
             deliveryType: doc.mode,
             generatedAt: doc.generatedAt,
             generatedBy: doc.generatedBy,
@@ -70,10 +74,7 @@ export function getDocumentVerificationRequests() {
             signedAt: override.signedAt || '',
             signedBy: override.signedBy || '',
 
-            readyForCollectionAt:
-                override.readyForCollectionAt || '',
-            readyForCollectionAt:
-                override.readyForCollectionAt || '',
+            readyForCollectionAt: override.readyForCollectionAt || '',
 
             deliveryStatus: override.deliveryStatus || '',
             collectedAt: override.collectedAt || '',
@@ -81,7 +82,7 @@ export function getDocumentVerificationRequests() {
             collectionRemarks: override.collectionRemarks || '',
 
             comparison: buildComparison(doc),
-        }
+        })
     })
 }
 

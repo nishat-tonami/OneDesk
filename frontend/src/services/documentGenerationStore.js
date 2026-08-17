@@ -1,4 +1,5 @@
 import { getGeneratedDocuments } from './mockGeneratedDocuments.js'
+import { applySuperAdminOverride } from './superAdminOverrides.js'
 
 const STORAGE_KEY = 'onedesk_demo_document_generation'
 
@@ -124,11 +125,11 @@ export function getDocumentGenerationRequests() {
         const request = mergeRequest(seed, overrides)
         const generated = generatedDocuments.find((doc) => doc.requestId === request.id)
 
-        return {
+        return applySuperAdminOverride({
             ...request,
             isGenerated: Boolean(generated),
             generatedDocumentId: generated?.id || null,
-        }
+        })
     })
 }
 

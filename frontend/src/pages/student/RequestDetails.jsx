@@ -271,7 +271,7 @@ function ApplicationDetails({ request }) {
 
 function ClearancePanel({ request }) {
   const units = request.clearanceUnits || []
-  const cleared = units.filter((unit) => unit.status === 'cleared').length
+  const cleared = units.filter((unit) => ['cleared', 'no-due'].includes(unit.status)).length
 
   return (
     <div>
@@ -289,9 +289,9 @@ function ClearancePanel({ request }) {
 
       <div className="mt-6 space-y-3">
         {units.map((unit) => {
-          const isCleared = unit.status === 'cleared'
-          const isRejected = unit.status === 'rejected'
-          const isReturned = unit.status === 'returned'
+          const isCleared = ['cleared', 'no-due'].includes(unit.status)
+          const isRejected = ['rejected', 'due'].includes(unit.status)
+          const isReturned = ['returned', 'edit-requested'].includes(unit.status)
 
           return (
             <div
@@ -316,7 +316,7 @@ function ClearancePanel({ request }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-extrabold text-ink">{unit.name}</p>
                   <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
-                    {unit.status || 'Pending'}
+                    {unit.status === 'no-due' ? 'No Due' : unit.status === 'edit-requested' ? 'Edit Requested' : unit.status === 'locked' ? 'Waiting' : unit.status || 'Pending'}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted">{unit.role}</p>

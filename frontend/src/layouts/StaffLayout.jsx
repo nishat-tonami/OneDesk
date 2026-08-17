@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo.jsx'
 import StaffSidebar from '../components/staff/StaffSidebar.jsx'
 import ControllerSidebar from '../components/staff/controller/ControllerSidebar.jsx'
+import ClearanceSidebar from '../components/staff/clearance/ClearanceSidebar.jsx'
+import SuperAdminSidebar from '../components/staff/superAdmin/SuperAdminSidebar.jsx'
 import { getCurrentStaffUser, logoutMockUser } from '../services/mockAuth.js'
+import { isClearanceRole } from '../services/clearanceConfig.js'
 
 export default function StaffLayout({
     title,
@@ -14,6 +17,8 @@ export default function StaffLayout({
     const navigate = useNavigate()
     const staffUser = getCurrentStaffUser()
     const isController = staffUser?.role === 'controller'
+    const isClearance = isClearanceRole(staffUser?.role)
+    const isSuperAdmin = staffUser?.role === 'super-admin'
 
     function handleLogout() {
         logoutMockUser()
@@ -30,8 +35,12 @@ export default function StaffLayout({
 
     return (
         <div className="min-h-screen bg-[#F5F8FD] lg:flex">
-            {isController ? (
+            {isSuperAdmin ? (
+                <SuperAdminSidebar onLogout={handleLogout} />
+            ) : isController ? (
                 <ControllerSidebar onLogout={handleLogout} />
+            ) : isClearance ? (
+                <ClearanceSidebar onLogout={handleLogout} />
             ) : (
                 <StaffSidebar onLogout={handleLogout} />
             )}

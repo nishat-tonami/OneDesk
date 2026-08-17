@@ -1,9 +1,11 @@
 import { mockStudent } from '../data/mockData.js'
+import { isClearanceRole } from './clearanceConfig.js'
 
 const STUDENT_STORAGE_KEY = 'onedesk_demo_user'
 const STAFF_STORAGE_KEY = 'onedesk_demo_staff_user'
 
 const STAFF_ROLES = {
+  'super-admin': 'Super Administrator',
   controller: 'Application Scrutiny Officer',
   officer: 'Clearance Officer',
   authority: 'Department Authority',
@@ -12,9 +14,23 @@ const STAFF_ROLES = {
   verifier: 'Document Verification Officer',
   signing: 'Document Signing & Authorization Officer',
   delivery: 'Delivery & Collection Officer',
+  'clearance-library': 'Library Clearance Officer',
+  'clearance-store': 'Central Store & Inventory Officer',
+  'clearance-counseling': 'Student Counseling & Guidance Officer',
+  'clearance-union': 'Student Union Clearance Officer',
+  'clearance-medical': 'Medical Centre Clearance Officer',
+  'clearance-hall': 'Hall Clearance Officer',
+  'clearance-department': 'Department Head',
 }
 
 const STAFF_CREDENTIALS = {
+  'super-admin': {
+    identifier: 'SA001',
+    password: 'demo123',
+    name: 'System Super Administrator',
+    office: 'OneDesk Super Administration',
+    designation: 'Super Administrator',
+  },
   controller: {
     identifier: 'CTRL001',
     password: 'demo123',
@@ -47,6 +63,74 @@ const STAFF_CREDENTIALS = {
     identifier: 'DCO001',
     password: 'demo123',
   },
+  'clearance-library': {
+    identifier: 'LIB001',
+    password: 'demo123',
+    name: 'Demo Library Officer',
+    office: 'University Library',
+    designation: 'Library Clearance Officer',
+    clearanceOfficeKey: 'library',
+  },
+  'clearance-store': {
+    identifier: 'STORE001',
+    password: 'demo123',
+    name: 'Demo Store & Inventory Officer',
+    office: 'Central Store & Inventory Office',
+    designation: 'Central Store & Inventory Officer',
+    clearanceOfficeKey: 'store',
+  },
+  'clearance-counseling': {
+    identifier: 'SCG001',
+    password: 'demo123',
+    name: 'Demo Counseling & Guidance Officer',
+    office: 'Student Counseling & Guidance Office',
+    designation: 'Student Counseling & Guidance Officer',
+    clearanceOfficeKey: 'student-guidance',
+  },
+  'clearance-union': {
+    identifier: 'SU001',
+    password: 'demo123',
+    name: 'Demo Student Union Officer',
+    office: 'Student Union Office',
+    designation: 'Student Union Clearance Officer',
+    clearanceOfficeKey: 'student-union',
+  },
+  'clearance-medical': {
+    identifier: 'MED001',
+    password: 'demo123',
+    name: 'Demo Medical Centre Officer',
+    office: 'University Medical Centre',
+    designation: 'Medical Centre Clearance Officer',
+    clearanceOfficeKey: 'medical-centre',
+  },
+  'clearance-hall': {
+    identifier: 'HALL001',
+    password: 'demo123',
+    name: 'Demo Hall Clearance Officer',
+    office: 'Hall Administration / Provost Office',
+    designation: 'Hall Clearance Officer',
+    clearanceOfficeKey: 'hall-provost',
+  },
+  'clearance-department': {
+    identifier: 'DH001',
+    password: 'demo123',
+    name: 'Department Heads',
+    office: 'Academic Departments',
+    designation: 'Department Head',
+    clearanceOfficeKey: 'department',
+  },
+}
+
+export function getStaffHomePath(staffUser) {
+  const role = staffUser?.role
+  if (role === 'super-admin') return '/staff/super-admin/dashboard'
+  if (role === 'controller') return '/staff/controller/dashboard'
+  if (role === 'generator') return '/staff/document-generation'
+  if (role === 'verifier') return '/staff/document-verification/dashboard'
+  if (role === 'signing') return '/staff/document-signing'
+  if (role === 'delivery') return '/staff/document-delivery'
+  if (isClearanceRole(role)) return '/staff/clearance/dashboard'
+  return '/staff/dashboard'
 }
 
 export function loginWithMockCredentials(identifier, password) {
@@ -90,7 +174,10 @@ export function loginWithMockCredentials(identifier, password) {
     const staffUser = {
       id: credentials.identifier,
       role: staffRole,
-      name: STAFF_ROLES[staffRole] || 'Staff User',
+      name: credentials.name || STAFF_ROLES[staffRole] || 'Staff User',
+      office: credentials.office || '',
+      designation: credentials.designation || STAFF_ROLES[staffRole] || 'Staff User',
+      clearanceOfficeKey: credentials.clearanceOfficeKey || '',
       loginTime: new Date().toISOString(),
     }
 

@@ -45,6 +45,16 @@ import DocumentDeliveryRequest from './pages/staff/documentDelivery/DocumentDeli
 import CollectedDocuments from './pages/staff/documentDelivery/CollectedDocuments.jsx'
 import DocumentDeliveryProfile from './pages/staff/documentDelivery/DocumentDeliveryProfile.jsx'
 import StaffNotices from './pages/staff/StaffNotices.jsx'
+import ClearanceDashboard from './pages/staff/clearance/ClearanceDashboard.jsx'
+import ClearanceApplications from './pages/staff/clearance/ClearanceApplications.jsx'
+import ClearanceRequestDetails from './pages/staff/clearance/ClearanceRequestDetails.jsx'
+import ClearanceProfile from './pages/staff/clearance/ClearanceProfile.jsx'
+import ClearanceNotices from './pages/staff/clearance/ClearanceNotices.jsx'
+import SuperAdminDashboard from './pages/staff/superAdmin/SuperAdminDashboard.jsx'
+import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestList.jsx'
+import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
+import SuperAdminProfile from './pages/staff/superAdmin/SuperAdminProfile.jsx'
+import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
 
 function StudentRoute({ children }) {
   return (
@@ -77,7 +87,6 @@ export default function App() {
           </StudentRoute>
         }
       />
-
 
       <Route
         path="/student/requests/:requestId"
@@ -178,6 +187,7 @@ export default function App() {
         }
       />
 
+      {/* General staff notices (any authenticated staff role) */}
       <Route
         path="/staff/notices"
         element={
@@ -186,7 +196,80 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
-      
+
+      {/* Super Administrator Portal */}
+      <Route
+        path="/staff/super-admin/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/clearance"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Clearance" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/requests/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/notices"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminNotices />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
       {/* Controller Office Portal */}
       <Route
         path="/staff/controller/dashboard"
@@ -242,7 +325,93 @@ export default function App() {
         }
       />
 
-      {/* Staff Portal */}
+      {/* Clearance Administration Portal */}
+      <Route
+        path="/staff/clearance/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/applications"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceApplications />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/applications/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/notices"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceNotices />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/clearance/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={[
+            'clearance-library',
+            'clearance-store',
+            'clearance-counseling',
+            'clearance-union',
+            'clearance-medical',
+            'clearance-hall',
+            'clearance-department',
+          ]}>
+            <ClearanceProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      {/* Staff Portal (legacy officer/authority/registrar flow) */}
       <Route
         path="/staff/dashboard"
         element={
@@ -305,6 +474,8 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
+      {/* Document Generation */}
       <Route
         path="/staff/document-generation"
         element={
@@ -372,6 +543,8 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
+      {/* Document Verification */}
       <Route
         path="/staff/document-verification/dashboard"
         element={
@@ -486,6 +659,7 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
       {/* Delivery & Collection */}
       <Route
         path="/staff/document-delivery"
