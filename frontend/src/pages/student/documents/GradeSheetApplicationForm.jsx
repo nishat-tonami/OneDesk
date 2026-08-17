@@ -19,9 +19,10 @@ const deliveryRates = {
   express: 230,
 }
 
+const SAVED_PROFILE_PHOTO = { name: 'user.png', url: '/user.png', isProfileAsset: true }
+const SAVED_SIGNATURE = { name: 'signature.jpg', url: '/signature.jpg', isProfileAsset: true }
+
 const initialFiles = {
-  photo: null,
-  signature: null,
   nomineePhoto: null,
   nomineeId: null,
 }
@@ -43,9 +44,9 @@ export default function GradeSheetApplicationForm() {
     school: mockStudent.school,
     departmentCode: mockStudent.departmentCode,
     selectedSemesters: [],
-    deliveryType: 'normal',
+    deliveryType: '',
     additionalDetails: '',
-    nomineeEnabled: true,
+    nomineeEnabled: false,
     nomineeName: '',
     nomineePhone: '',
     nomineeEmail: '',
@@ -131,8 +132,8 @@ export default function GradeSheetApplicationForm() {
         nomineeEmail: form.nomineeEmail,
         nomineeIdType: form.nomineeIdType,
         attachments: {
-          photo: files.photo?.name || '',
-          signature: files.signature?.name || '',
+          photo: SAVED_PROFILE_PHOTO.name,
+          signature: SAVED_SIGNATURE.name,
           nomineePhoto: files.nomineePhoto?.name || '',
           nomineeId: files.nomineeId?.name || '',
         },
@@ -220,8 +221,8 @@ export default function GradeSheetApplicationForm() {
           <div className="mt-5 rounded-xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
             <p className="text-sm font-extrabold text-ink">Attachments</p>
             <div className="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-muted">
-              <span>Photo: <strong className="text-ink">{files.photo?.name}</strong></span>
-              <span>Signature: <strong className="text-ink">{files.signature?.name}</strong></span>
+              <span>Photo: <strong className="text-ink">{SAVED_PROFILE_PHOTO.name}</strong></span>
+              <span>Signature: <strong className="text-ink">{SAVED_SIGNATURE.name}</strong></span>
               {form.nomineeEnabled && <span>Nominee photo: <strong className="text-ink">{files.nomineePhoto?.name}</strong></span>}
               {form.nomineeEnabled && <span>Nominee ID: <strong className="text-ink">{files.nomineeId?.name}</strong></span>}
             </div>
@@ -350,6 +351,7 @@ export default function GradeSheetApplicationForm() {
         <div className="mt-6 grid md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-5">
           <Field label="Delivery Type" required>
             <select value={form.deliveryType} onChange={(event) => updateField('deliveryType', event.target.value)} required className="form-input">
+              <option value="">Select delivery type</option>
               <option value="normal">Normal (৳30)</option>
               <option value="express">Express (৳230)</option>
             </select>
@@ -365,17 +367,19 @@ export default function GradeSheetApplicationForm() {
           </Field>
         </div>
 
-        <div className="mt-5 rounded-xl border border-[#F3A4B4] bg-[#FFF1F4] px-4 py-3 text-[#D92D4B]">
-          <div className="flex items-start gap-3">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-extrabold">Important information about delivery date</p>
-              <p className="mt-1 text-xs sm:text-sm leading-5">
-                This is an estimated delivery date. The final date will be confirmed after your department head approves the application. Please note that the authority may adjust the delivery date if any issues are found with your application details.
-              </p>
+        {expectedDeliveryDate && (
+          <div className="mt-5 rounded-xl border border-[#F3A4B4] bg-[#FFF1F4] px-4 py-3 text-[#D92D4B]">
+            <div className="flex items-start gap-3">
+              <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-extrabold">Important information about delivery date</p>
+                <p className="mt-1 text-xs sm:text-sm leading-5">
+                  This is an estimated delivery date. The final date will be confirmed after your department head approves the application. Please note that the authority may adjust the delivery date if any issues are found with your application details.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <SectionDivider />
         <SectionTitle>Additional Details</SectionTitle>
@@ -394,26 +398,8 @@ export default function GradeSheetApplicationForm() {
         <SectionDivider />
         <SectionTitle>Required Attachments</SectionTitle>
         <div className="mt-5 grid lg:grid-cols-2 gap-x-6 gap-y-6">
-          <FileUpload
-            label="Photo"
-            required
-            file={files.photo}
-            accept="image/jpeg,image/png"
-            onChange={(file) => updateFile('photo', file)}
-            note="Please upload your recent passport-size photo. (300px × 300px)"
-            format="Accepted formats: image/jpeg, image/png"
-            dimensions="Required dimensions: 300 × 300px — images will be cropped automatically if needed"
-          />
-          <FileUpload
-            label="Signature"
-            required
-            file={files.signature}
-            accept="image/jpeg,image/png"
-            onChange={(file) => updateFile('signature', file)}
-            note="Please upload a scanned copy of your signature. (300px × 80px)"
-            format="Accepted formats: image/jpeg, image/png"
-            dimensions="Required dimensions: 300 × 80px — images will be cropped automatically if needed"
-          />
+          <FixedProfileAsset label="Photo" asset={SAVED_PROFILE_PHOTO} />
+          <FixedProfileAsset label="Signature" asset={SAVED_SIGNATURE} />
         </div>
 
         <SectionDivider />
@@ -508,36 +494,74 @@ function Field({ label, required, children }) {
   )
 }
 
+function FixedProfileAsset({ label, asset }) {
+  return (
+    <div>
+      <p className="text-sm sm:text-base font-semibold text-ink">
+        {label} <span className="text-[#E32643]">*</span>
+      </p>
+      <div className="mt-2 min-h-[66px] border border-[#DCE5F0] rounded-lg bg-[#F3F6FA] px-4 py-3 flex items-center gap-3 cursor-not-allowed select-none">
+        <img
+          src={asset.url}
+          alt={label}
+          className="w-10 h-10 rounded-lg border border-[#DDE6F3] bg-white object-contain shrink-0"
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#526071]">Saved {label}</p>
+          <p className="text-xs text-[#7C899A] truncate">{asset.name}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FileUpload({ label, required, file, accept, onChange, note, format, dimensions }) {
-  const inputId = `grade-sheet-upload-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+  const inputId = `upload-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+  const isProfileAsset = Boolean(file?.isProfileAsset)
 
   return (
     <div>
       <p className="text-sm sm:text-base font-semibold text-ink">
         {label} {required && <span className="text-[#E32643]">*</span>}
       </p>
-      <label
-        htmlFor={inputId}
-        className="mt-2 min-h-[66px] border border-dashed border-[#CAD6E5] rounded-lg bg-white px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-primary hover:bg-primary-soft/40 transition-colors"
-      >
-        <span className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
-          <Upload size={17} />
-        </span>
-        <span className="min-w-0 text-sm text-[#607089] truncate">
-          {file?.name || 'Drag and drop files here, or click to select files'}
-        </span>
-        <input
-          id={inputId}
-          type="file"
-          accept={accept}
-          required={required && !file}
-          onChange={(event) => onChange(event.target.files?.[0])}
-          className="sr-only"
-        />
-      </label>
-      {note && <p className="mt-2 text-xs sm:text-sm italic leading-5 text-[#65758B]">Note: {note}</p>}
-      {format && <p className="mt-1 text-xs text-[#8592A5]">{format}</p>}
-      {dimensions && <p className="mt-1 text-xs text-[#617189]">{dimensions}</p>}
+
+      {isProfileAsset ? (
+        <div className="mt-2 min-h-[66px] border border-[#DCE5F0] rounded-lg bg-[#F7F9FC] px-4 py-3 flex items-center gap-3">
+          <img
+            src={file.url}
+            alt={label}
+            className="w-10 h-10 rounded-lg border border-[#DDE6F3] bg-white object-contain shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#526071]">Saved {label}</p>
+            <p className="text-xs text-[#7C899A] truncate">{file.name}</p>
+          </div>
+        </div>
+      ) : (
+        <label
+          htmlFor={inputId}
+          className="mt-2 min-h-[66px] border border-dashed border-[#CAD6E5] rounded-lg bg-white px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-primary hover:bg-primary-soft/40 transition-colors"
+        >
+          <span className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <Upload size={17} />
+          </span>
+          <span className="min-w-0 text-sm text-[#607089] truncate">
+            {file?.name || 'Drag and drop files here, or click to select files'}
+          </span>
+          <input
+            id={inputId}
+            type="file"
+            accept={accept}
+            required={required && !file}
+            onChange={(event) => onChange(event.target.files?.[0])}
+            className="sr-only"
+          />
+        </label>
+      )}
+
+      {!isProfileAsset && note && <p className="mt-2 text-xs sm:text-sm italic leading-5 text-[#65758B]">Note: {note}</p>}
+      {!isProfileAsset && format && <p className="mt-1 text-xs text-[#8592A5]">{format}</p>}
+      {!isProfileAsset && dimensions && <p className="mt-1 text-xs text-[#617189]">{dimensions}</p>}
     </div>
   )
 }
@@ -566,6 +590,8 @@ function SummaryItem({ label, value }) {
 }
 
 function calculateExpectedDeliveryDate(deliveryType) {
+  if (!deliveryType) return ''
+
   const date = new Date()
   date.setDate(date.getDate() + (deliveryType === 'express' ? 7 : 23))
 

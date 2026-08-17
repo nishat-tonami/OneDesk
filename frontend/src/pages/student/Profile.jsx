@@ -1,15 +1,16 @@
 import {
   CheckCircle2,
-  GraduationCap,
   Mail,
   Pencil,
   Phone,
   Save,
-  UserRound,
 } from 'lucide-react'
 import { useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import { getCurrentUser } from '../../services/mockAuth.js'
+
+const PROFILE_PHOTO_URL = '/user.png'
+const SIGNATURE_URL = '/signature.jpg'
 
 export default function Profile() {
   const user = getCurrentUser()
@@ -28,6 +29,8 @@ export default function Profile() {
     }, 2500)
   }
 
+  const readOnlyInput = 'mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]'
+
   return (
     <StudentPageShell
       eyebrow="Student Portal"
@@ -41,128 +44,87 @@ export default function Profile() {
         </div>
       )}
 
-      <div className="grid xl:grid-cols-[330px_1fr] gap-5">
-        <aside className="rounded-[24px] bg-primary text-white p-6">
-          <div className="w-20 h-20 rounded-[22px] bg-white/14 flex items-center justify-center">
-            <UserRound size={34} />
+      <section className="w-full rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
+        <div className="px-5 sm:px-7 py-5 border-b border-[#EDF1F6] flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
+              Student Information
+            </p>
+            <h2 className="mt-1 text-xl font-black text-ink">
+              Personal, Academic & Contact Details
+            </h2>
           </div>
 
-          <h2 className="mt-5 text-2xl font-black">
-            {user?.name}
-          </h2>
+          <button
+            type="button"
+            onClick={() => setEditing((value) => !value)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-soft text-primary text-xs font-extrabold"
+          >
+            <Pencil size={15} />
+            {editing ? 'Cancel Edit' : 'Edit Profile'}
+          </button>
+        </div>
 
-          <p className="mt-1 text-sm text-white/65">
-            Student ID: {user?.id}
-          </p>
-
-          <div className="mt-7 pt-6 border-t border-white/12 space-y-5">
-            <div className="flex gap-3">
-              <GraduationCap size={18} className="mt-0.5 text-white/70" />
-              <div>
-                <p className="text-xs text-white/50">
-                  Department
-                </p>
-                <p className="mt-1 text-sm font-bold">
-                  {user?.department}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <GraduationCap size={18} className="mt-0.5 text-white/70" />
-              <div>
-                <p className="text-xs text-white/50">
-                  Session
-                </p>
-                <p className="mt-1 text-sm font-bold">
-                  {user?.session}
-                </p>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
-          <div className="px-5 sm:px-6 py-5 border-b border-[#EDF1F6] flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                Student Information
-              </p>
-              <h2 className="mt-1 text-xl font-black text-ink">
-                Personal & Contact Details
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setEditing((value) => !value)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-soft text-primary text-xs font-extrabold"
-            >
-              <Pencil size={15} />
-              {editing ? 'Cancel Edit' : 'Edit Profile'}
-            </button>
-          </div>
-
-          <form onSubmit={handleSave} className="p-5 sm:p-6">
-            <div className="grid md:grid-cols-2 gap-5">
+        <form onSubmit={handleSave} className="p-5 sm:p-7">
+          <div className="grid xl:grid-cols-[minmax(0,2fr)_minmax(260px,0.8fr)] gap-x-6 gap-y-5 items-start">
+            <div className="grid sm:grid-cols-2 gap-x-5 gap-y-4">
               <label className="block">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Full Name
-                </span>
+                <span className="text-xs font-bold text-[#7E8A99]">Full Name</span>
                 <input
                   type="text"
                   value={user?.name || ''}
                   readOnly
-                  className="mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]"
+                  className={readOnlyInput}
                 />
               </label>
 
               <label className="block">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Student ID
-                </span>
+                <span className="text-xs font-bold text-[#7E8A99]">Student ID</span>
                 <input
                   type="text"
                   value={user?.id || ''}
                   readOnly
-                  className="mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]"
+                  className={readOnlyInput}
                 />
               </label>
 
               <label className="block">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Department
-                </span>
+                <span className="text-xs font-bold text-[#7E8A99]">Department</span>
                 <input
                   type="text"
                   value={user?.department || ''}
                   readOnly
-                  className="mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]"
+                  className={readOnlyInput}
                 />
               </label>
 
               <label className="block">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Session
-                </span>
+                <span className="text-xs font-bold text-[#7E8A99]">Session</span>
                 <input
                   type="text"
                   value={user?.session || ''}
                   readOnly
-                  className="mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]"
+                  className={readOnlyInput}
                 />
               </label>
+            </div>
 
-              <label className="block md:col-span-2">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Email Address
-                </span>
+            <div className="block">
+              <span className="text-xs font-bold text-[#7E8A99]">Student Photo</span>
+              <div className="mt-2 h-[145px] rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] p-2 flex items-center justify-center overflow-hidden">
+                <img
+                  src={PROFILE_PHOTO_URL}
+                  alt={`${user?.name || 'Student'} profile`}
+                  className="max-w-full max-h-full rounded-lg object-contain"
+                />
+              </div>
+            </div>
 
+            <div className="grid sm:grid-cols-2 gap-x-5 gap-y-4">
+              <label className="block">
+                <span className="text-xs font-bold text-[#7E8A99]">Email Address</span>
                 <div className="mt-2 relative">
-                  <Mail
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8895A5]"
-                  />
+                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8895A5]" />
                   <input
                     type="email"
                     value={email}
@@ -177,16 +139,10 @@ export default function Profile() {
                 </div>
               </label>
 
-              <label className="block md:col-span-2">
-                <span className="text-xs font-bold text-[#7E8A99]">
-                  Phone Number
-                </span>
-
+              <label className="block">
+                <span className="text-xs font-bold text-[#7E8A99]">Phone Number</span>
                 <div className="mt-2 relative">
-                  <Phone
-                    size={17}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8895A5]"
-                  />
+                  <Phone size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8895A5]" />
                   <input
                     type="text"
                     value={phone}
@@ -202,20 +158,31 @@ export default function Profile() {
               </label>
             </div>
 
-            {editing && (
-              <div className="mt-6 flex justify-end">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_10px_24px_rgba(45,104,196,0.20)]"
-                >
-                  <Save size={16} />
-                  Save Changes
-                </button>
+            <div className="block">
+              <span className="text-xs font-bold text-[#7E8A99]">Saved Signature</span>
+              <div className="mt-2 h-[82px] rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 py-2 flex items-center justify-center overflow-hidden">
+                <img
+                  src={SIGNATURE_URL}
+                  alt="Student signature"
+                  className="max-w-full max-h-full object-contain"
+                />
               </div>
-            )}
-          </form>
-        </section>
-      </div>
+            </div>
+          </div>
+
+          {editing && (
+            <div className="mt-5 flex justify-end">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_10px_24px_rgba(45,104,196,0.20)]"
+              >
+                <Save size={16} />
+                Save Changes
+              </button>
+            </div>
+          )}
+        </form>
+      </section>
     </StudentPageShell>
   )
 }

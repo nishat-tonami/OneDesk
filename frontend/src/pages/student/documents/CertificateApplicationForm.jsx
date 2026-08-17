@@ -15,12 +15,13 @@ const certificateBaseRates = {
 
 const EXPRESS_SURCHARGE = 200
 
+const SAVED_PROFILE_PHOTO = { name: 'user.png', url: '/user.png', isProfileAsset: true }
+const SAVED_SIGNATURE = { name: 'signature.jpg', url: '/signature.jpg', isProfileAsset: true }
+
 const initialFiles = {
-  photo: null,
   result: null,
   provisionalCertificate: null,
   universityId: null,
-  signature: null,
   nomineePhoto: null,
   nomineeId: null,
 }
@@ -131,11 +132,11 @@ function CertificateApplicationFormContent() {
         nomineeEmail: form.nomineeEmail,
         nomineeIdType: form.nomineeIdType,
         attachments: {
-          photo: files.photo?.name || '',
+          photo: SAVED_PROFILE_PHOTO.name,
           result: files.result?.name || '',
           provisionalCertificate: files.provisionalCertificate?.name || '',
           universityId: files.universityId?.name || '',
-          signature: files.signature?.name || '',
+          signature: SAVED_SIGNATURE.name,
           nomineePhoto: files.nomineePhoto?.name || '',
           nomineeId: files.nomineeId?.name || '',
         },
@@ -215,7 +216,7 @@ function CertificateApplicationFormContent() {
           <div className="mt-7 rounded-xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
             <p className="text-sm font-extrabold text-ink">Attachments</p>
             <div className="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-muted">
-              <AttachmentSummary label="Photo" file={files.photo} />
+              <AttachmentSummary label="Photo" file={SAVED_PROFILE_PHOTO} />
               <AttachmentSummary label="Result / Grade Sheet" file={files.result} />
               {form.certificateType === 'original' && (
                 <AttachmentSummary label="Provisional Certificate" file={files.provisionalCertificate} />
@@ -223,7 +224,7 @@ function CertificateApplicationFormContent() {
               {form.certificateType === 'provisional' && (
                 <AttachmentSummary label="University ID" file={files.universityId} />
               )}
-              <AttachmentSummary label="Signature" file={files.signature} />
+              <AttachmentSummary label="Signature" file={SAVED_SIGNATURE} />
             </div>
           </div>
 
@@ -382,15 +383,7 @@ function CertificateApplicationFormContent() {
         <SectionDivider />
         <SectionTitle>Required Attachments</SectionTitle>
         <div className="mt-5 grid lg:grid-cols-2 gap-x-6 gap-y-6">
-          <FileUpload
-            label="Photo"
-            required
-            file={files.photo}
-            accept="image/jpeg,image/png"
-            onChange={(file) => updateFile('photo', file)}
-            note="Please upload a recent passport-size photograph. (300px × 300px)"
-            format="Accepted formats: image/jpeg, image/png"
-          />
+          <FixedProfileAsset label="Photo" asset={SAVED_PROFILE_PHOTO} />
           <FileUpload
             label="Result / Grade Sheet Scan Copy"
             required
@@ -422,15 +415,7 @@ function CertificateApplicationFormContent() {
               format="Accepted formats: application/pdf, image/jpeg, image/png"
             />
           )}
-          <FileUpload
-            label="Signature"
-            required
-            file={files.signature}
-            accept="image/jpeg,image/png"
-            onChange={(file) => updateFile('signature', file)}
-            note="Please upload a scanned copy of your signature. (300px × 80px)"
-            format="Accepted formats: image/jpeg, image/png"
-          />
+          <FixedProfileAsset label="Signature" asset={SAVED_SIGNATURE} />
         </div>
 
         <SectionDivider />
@@ -525,35 +510,73 @@ function Field({ label, required, children }) {
   )
 }
 
+function FixedProfileAsset({ label, asset }) {
+  return (
+    <div>
+      <p className="text-sm sm:text-base font-semibold text-ink">
+        {label} <span className="text-[#E32643]">*</span>
+      </p>
+      <div className="mt-2 min-h-[66px] border border-[#DCE5F0] rounded-lg bg-[#F3F6FA] px-4 py-3 flex items-center gap-3 cursor-not-allowed select-none">
+        <img
+          src={asset.url}
+          alt={label}
+          className="w-10 h-10 rounded-lg border border-[#DDE6F3] bg-white object-contain shrink-0"
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#526071]">Saved {label}</p>
+          <p className="text-xs text-[#7C899A] truncate">{asset.name}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FileUpload({ label, required, file, accept, onChange, note, format }) {
   const inputId = `certificate-upload-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+  const isProfileAsset = Boolean(file?.isProfileAsset)
 
   return (
     <div>
       <p className="text-sm sm:text-base font-semibold text-ink">
         {label} {required && <span className="text-[#E32643]">*</span>}
       </p>
-      <label
-        htmlFor={inputId}
-        className="mt-2 min-h-[66px] border border-dashed border-[#CAD6E5] rounded-lg bg-white px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-primary hover:bg-primary-soft/40 transition-colors"
-      >
-        <span className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
-          <Upload size={17} />
-        </span>
-        <span className="min-w-0 text-sm text-[#607089] truncate">
-          {file?.name || 'Drag and drop files here, or click to select files'}
-        </span>
-        <input
-          id={inputId}
-          type="file"
-          accept={accept}
-          required={required && !file}
-          onChange={(event) => onChange(event.target.files?.[0])}
-          className="sr-only"
-        />
-      </label>
-      {note && <p className="mt-2 text-xs sm:text-sm italic leading-5 text-[#65758B]">Note: {note}</p>}
-      {format && <p className="mt-1 text-xs text-[#8592A5]">{format}</p>}
+
+      {isProfileAsset ? (
+        <div className="mt-2 min-h-[66px] border border-[#DCE5F0] rounded-lg bg-[#F7F9FC] px-4 py-3 flex items-center gap-3">
+          <img
+            src={file.url}
+            alt={label}
+            className="w-10 h-10 rounded-lg border border-[#DDE6F3] bg-white object-contain shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#526071]">Saved {label}</p>
+            <p className="text-xs text-[#7C899A] truncate">{file.name}</p>
+          </div>
+        </div>
+      ) : (
+        <label
+          htmlFor={inputId}
+          className="mt-2 min-h-[66px] border border-dashed border-[#CAD6E5] rounded-lg bg-white px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-primary hover:bg-primary-soft/40 transition-colors"
+        >
+          <span className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <Upload size={17} />
+          </span>
+          <span className="min-w-0 text-sm text-[#607089] truncate">
+            {file?.name || 'Drag and drop files here, or click to select files'}
+          </span>
+          <input
+            id={inputId}
+            type="file"
+            accept={accept}
+            required={required && !file}
+            onChange={(event) => onChange(event.target.files?.[0])}
+            className="sr-only"
+          />
+        </label>
+      )}
+
+      {!isProfileAsset && note && <p className="mt-2 text-xs sm:text-sm italic leading-5 text-[#65758B]">Note: {note}</p>}
+      {!isProfileAsset && format && <p className="mt-1 text-xs text-[#8592A5]">{format}</p>}
     </div>
   )
 }
