@@ -42,6 +42,12 @@ function createClearanceUnits() {
     officerName: '',
     officerId: '',
     remarks: '',
+    dueReason: '',
+    headUpdatedAt: '',
+    headName: '',
+    headId: '',
+    headDesignation: '',
+    headRemarks: '',
   }))
 }
 
@@ -135,9 +141,11 @@ function normalizeLegacyClearanceRequest(request) {
       ? 'Rejected'
       : fullyCleared
         ? 'Clearance Completed'
-        : parallelComplete
-          ? 'Department Final Clearance'
-          : 'Parallel Clearance Review',
+        : department?.status === 'head-pending'
+          ? 'Department Head Approval'
+          : parallelComplete
+            ? 'Departmental Clearance Review'
+            : 'Parallel Clearance Review',
     clearanceUnits: normalizedUnits,
     stages: [
       {
@@ -149,14 +157,22 @@ function normalizeLegacyClearanceRequest(request) {
       {
         key: 'parallel-clearance',
         name: 'Parallel Clearance Review',
-        role: 'Six University Clearance Offices',
+        role: 'Six Clearance Offices + Office Heads',
         status: parallelComplete ? 'completed' : 'current',
       },
       {
-        key: 'department-clearance',
-        name: 'Department Final Clearance',
+        key: 'department-officer-clearance',
+        name: 'Departmental Clearance Review',
+        role: 'Departmental Clearance Officer',
+        status: ['head-pending', 'no-due'].includes(department?.status)
+          ? 'completed'
+          : parallelComplete ? 'current' : 'pending',
+      },
+      {
+        key: 'department-head-clearance',
+        name: 'Department Head Approval',
         role: 'Department Head',
-        status: fullyCleared ? 'completed' : parallelComplete ? 'current' : 'pending',
+        status: fullyCleared ? 'completed' : department?.status === 'head-pending' ? 'current' : 'pending',
       },
       {
         key: 'clearance-completed',
@@ -244,12 +260,18 @@ export function createMockRequest(documentType, formData = {}) {
             {
               key: 'parallel-clearance',
               name: 'Parallel Clearance Review',
-              role: 'Six University Clearance Offices',
+              role: 'Six Clearance Offices + Office Heads',
               status: 'current',
             },
             {
-              key: 'department-clearance',
-              name: 'Department Final Clearance',
+              key: 'department-officer-clearance',
+              name: 'Departmental Clearance Review',
+              role: 'Departmental Clearance Officer',
+              status: 'pending',
+            },
+            {
+              key: 'department-head-clearance',
+              name: 'Department Head Approval',
               role: 'Department Head',
               status: 'pending',
             },

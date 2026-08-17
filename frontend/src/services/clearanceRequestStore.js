@@ -6,7 +6,6 @@ import { applySuperAdminOverride } from './superAdminOverrides.js'
 import {
   DEPARTMENT_CLEARANCE_OFFICE,
   PARALLEL_CLEARANCE_OFFICES,
-  getClearanceOfficeByKey,
   getClearanceOfficeByRole,
 } from './clearanceConfig.js'
 
@@ -40,7 +39,17 @@ function normalizeUnitStatus(value, fallback = 'pending') {
   const status = String(value || '').trim().toLowerCase()
   if (status === 'cleared' || status === 'approved' || status === 'no due') return 'no-due'
   if (status === 'returned') return 'edit-requested'
-  if (['pending', 'locked', 'no-due', 'due', 'edit-requested'].includes(status)) return status
+  if (
+    [
+      'pending',
+      'locked',
+      'head-pending',
+      'head-rejected',
+      'no-due',
+      'due',
+      'edit-requested',
+    ].includes(status)
+  ) return status
   return fallback
 }
 
@@ -75,8 +84,14 @@ function normalizeUnits(request) {
       updatedAt: existing?.updatedAt || '',
       officerName: existing?.officerName || '',
       officerId: existing?.officerId || '',
+      designation: existing?.designation || definition.designation || '',
       remarks: existing?.remarks || '',
       dueReason: existing?.dueReason || '',
+      headUpdatedAt: existing?.headUpdatedAt || '',
+      headName: existing?.headName || '',
+      headId: existing?.headId || '',
+      headDesignation: existing?.headDesignation || definition.headDesignation || '',
+      headRemarks: existing?.headRemarks || '',
     }
   })
 
@@ -86,7 +101,7 @@ function normalizeUnits(request) {
 
   units = units.map((unit) => {
     if (unit.phase !== 'final') return unit
-    if (unit.status === 'no-due' || unit.status === 'due' || unit.status === 'edit-requested') return unit
+    if (['no-due', 'due', 'edit-requested', 'head-pending', 'head-rejected'].includes(unit.status)) return unit
     return { ...unit, status: parallelComplete ? 'pending' : 'locked' }
   })
 
@@ -101,6 +116,10 @@ function workflowState(units) {
   const fullyCleared = parallelComplete && department?.status === 'no-due'
   const hasDue = units.some((unit) => unit.status === 'due')
   const hasEditRequest = units.some((unit) => unit.status === 'edit-requested')
+  const hasHeadPending = units.some((unit) => unit.status === 'head-pending')
+  const hasHeadRejected = units.some((unit) => unit.status === 'head-rejected')
+  const departmentOfficerComplete = ['head-pending', 'no-due'].includes(department?.status)
+  const departmentHeadPending = department?.status === 'head-pending'
 
   return {
     parallelNoDue,
@@ -109,29 +128,42 @@ function workflowState(units) {
     fullyCleared,
     hasDue,
     hasEditRequest,
+    hasHeadPending,
+    hasHeadRejected,
+    departmentOfficerComplete,
+    departmentHeadPending,
     department,
   }
 }
 
 function buildStages(state) {
   return [
-    {
-      key: 'submitted',
-      name: 'Submitted',
-      role: 'Student',
-      status: 'completed',
-    },
+    { key: 'submitted', name: 'Submitted', role: 'Student', status: 'completed' },
     {
       key: 'parallel-clearance',
       name: 'Parallel Clearance Review',
-      role: 'Six University Clearance Offices',
+      role: 'Six Clearance Offices + Office Heads',
       status: state.parallelComplete ? 'completed' : 'current',
     },
     {
-      key: 'department-clearance',
-      name: 'Department Final Clearance',
+      key: 'department-officer-clearance',
+      name: 'Departmental Clearance Review',
+      role: 'Departmental Clearance Officer',
+      status: state.departmentOfficerComplete
+        ? 'completed'
+        : state.parallelComplete
+          ? 'current'
+          : 'pending',
+    },
+    {
+      key: 'department-head-clearance',
+      name: 'Department Head Approval',
       role: 'Department Head',
-      status: state.fullyCleared ? 'completed' : state.parallelComplete ? 'current' : 'pending',
+      status: state.fullyCleared
+        ? 'completed'
+        : state.departmentHeadPending
+          ? 'current'
+          : 'pending',
     },
     {
       key: 'clearance-completed',
@@ -186,9 +218,11 @@ function normalizeClearanceRequest(request) {
       ? 'Rejected'
       : state.fullyCleared
         ? 'Clearance Completed'
-        : state.parallelComplete
-          ? 'Department Final Clearance'
-          : 'Parallel Clearance Review',
+        : state.departmentHeadPending
+          ? 'Department Head Approval'
+          : state.parallelComplete
+            ? 'Departmental Clearance Review'
+            : 'Office Clearance Review',
     stages: buildStages(state),
     activityLog: existingActivities.length ? existingActivities : [initialActivity(request)],
     clearanceProgress: state,
@@ -208,6 +242,7 @@ function sortNewestFirst(a, b) {
 export function getClearanceRequests() {
   const overrides = readObject(CLEARANCE_OVERRIDES_KEY)
   const currentStaff = getCurrentStaffUser()
+  const currentOffice = getClearanceOfficeByRole(currentStaff?.role)
 
   let requests = getMockRequests()
     .filter((request) => request.documentType === 'Clearance')
@@ -216,10 +251,18 @@ export function getClearanceRequests() {
     .map(normalizeClearanceRequest)
     .sort(sortNewestFirst)
 
-  if (currentStaff?.role === 'clearance-department') {
-    // Department Heads are the final stage. Their shared account must only see
-    // applications after all six initial clearance offices have recorded No Due.
+  if (currentOffice?.key === 'department' && currentOffice?.level === 'officer') {
+    // Departmental Clearance Officers receive requests only after all six
+    // initial office heads have approved their respective clearances.
     requests = requests.filter((request) => request.clearanceProgress?.parallelComplete)
+  } else if (currentOffice?.level === 'head') {
+    // Every Office Head, including the Department Head, receives a request
+    // only after the corresponding officer recommends No Due.
+    requests = requests.filter((request) => {
+      const unit = request.clearanceUnits?.find((item) => item.key === currentOffice.key)
+      const stageAvailable = currentOffice.key !== 'department' || request.clearanceProgress?.parallelComplete
+      return stageAvailable && ['head-pending', 'no-due', 'head-rejected'].includes(unit?.status)
+    })
   }
 
   return requests
@@ -245,54 +288,56 @@ export function getMyClearanceOffice() {
 
 export function canCurrentOfficerAct(request) {
   const office = getMyClearanceOffice()
-  if (!request || !office) return { allowed: false, reason: 'Clearance officer account required.' }
+  if (!request || !office) return { allowed: false, reason: 'Clearance staff account required.' }
 
   const unit = request.clearanceUnits?.find((item) => item.key === office.key)
   if (!unit) return { allowed: false, reason: 'This clearance office is not part of the request.' }
 
+  if (office.level === 'head') {
+    if (unit.status === 'head-pending') return { allowed: true, reason: '' }
+    if (unit.status === 'no-due') return { allowed: false, reason: 'This office clearance has already been accepted by the Office Head.' }
+    if (unit.status === 'head-rejected') return { allowed: false, reason: 'This recommendation was rejected by the Office Head.' }
+    return { allowed: false, reason: 'This request will appear for Head review after the Clearance Officer records No Due.' }
+  }
+
   if (office.key === 'department' && !request.clearanceProgress?.parallelComplete) {
     return {
       allowed: false,
-      reason: `Department clearance becomes available after all ${request.clearanceProgress?.parallelTotal || 6} initial offices record No Due.`,
+      reason: `Departmental clearance becomes available after all ${request.clearanceProgress?.parallelTotal || 6} initial offices are approved by their Office Heads.`,
     }
   }
 
+  if (unit.status === 'head-pending') {
+    return { allowed: false, reason: `No Due was submitted and is awaiting ${office.headDesignation || 'Office Head'} approval.` }
+  }
   if (unit.status === 'no-due') {
-    return { allowed: false, reason: 'No Due has already been recorded by this office.' }
+    return { allowed: false, reason: 'This office clearance has been approved by the Office Head.' }
   }
 
+  // If the Head rejected an earlier recommendation, the officer can review it again.
   return { allowed: true, reason: '' }
 }
 
 function clearanceActor(office, request) {
   const staff = getCurrentStaffUser() || {}
-  const isSharedDepartmentAccount = staff.role === 'clearance-department'
+  const isDepartmentRole = office?.key === 'department'
   return {
-    officerName: isSharedDepartmentAccount
-      ? `Department Head - ${request?.departmentCode || request?.department || 'Department'}`
+    officerName: isDepartmentRole
+      ? `${office.level === 'head' ? 'Department Head' : 'Departmental Clearance Officer'} - ${request?.departmentCode || request?.department || 'Department'}`
       : staff.name || `Demo ${office.designation}`,
     officerId: staff.id || office.demoId || '',
     designation: staff.designation || office.designation,
   }
 }
 
-function actionLabel(action) {
-  if (action === 'noDue') return 'No Due'
-  if (action === 'due') return 'Due'
-  return 'Edit Requested'
-}
-
-function actionStatus(action) {
-  if (action === 'noDue') return 'no-due'
-  if (action === 'due') return 'due'
-  return 'edit-requested'
-}
-
 function actionRemarks(action, note) {
   if (note) return note
-  if (action === 'noDue') return 'No outstanding dues or liabilities were found for this office.'
+  if (action === 'noDue') return 'No outstanding dues or liabilities were found. Submitted to the Office Head for approval.'
   if (action === 'due') return 'Outstanding due recorded by the clearance office.'
-  return 'Student correction is required before this office can complete clearance.'
+  if (action === 'editRequest') return 'Student correction is required before this office can complete clearance.'
+  if (action === 'headAccept') return 'The Office Head accepted the Clearance Officer recommendation. Office clearance completed.'
+  if (action === 'headReject') return 'The Office Head rejected the Clearance Officer recommendation and returned it for review.'
+  return ''
 }
 
 function savePatch(requestId, patch) {
@@ -322,30 +367,67 @@ export function updateClearanceRequest(requestId, action, note = '') {
   const permission = canCurrentOfficerAct(request)
   if (!permission.allowed) return { success: false, message: permission.reason }
 
-  if ((action === 'due' || action === 'editRequest') && !note.trim()) {
+  if ((action === 'due' || action === 'editRequest' || action === 'headReject') && !note.trim()) {
     return {
       success: false,
-      message: action === 'due' ? 'Please provide the due reason.' : 'Please provide the correction request reason.',
+      message:
+        action === 'due'
+          ? 'Please provide the due reason.'
+          : action === 'headReject'
+            ? 'Please provide the rejection reason.'
+            : 'Please provide the correction request reason.',
     }
+  }
+
+  const isHead = office.level === 'head'
+  if (isHead && !['headAccept', 'headReject'].includes(action)) {
+    return { success: false, message: 'Office Heads can only Accept or Reject an officer recommendation.' }
+  }
+  if (!isHead && ['headAccept', 'headReject'].includes(action)) {
+    return { success: false, message: 'This action is available only to the Office Head.' }
   }
 
   const beforeState = request.clearanceProgress || workflowState(request.clearanceUnits || [])
   const actor = clearanceActor(office, request)
   const actedAt = new Date().toISOString()
-  const updatedUnits = request.clearanceUnits.map((unit) =>
-    unit.key === office.key
-      ? {
-          ...unit,
-          status: actionStatus(action),
-          updatedAt: actedAt,
-          officerName: actor.officerName,
-          officerId: actor.officerId,
-          designation: actor.designation,
-          remarks: actionRemarks(action, note.trim()),
-          dueReason: action === 'due' ? note.trim() : '',
-        }
-      : unit,
-  )
+
+  const updatedUnits = request.clearanceUnits.map((unit) => {
+    if (unit.key !== office.key) return unit
+
+    if (isHead) {
+      return {
+        ...unit,
+        status: action === 'headAccept' ? 'no-due' : 'head-rejected',
+        headUpdatedAt: actedAt,
+        headName: actor.officerName,
+        headId: actor.officerId,
+        headDesignation: actor.designation,
+        headRemarks: actionRemarks(action, note.trim()),
+      }
+    }
+
+    const status = action === 'noDue'
+      ? 'head-pending'
+      : action === 'due'
+        ? 'due'
+        : 'edit-requested'
+
+    return {
+      ...unit,
+      status,
+      updatedAt: actedAt,
+      officerName: actor.officerName,
+      officerId: actor.officerId,
+      designation: actor.designation,
+      remarks: actionRemarks(action, note.trim()),
+      dueReason: action === 'due' ? note.trim() : '',
+      // A new officer recommendation replaces the previous Head decision.
+      headUpdatedAt: action === 'noDue' ? '' : unit.headUpdatedAt || '',
+      headName: action === 'noDue' ? '' : unit.headName || '',
+      headId: action === 'noDue' ? '' : unit.headId || '',
+      headRemarks: action === 'noDue' ? '' : unit.headRemarks || '',
+    }
+  })
 
   let afterState = workflowState(updatedUnits)
   const unlockedUnits = updatedUnits.map((unit) =>
@@ -355,22 +437,43 @@ export function updateClearanceRequest(requestId, action, note = '') {
   )
   afterState = workflowState(unlockedUnits)
 
-  const activity = createRequestActivityEntry({
-    requestId: request.id,
-    stage: office.key === 'department' ? 'Department Final Clearance' : 'Parallel Clearance Review',
-    office: office.office,
-    action: actionLabel(action),
-    ...actor,
-    fromOffice: office.office,
-    toOffice:
-      action === 'editRequest'
-        ? 'Student'
-        : office.key === 'department' && action === 'noDue'
-          ? 'Clearance Completed'
-          : office.office,
-    remarks: actionRemarks(action, note.trim()),
-    timestamp: actedAt,
-  })
+  let activity
+  if (isHead) {
+    activity = createRequestActivityEntry({
+      requestId: request.id,
+      stage: `${office.name} Head Review`,
+      office: office.office,
+      action: action === 'headAccept' ? 'Accepted' : 'Rejected',
+      ...actor,
+      fromOffice: `${office.name} Clearance Officer`,
+      toOffice: action === 'headAccept' ? `${office.name} Clearance Completed` : `${office.name} Clearance Officer`,
+      remarks: actionRemarks(action, note.trim()),
+      timestamp: actedAt,
+    })
+  } else {
+    const actionLabel = action === 'noDue'
+      ? 'No Due Recommended'
+      : action === 'due'
+        ? 'Due'
+        : 'Edit Requested'
+
+    activity = createRequestActivityEntry({
+      requestId: request.id,
+      stage: `${office.name} Officer Review`,
+      office: office.office,
+      action: actionLabel,
+      ...actor,
+      fromOffice: office.office,
+      toOffice:
+        action === 'editRequest'
+          ? 'Student'
+          : action === 'noDue'
+            ? `${office.name} Head`
+            : office.office,
+      remarks: actionRemarks(action, note.trim()),
+      timestamp: actedAt,
+    })
+  }
 
   const activityLog = [...(request.activityLog || []), activity]
 
@@ -382,15 +485,15 @@ export function updateClearanceRequest(requestId, action, note = '') {
         office: 'OneDesk Clearance Workflow',
         action: 'Initial Clearances Completed',
         designation: 'System Workflow',
-        fromOffice: 'Six Parallel Clearance Offices',
-        toOffice: 'Academic Department',
-        remarks: 'All six initial offices recorded No Due. The request is now available for final Department Head clearance.',
+        fromOffice: 'Six Clearance Office Heads',
+        toOffice: 'Departmental Clearance Officer',
+        remarks: 'All six initial offices were approved by their respective Office Heads. The request is now available for Departmental Clearance Officer review.',
         timestamp: actedAt,
       }),
     )
   }
 
-  if (office.key === 'department' && action === 'noDue' && afterState.fullyCleared) {
+  if (office.key === 'department' && isHead && action === 'headAccept' && afterState.fullyCleared) {
     activityLog.push(
       createRequestActivityEntry({
         requestId: request.id,
@@ -400,7 +503,7 @@ export function updateClearanceRequest(requestId, action, note = '') {
         designation: 'System Workflow',
         fromOffice: 'Academic Department',
         toOffice: 'Student / Certificate Eligibility',
-        remarks: 'All required clearance offices, including the Department Head, have recorded No Due. University clearance is complete.',
+        remarks: 'All required clearance offices and the Department Head have completed clearance. University clearance is complete.',
         timestamp: actedAt,
       }),
     )
@@ -420,9 +523,11 @@ export function updateClearanceRequest(requestId, action, note = '') {
     status,
     currentStage: afterState.fullyCleared
       ? 'Clearance Completed'
-      : afterState.parallelComplete
-        ? 'Department Final Clearance'
-        : 'Parallel Clearance Review',
+      : afterState.departmentHeadPending
+        ? 'Department Head Approval'
+        : afterState.parallelComplete
+          ? 'Departmental Clearance Review'
+          : 'Office Clearance Review',
     stages: buildStages(afterState),
     completedAt: afterState.fullyCleared ? actedAt : request.completedAt || '',
   }

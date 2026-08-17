@@ -34,7 +34,7 @@ function actionClass(action = '') {
   return 'border-[#D5E2F4] bg-[#F2F7FE] text-[#2D68C4]'
 }
 
-function getVisibleActivities(request) {
+function getVisibleActivities(request, clearanceOfficeFilter = '') {
   const activities = Array.isArray(request?.activityLog) ? request.activityLog : []
 
   if (request?.documentType !== 'Clearance') return activities
@@ -47,8 +47,17 @@ function getVisibleActivities(request) {
     return !isSystem && !isWorkflowOffice && (activity.officerId || activity.officerName)
   })
 
-  // Keep the latest decision from each clearance office so a completed clearance
-  // contains at most seven admin entries (six initial offices + Department Head).
+  if (clearanceOfficeFilter) {
+    return adminActivities
+      .filter((activity) => activity.office === clearanceOfficeFilter)
+      .sort((a, b) => {
+        const aTime = Date.parse(a.timestamp || '') || 0
+        const bTime = Date.parse(b.timestamp || '') || 0
+        return aTime - bTime
+      })
+  }
+
+  // General clearance history keeps the latest accountable decision from each office.
   const latestByOffice = new Map()
   adminActivities.forEach((activity) => {
     latestByOffice.set(activity.office || activity.designation || activity.officerId, activity)
@@ -61,9 +70,12 @@ function getVisibleActivities(request) {
   })
 }
 
-export default function RequestActivityLog({ request, className = '' }) {
+export default function RequestActivityLog({ request, className = '', clearanceOfficeFilter = '' }) {
   const [open, setOpen] = useState(false)
-  const activities = useMemo(() => getVisibleActivities(request), [request])
+  const activities = useMemo(
+    () => getVisibleActivities(request, clearanceOfficeFilter),
+    [request, clearanceOfficeFilter],
+  )
   const isClearance = request?.documentType === 'Clearance'
 
   return (
@@ -96,7 +108,7 @@ export default function RequestActivityLog({ request, className = '' }) {
                 </p>
                 {isClearance && (
                   <p className="mt-2 text-xs font-bold text-[#617086]">
-                    {activities.length} clearance / administrative activities recorded.
+                    {activities.length} {clearanceOfficeFilter ? 'office' : 'clearance / administrative'} activities recorded.
                   </p>
                 )}
               </div>

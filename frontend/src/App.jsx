@@ -55,6 +55,7 @@ import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestLis
 import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
 import SuperAdminProfile from './pages/staff/superAdmin/SuperAdminProfile.jsx'
 import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
+import { CLEARANCE_ROLES } from './services/clearanceConfig.js'
 
 function StudentRoute({ children }) {
   return (
@@ -329,15 +330,7 @@ export default function App() {
       <Route
         path="/staff/clearance/dashboard"
         element={
-          <ProtectedStaffRoute allowedRoles={[
-            'clearance-library',
-            'clearance-store',
-            'clearance-counseling',
-            'clearance-union',
-            'clearance-medical',
-            'clearance-hall',
-            'clearance-department',
-          ]}>
+          <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceDashboard />
           </ProtectedStaffRoute>
         }
@@ -346,15 +339,7 @@ export default function App() {
       <Route
         path="/staff/clearance/applications"
         element={
-          <ProtectedStaffRoute allowedRoles={[
-            'clearance-library',
-            'clearance-store',
-            'clearance-counseling',
-            'clearance-union',
-            'clearance-medical',
-            'clearance-hall',
-            'clearance-department',
-          ]}>
+          <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceApplications />
           </ProtectedStaffRoute>
         }
@@ -363,15 +348,7 @@ export default function App() {
       <Route
         path="/staff/clearance/applications/:requestId"
         element={
-          <ProtectedStaffRoute allowedRoles={[
-            'clearance-library',
-            'clearance-store',
-            'clearance-counseling',
-            'clearance-union',
-            'clearance-medical',
-            'clearance-hall',
-            'clearance-department',
-          ]}>
+          <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceRequestDetails />
           </ProtectedStaffRoute>
         }
@@ -380,15 +357,7 @@ export default function App() {
       <Route
         path="/staff/clearance/notices"
         element={
-          <ProtectedStaffRoute allowedRoles={[
-            'clearance-library',
-            'clearance-store',
-            'clearance-counseling',
-            'clearance-union',
-            'clearance-medical',
-            'clearance-hall',
-            'clearance-department',
-          ]}>
+          <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceNotices />
           </ProtectedStaffRoute>
         }
@@ -397,15 +366,7 @@ export default function App() {
       <Route
         path="/staff/clearance/profile"
         element={
-          <ProtectedStaffRoute allowedRoles={[
-            'clearance-library',
-            'clearance-store',
-            'clearance-counseling',
-            'clearance-union',
-            'clearance-medical',
-            'clearance-hall',
-            'clearance-department',
-          ]}>
+          <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceProfile />
           </ProtectedStaffRoute>
         }

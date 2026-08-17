@@ -1,4 +1,4 @@
-import { CheckCircle2, PencilLine, ReceiptText, X } from 'lucide-react'
+import { CheckCircle2, ReceiptText, X, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canCurrentOfficerAct, getClearanceOfficeSummary } from '../../../services/clearanceRequestStore.js'
 import ClearanceStatusBadge from './ClearanceStatusBadge.jsx'
@@ -10,7 +10,9 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
 
   const summary = useMemo(() => getClearanceOfficeSummary(request), [request])
   const unit = summary.unit
+  const office = summary.office
   const permission = canCurrentOfficerAct(request)
+  const isHead = office?.level === 'head'
 
   if (!unit) return null
 
@@ -27,7 +29,7 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
 
   function openModal(nextMode) {
     setMode(nextMode)
-    setNote(nextMode === 'due' ? unit.dueReason || '' : '')
+    setNote(nextMode === 'headReject' ? '' : unit.dueReason || '')
     setError('')
   }
 
@@ -37,8 +39,8 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
     setError('')
   }
 
-  function submit(action) {
-    const result = onAction?.(request.id, action, note)
+  function submit(action, actionNote = note) {
+    const result = onAction?.(request.id, action, actionNote)
     if (result?.success === false) {
       setError(result.message || 'Unable to update clearance.')
       return
@@ -46,34 +48,55 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
     closeModal()
   }
 
+  const isRejectModal = mode === 'headReject'
+  const modalTitle = isRejectModal ? 'Reject Clearance Recommendation' : 'Record Outstanding Due'
+  const modalLabel = isRejectModal ? 'Rejection Reason' : 'Due Reason'
+  const modalPlaceholder = isRejectModal
+    ? 'Explain why this clearance recommendation is being rejected...'
+    : 'Describe the outstanding due...'
+  const confirmLabel = isRejectModal ? 'Confirm Reject' : 'Confirm Due'
+
   return (
     <>
-      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
-        <button
-          type="button"
-          onClick={() => submit('noDue')}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#2D68C4] px-2.5 py-2 text-[11px] font-extrabold text-white hover:bg-[#245AA9]"
-        >
-          <CheckCircle2 size={14} />
-          No Due
-        </button>
-        <button
-          type="button"
-          onClick={() => openModal('due')}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E5A9A9] bg-white px-2.5 py-2 text-[11px] font-extrabold text-[#B33D3D] hover:bg-[#FFF7F7]"
-        >
-          <ReceiptText size={14} />
-          Due
-        </button>
-        <button
-          type="button"
-          onClick={() => openModal('editRequest')}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#BFD1EC] bg-white px-2.5 py-2 text-[11px] font-extrabold text-[#2D68C4] hover:bg-[#F5F8FD]"
-        >
-          <PencilLine size={14} />
-          Edit Request
-        </button>
-      </div>
+      {isHead ? (
+        <div className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => submit('headAccept', '')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#2D68C4] px-1.5 py-1 text-[9px] font-extrabold text-white hover:bg-[#245AA9]"
+          >
+            <CheckCircle2 size={10} />
+            Approve
+          </button>
+          <button
+            type="button"
+            onClick={() => openModal('headReject')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5A9A9] bg-white px-1.5 py-1 text-[9px] font-extrabold text-[#B33D3D] hover:bg-[#FFF7F7]"
+          >
+            <XCircle size={10} />
+            Reject
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-nowrap items-center gap-0.5 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => submit('noDue', '')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#2D68C4] px-1.5 py-1 text-[9px] font-extrabold text-white hover:bg-[#245AA9]"
+          >
+            <CheckCircle2 size={10} />
+            Not Due
+          </button>
+          <button
+            type="button"
+            onClick={() => openModal('due')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5A9A9] bg-white px-1.5 py-1 text-[9px] font-extrabold text-[#B33D3D] hover:bg-[#FFF7F7]"
+          >
+            <ReceiptText size={10} />
+            Due
+          </button>
+        </div>
+      )}
 
       {mode && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center px-4 py-6">
@@ -90,9 +113,7 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-[#2D68C4]">
                   Clearance Decision
                 </p>
-                <h3 className="mt-1 text-lg font-black text-ink">
-                  {mode === 'due' ? 'Record Outstanding Due' : 'Request Student Correction'}
-                </h3>
+                <h3 className="mt-1 text-lg font-black text-ink">{modalTitle}</h3>
               </div>
               <button
                 type="button"
@@ -105,16 +126,16 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
             </div>
 
             <div className="px-5 py-5">
-              <label className="text-sm font-extrabold text-ink">
-                {mode === 'due' ? 'Due Reason' : 'Correction Reason'} <span className="text-[#C83F3F]">*</span>
+              <label className="block text-sm font-extrabold text-ink">
+                {modalLabel} <span className="text-[#C83F3F]">*</span>
               </label>
               <textarea
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 rows="4"
                 autoFocus
-                placeholder={mode === 'due' ? 'Describe the outstanding due...' : 'Describe what the student needs to correct...'}
-                className="mt-2 w-full resize-none rounded-xl border border-[#CDD9E8] bg-white px-3.5 py-3 text-sm text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
+                placeholder={modalPlaceholder}
+                className="mt-2 block w-full resize-none rounded-xl border border-[#CDD9E8] bg-white px-3.5 py-3 text-sm text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
               />
               {error && <p className="mt-2 text-xs font-bold text-[#B33D3D]">{error}</p>}
             </div>
@@ -130,9 +151,9 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
               <button
                 type="button"
                 onClick={() => submit(mode)}
-                className={`rounded-xl px-4 py-2.5 text-sm font-extrabold text-white ${mode === 'due' ? 'bg-[#B33D3D] hover:bg-[#9F3434]' : 'bg-[#2D68C4] hover:bg-[#245AA9]'}`}
+                className="rounded-xl bg-[#B33D3D] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#9F3434]"
               >
-                {mode === 'due' ? 'Confirm Due' : 'Send Edit Request'}
+                {confirmLabel}
               </button>
             </div>
           </div>

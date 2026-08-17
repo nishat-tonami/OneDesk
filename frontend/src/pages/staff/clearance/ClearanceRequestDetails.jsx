@@ -1,9 +1,6 @@
 import {
   ArrowLeft,
   Building2,
-  CheckCircle2,
-  Clock3,
-  LockKeyhole,
   Mail,
   MapPin,
   Phone,
@@ -17,6 +14,7 @@ import ClearanceActionPanel from '../../../components/staff/clearance/ClearanceA
 import ClearanceStatusBadge from '../../../components/staff/clearance/ClearanceStatusBadge.jsx'
 import {
   getClearanceRequestById,
+  getClearanceOfficeSummary,
   getMyClearanceOffice,
   updateClearanceRequest,
 } from '../../../services/clearanceRequestStore.js'
@@ -39,40 +37,34 @@ function DetailItem({ label, value, icon: Icon }) {
   )
 }
 
-function OfficeProgress({ request }) {
-  return (
-    <div className="space-y-3">
-      {request.clearanceUnits.map((unit, index) => {
-        const isLocked = unit.status === 'locked'
-        const isNoDue = unit.status === 'no-due'
-        return (
-          <div key={unit.key} className="rounded-2xl border border-[#E1E8F1] bg-white p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${isNoDue ? 'bg-[#E8F7ED] text-[#278052]' : isLocked ? 'bg-[#F0F3F7] text-[#8591A0]' : 'bg-[#EAF2FD] text-[#2D68C4]'}`}>
-                  {isNoDue ? <CheckCircle2 size={17} /> : isLocked ? <LockKeyhole size={15} /> : <Clock3 size={16} />}
-                </span>
-                <div>
-                  <p className="text-sm font-black text-ink">{index + 1}. {unit.name}</p>
-                  <p className="mt-1 text-xs text-muted">{unit.role}</p>
-                </div>
-              </div>
-              <ClearanceStatusBadge status={unit.status} />
-            </div>
 
-            {(unit.officerName || unit.remarks) && (
-              <div className="mt-3 border-t border-[#EDF1F6] pt-3 text-xs leading-5 text-muted">
-                {unit.officerName && (
-                  <p><span className="font-extrabold text-ink">Handled by:</span> {unit.officerName}{unit.officerId ? ` (${unit.officerId})` : ''}</p>
-                )}
-                {unit.remarks && (
-                  <p className="mt-1"><span className="font-extrabold text-ink">Remarks:</span> {unit.remarks}</p>
-                )}
-              </div>
-            )}
-          </div>
-        )
-      })}
+function OwnOfficeReview({ unit, office }) {
+  const isHead = office?.level === 'head'
+
+  return (
+    <div className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
+            {isHead ? 'Officer Recommendation' : 'Your Office'}
+          </p>
+          <h2 className="mt-1 text-lg font-black text-ink">{office?.name || 'Clearance Office'}</h2>
+          {isHead && (
+            <p className="mt-1 text-sm text-muted">Review the No Due recommendation submitted by your Clearance Officer.</p>
+          )}
+        </div>
+        <ClearanceStatusBadge status={unit?.status} />
+      </div>
+
+      {isHead && unit?.officerName && (
+        <div className="mt-5 rounded-xl border border-[#E3EAF4] bg-[#FAFCFF] p-4 text-sm">
+          <p className="font-extrabold text-ink">Recommended by</p>
+          <p className="mt-1 text-muted">{unit.officerName}{unit.officerId ? ` (${unit.officerId})` : ''}</p>
+          {unit.remarks && (
+            <p className="mt-3 leading-6 text-ink"><span className="font-extrabold">Remarks:</span> {unit.remarks}</p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -82,6 +74,9 @@ export default function ClearanceRequestDetails() {
   const [version, setVersion] = useState(0)
   const request = useMemo(() => getClearanceRequestById(requestId), [requestId, version])
   const myOffice = getMyClearanceOffice()
+  const summary = request ? getClearanceOfficeSummary(request) : null
+  const isHead = myOffice?.level === 'head'
+  const isDepartmentRole = myOffice?.key === 'department'
 
   function handleAction(id, action, note) {
     const result = updateClearanceRequest(id, action, note)
@@ -100,22 +95,32 @@ export default function ClearanceRequestDetails() {
   }
 
   const data = request.applicationData || {}
-  const state = request.clearanceProgress || {}
 
   return (
     <StaffLayout
       eyebrow="University Clearance"
       title="Clearance Application Details"
-      description="Review the student's clearance information, office decisions, and complete the action assigned to your office."
+      description={
+        isHead
+          ? `Review the recommendation submitted by the ${myOffice?.officerDesignation || 'Clearance Officer'} and make the final decision for this office.`
+          : isDepartmentRole
+            ? 'Review the departmental clearance after all six initial office heads have approved the application.'
+            : 'Review the student information and record the decision for your own clearance office.'
+      }
     >
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link to="/staff/clearance/applications" className="inline-flex items-center gap-2 text-sm font-extrabold text-primary">
           <ArrowLeft size={16} /> Back to Clearance Applications
         </Link>
-        <RequestActivityLog request={request} />
+        {isHead && (
+          <RequestActivityLog
+            request={request}
+            clearanceOfficeFilter={myOffice?.office || ''}
+          />
+        )}
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-5">
           <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDF1F6] pb-5">
@@ -140,42 +145,24 @@ export default function ClearanceRequestDetails() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">Clearance Progress</p>
-                <h2 className="mt-1 text-xl font-black text-ink">Office Decisions</h2>
-                <p className="mt-1 text-sm text-muted">Six offices clear in parallel. The Department Head signs last.</p>
-              </div>
-              <div className="text-right">
-                <p className="text-lg font-black text-primary">{state.parallelNoDue || 0}/{state.parallelTotal || 6}</p>
-                <p className="text-[11px] font-bold text-muted">Initial No Due</p>
-              </div>
-            </div>
-            <div className="mt-5">
-              <OfficeProgress request={request} />
-            </div>
-          </section>
         </div>
 
         <div className="space-y-5">
+          <OwnOfficeReview unit={summary?.unit} office={myOffice} />
+
           <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">Your Office</p>
-            <h2 className="mt-1 text-lg font-black text-ink">{myOffice?.name || 'Clearance Office'}</h2>
+            <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
+              {isHead ? 'Office Head Decision' : 'Your Action'}
+            </p>
+            <h2 className="mt-1 text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Record your office decision for this student. Due and Edit Request actions require a reason.
+              {isHead
+                ? 'Accept to complete clearance for this office, or Reject to return the recommendation to the Clearance Officer.'
+                : `No Due is forwarded to the ${myOffice?.headDesignation || 'Office Head'} for final approval. Due and Edit Request remain with this office/student workflow.`}
             </p>
             <div className="mt-5">
               <ClearanceActionPanel request={request} onAction={handleAction} />
             </div>
-          </section>
-
-          <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">Workflow Rule</p>
-            <h2 className="mt-1 text-lg font-black text-ink">Department is the final clearance</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Library, Central Store & Inventory, Student Counseling & Guidance, Student Union, Medical Centre, and Hall / Provost must all record No Due before the Department Head can complete final clearance.
-            </p>
           </section>
         </div>
       </div>
