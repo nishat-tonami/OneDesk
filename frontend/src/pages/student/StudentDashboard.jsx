@@ -1,18 +1,16 @@
 import {
   Bell,
-  CalendarDays,
-  FileCheck2,
   FileText,
   UserRound,
   LifeBuoy,
   House,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import Logo from '../../components/Logo.jsx'
 import StudentSidebar from '../../components/student/StudentSidebar.jsx'
 import NotificationBell from '../../components/student/NotificationBell.jsx'
-import { dashboardStats } from '../../data/mockData.js'
 import { getCurrentUser, logoutMockUser } from '../../services/mockAuth.js'
 
 function getGreeting() {
@@ -21,42 +19,6 @@ function getGreeting() {
   if (hour < 12) return 'Good morning'
   if (hour < 17) return 'Good afternoon'
   return 'Good evening'
-}
-
-function StatCard({ label, value, icon: Icon, accent = false }) {
-  return (
-    <div
-      className={`rounded-2xl border p-5 ${
-        accent
-          ? 'border-primary/10 bg-primary text-white'
-          : 'border-[#E2EAF5] bg-white'
-      }`}
-    >
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-          accent ? 'bg-white/15 text-white' : 'bg-primary-soft text-primary'
-        }`}
-      >
-        <Icon size={19} />
-      </div>
-
-      <p
-        className={`mt-5 text-xs font-semibold ${
-          accent ? 'text-white/70' : 'text-muted'
-        }`}
-      >
-        {label}
-      </p>
-
-      <p
-        className={`mt-1 text-3xl font-black ${
-          accent ? 'text-white' : 'text-ink'
-        }`}
-      >
-        {value}
-      </p>
-    </div>
-  )
 }
 
 function AcademicInformation({ user }) {
@@ -112,7 +74,7 @@ function PersonalInformation({ user }) {
   )
 }
 
-function QuickNavigation({ navigate }) {
+function QuickNavigation({ navigate, onSupport }) {
   const items = [
     {
       label: 'Dashboard',
@@ -137,9 +99,7 @@ function QuickNavigation({ navigate }) {
     {
       label: 'Support',
       icon: LifeBuoy,
-      action: () => {
-        window.location.href = 'mailto:nishat.tonami121@gmail.com?subject=OneDesk Support'
-      },
+      action: onSupport,
     },
   ]
 
@@ -171,6 +131,7 @@ function QuickNavigation({ navigate }) {
 export default function StudentDashboard() {
   const navigate = useNavigate()
   const user = getCurrentUser()
+  const [showSupportModal, setShowSupportModal] = useState(false)
 
   function handleLogout() {
     logoutMockUser()
@@ -234,39 +195,68 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* Existing dashboard statistics remain unchanged. */}
-          <section className="mt-7 grid grid-cols-2 xl:grid-cols-4 gap-4">
-            <StatCard
-              label="Active Requests"
-              value={dashboardStats.activeRequests}
-              icon={FileText}
-              accent
-            />
-            <StatCard
-              label="Ready for Collection"
-              value={dashboardStats.readyForCollection}
-              icon={FileCheck2}
-            />
-            <StatCard
-              label="Total Requests"
-              value={dashboardStats.totalRequests}
-              icon={CalendarDays}
-            />
-            <StatCard
-              label="Notices"
-              value={dashboardStats.unreadNotices}
-              icon={Bell}
-            />
-          </section>
-
           {/* MySUST-style student information section. */}
-          <div className="mt-5 space-y-5">
+          <div className="mt-7 space-y-5">
             <AcademicInformation user={user} />
             <PersonalInformation user={user} />
-            <QuickNavigation navigate={navigate} />
+            <QuickNavigation navigate={navigate} onSupport={() => setShowSupportModal(true)} />
           </div>
 
         </main>
+          {showSupportModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1B33]/45 px-4"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setShowSupportModal(false)
+              }}
+            >
+              <div className="w-full max-w-md rounded-2xl border border-[#DDE6F3] bg-white shadow-2xl">
+                <div className="flex items-start justify-between gap-4 border-b border-[#EDF1F6] px-6 py-5">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">Support</p>
+                    <h2 className="mt-1 text-xl font-black text-ink">Need help with OneDesk?</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSupportModal(false)}
+                    className="h-9 w-9 rounded-xl border border-[#DDE6F3] text-lg font-bold text-[#66758A] hover:bg-[#F5F8FD]"
+                    aria-label="Close support modal"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="px-6 py-6">
+                  <p className="text-sm leading-6 text-[#536176]">
+                    Kindly send an email to{' '}
+                    <a
+                      href="mailto:onedesk@sust.edu"
+                      className="font-extrabold text-primary hover:underline"
+                    >
+                      onedesk@sust.edu
+                    </a>{' '}
+                    describing your issue.
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-3 border-t border-[#EDF1F6] px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowSupportModal(false)}
+                    className="h-10 rounded-xl border border-[#DDE6F3] px-4 text-sm font-bold text-[#56657A] hover:bg-[#F5F8FD]"
+                  >
+                    Close
+                  </button>
+                  <a
+                    href="mailto:onedesk@sust.edu?subject=OneDesk Support"
+                    className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-extrabold text-white hover:opacity-90"
+                  >
+                    Email Support
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
       </div>
     </div>
   )
