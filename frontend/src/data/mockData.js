@@ -130,7 +130,7 @@ export const clearanceAuthorities = [
   {
     key: 'department',
     name: 'Department',
-    role: 'Department Head',
+    role: 'Departmental Clearance Officer',
     phase: 'final',
   },
 ]
@@ -194,6 +194,16 @@ const clearanceOfficerDirectory = {
   },
 }
 
+const clearanceHeadDirectory = {
+  library: { headName: 'Demo Library Head', headId: 'LIBH001', designation: 'Library Head' },
+  store: { headName: 'Demo Store & Inventory Head', headId: 'STOREH001', designation: 'Store & Inventory Head' },
+  'student-guidance': { headName: 'Demo Counseling & Guidance Head', headId: 'SCGH001', designation: 'Student Counseling & Guidance Head' },
+  'student-union': { headName: 'Demo Student Union Head', headId: 'SUH001', designation: 'Student Union Head' },
+  'medical-centre': { headName: 'Demo Medical Centre Head', headId: 'MEDH001', designation: 'Medical Centre Head' },
+  'hall-provost': { headName: 'Demo Hall / Provost Head', headId: 'HALLH001', designation: 'Hall / Provost Head' },
+}
+
+
 function buildDepartmentReadyClearance({
   id,
   studentId,
@@ -207,69 +217,134 @@ function buildDepartmentReadyClearance({
   submittedAt,
   submittedAtISO,
   clearedAtBase,
+  departmentHeadPending = false,
   departmentCompleted = false,
 }) {
   const parallelAuthorities = clearanceAuthorities.filter((authority) => authority.key !== 'department')
-  const clearanceUnits = clearanceAuthorities.map((authority, index) => {
+  const baseTime = new Date(clearedAtBase).getTime()
+  const departmentOfficerTime = new Date(baseTime + 7 * 3600000).toISOString()
+  const departmentHeadTime = new Date(baseTime + 8 * 3600000).toISOString()
+
+  const clearanceUnits = clearanceAuthorities.map((authority) => {
     if (authority.key === 'department') {
+      const status = departmentCompleted ? 'no-due' : departmentHeadPending ? 'head-pending' : 'pending'
       return {
         ...authority,
-        status: departmentCompleted ? 'cleared' : 'pending',
-        updatedAt: departmentCompleted ? new Date(new Date(clearedAtBase).getTime() + 7 * 3600000).toISOString() : '',
-        officerName: departmentCompleted ? `Department Head - ${departmentCode}` : '',
-        officerId: departmentCompleted ? 'DH001' : '',
-        remarks: departmentCompleted ? 'Final department clearance completed. No outstanding departmental dues.' : '',
+        status,
+        updatedAt: departmentHeadPending || departmentCompleted ? departmentOfficerTime : '',
+        officerName: departmentHeadPending || departmentCompleted
+          ? `Departmental Clearance Officer - ${departmentCode}`
+          : '',
+        officerId: departmentHeadPending || departmentCompleted ? 'DEPT001' : '',
+        designation: departmentHeadPending || departmentCompleted ? 'Departmental Clearance Officer' : '',
+        remarks: departmentHeadPending || departmentCompleted
+          ? 'No outstanding departmental dues were found. Recommendation forwarded to the Department Head.'
+          : '',
+        dueReason: '',
+        headUpdatedAt: departmentCompleted ? departmentHeadTime : '',
+        headName: departmentCompleted ? `Department Head - ${departmentCode}` : '',
+        headId: departmentCompleted ? 'DH001' : '',
+        headDesignation: departmentCompleted ? 'Department Head' : '',
+        headRemarks: departmentCompleted
+          ? 'Department Head accepted the departmental No Due recommendation.'
+          : '',
       }
     }
 
     const parallelIndex = parallelAuthorities.findIndex((item) => item.key === authority.key)
     const officer = clearanceOfficerDirectory[authority.key]
-    const timestamp = new Date(new Date(clearedAtBase).getTime() + parallelIndex * 3600000).toISOString()
+    const head = clearanceHeadDirectory[authority.key]
+    const timestamp = new Date(baseTime + parallelIndex * 3600000).toISOString()
+    const headTimestamp = new Date(baseTime + parallelIndex * 3600000 + 15 * 60000).toISOString()
     return {
       ...authority,
-      status: 'cleared',
+      status: 'no-due',
       updatedAt: timestamp,
       officerName: officer.officerName,
       officerId: officer.officerId,
       designation: officer.designation,
-      remarks: 'No outstanding dues or liabilities were found for this office.',
+      remarks: 'No outstanding dues or liabilities were found. Recommendation forwarded to the Office Head.',
       dueReason: '',
+      headUpdatedAt: headTimestamp,
+      headName: head.headName,
+      headId: head.headId,
+      headDesignation: head.designation,
+      headRemarks: 'Office Head accepted the No Due recommendation.',
     }
   })
 
-  const activityLog = parallelAuthorities.map((authority, index) => {
+  const activityLog = parallelAuthorities.flatMap((authority, index) => {
     const officer = clearanceOfficerDirectory[authority.key]
-    const timestamp = new Date(new Date(clearedAtBase).getTime() + index * 3600000).toISOString()
-    return {
-      id: `${id}-${authority.key}-mock`,
-      stage: 'Parallel Clearance Review',
-      office: officer.office,
-      action: 'No Due',
-      officerName: officer.officerName,
-      officerId: officer.officerId,
-      designation: officer.designation,
-      fromOffice: officer.office,
-      toOffice: officer.office,
-      remarks: 'No outstanding dues or liabilities were found for this office.',
-      timestamp,
-    }
+    const head = clearanceHeadDirectory[authority.key]
+    const timestamp = new Date(baseTime + index * 3600000).toISOString()
+    const headTimestamp = new Date(baseTime + index * 3600000 + 15 * 60000).toISOString()
+    return [
+      {
+        id: `${id}-${authority.key}-officer-mock`,
+        stage: `${authority.name} Officer Review`,
+        office: officer.office,
+        action: 'No Due Recommended',
+        officerName: officer.officerName,
+        officerId: officer.officerId,
+        designation: officer.designation,
+        fromOffice: officer.office,
+        toOffice: `${authority.name} Head`,
+        remarks: 'No outstanding dues or liabilities were found. Recommendation forwarded to the Office Head.',
+        timestamp,
+      },
+      {
+        id: `${id}-${authority.key}-head-mock`,
+        stage: `${authority.name} Head Review`,
+        office: officer.office,
+        action: 'Accepted',
+        officerName: head.headName,
+        officerId: head.headId,
+        designation: head.designation,
+        fromOffice: `${authority.name} Clearance Officer`,
+        toOffice: `${authority.name} Clearance Completed`,
+        remarks: 'Office Head accepted the No Due recommendation.',
+        timestamp: headTimestamp,
+      },
+    ]
   })
+
+  if (departmentHeadPending || departmentCompleted) {
+    activityLog.push({
+      id: `${id}-department-officer-mock`,
+      stage: 'Department Officer Review',
+      office: 'Academic Departments',
+      action: 'No Due Recommended',
+      officerName: `Departmental Clearance Officer - ${departmentCode}`,
+      officerId: 'DEPT001',
+      designation: 'Departmental Clearance Officer',
+      fromOffice: 'Academic Departments',
+      toOffice: 'Department Head',
+      remarks: 'No outstanding departmental dues were found. Recommendation forwarded to the Department Head.',
+      timestamp: departmentOfficerTime,
+    })
+  }
 
   if (departmentCompleted) {
     activityLog.push({
-      id: `${id}-department-mock`,
-      stage: 'Department Final Clearance',
-      office: `${department} Department`,
-      action: 'No Due',
+      id: `${id}-department-head-mock`,
+      stage: 'Department Head Review',
+      office: 'Academic Departments',
+      action: 'Accepted',
       officerName: `Department Head - ${departmentCode}`,
       officerId: 'DH001',
       designation: 'Department Head',
-      fromOffice: `${department} Department`,
+      fromOffice: 'Departmental Clearance Officer',
       toOffice: 'Clearance Completed',
-      remarks: 'Final department clearance completed. No outstanding departmental dues.',
-      timestamp: new Date(new Date(clearedAtBase).getTime() + 7 * 3600000).toISOString(),
+      remarks: 'Department Head accepted the departmental No Due recommendation.',
+      timestamp: departmentHeadTime,
     })
   }
+
+  const currentStage = departmentCompleted
+    ? 'Clearance Completed'
+    : departmentHeadPending
+      ? 'Department Head Approval'
+      : 'Departmental Clearance Review'
 
   return {
     id,
@@ -279,7 +354,7 @@ function buildDepartmentReadyClearance({
     submittedAt,
     submittedAtISO,
     status: departmentCompleted ? 'Cleared' : 'In Progress',
-    currentStage: departmentCompleted ? 'Clearance Completed' : 'Department Final Clearance',
+    currentStage,
     purpose: 'Certificate Eligibility',
     applicationData: {
       name: studentName.toUpperCase(),
@@ -295,13 +370,13 @@ function buildDepartmentReadyClearance({
     activityLog,
     stages: [
       { key: 'submitted', name: 'Submitted', role: 'Student', status: 'completed' },
-      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six University Clearance Offices', status: 'completed' },
-      { key: 'department-clearance', name: 'Department Final Clearance', role: 'Department Head', status: departmentCompleted ? 'completed' : 'current' },
+      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six Clearance Offices + Office Heads', status: 'completed' },
+      { key: 'department-officer-clearance', name: 'Departmental Clearance Review', role: 'Departmental Clearance Officer', status: departmentHeadPending || departmentCompleted ? 'completed' : 'current' },
+      { key: 'department-head-clearance', name: 'Department Head Approval', role: 'Department Head', status: departmentCompleted ? 'completed' : departmentHeadPending ? 'current' : 'pending' },
       { key: 'clearance-completed', name: 'Clearance Completed', role: 'University Clearance System', status: departmentCompleted ? 'completed' : 'pending' },
     ],
   }
 }
-
 
 function buildParallelClearanceMock({
   id,
@@ -355,7 +430,9 @@ function buildParallelClearanceMock({
           ? 'Outstanding due recorded by this office.'
           : isEdit
             ? 'Student correction is required before clearance can be completed.'
-            : 'No outstanding dues or liabilities were found for this office.')
+            : status === 'head-pending'
+              ? 'No outstanding dues were found. Recommendation forwarded to the Office Head for approval.'
+              : 'No outstanding dues or liabilities were found for this office.')
         : '',
       dueReason: isDue ? note || 'Outstanding university due requires resolution.' : '',
     }
@@ -369,18 +446,24 @@ function buildParallelClearanceMock({
         id: `${id}-${unit.key}-mock`,
         stage: 'Parallel Clearance Review',
         office: officer.office,
-        action: unit.status === 'cleared' ? 'No Due' : unit.status === 'due' ? 'Due' : 'Edit Requested',
+        action: ['cleared', 'no-due'].includes(unit.status)
+          ? 'No Due'
+          : unit.status === 'head-pending'
+            ? 'No Due Recommended'
+            : unit.status === 'due'
+              ? 'Due'
+              : 'Edit Requested',
         officerName: officer.officerName,
         officerId: officer.officerId,
         designation: officer.designation,
         fromOffice: officer.office,
-        toOffice: officer.office,
+        toOffice: unit.status === 'head-pending' ? `${unit.name} Head` : officer.office,
         remarks: unit.remarks,
         timestamp: unit.updatedAt,
       }
     })
 
-  const noDueCount = clearanceUnits.filter((unit) => unit.phase === 'parallel' && unit.status === 'cleared').length
+  const noDueCount = clearanceUnits.filter((unit) => unit.phase === 'parallel' && ['cleared', 'no-due'].includes(unit.status)).length
   const hasDue = clearanceUnits.some((unit) => unit.status === 'due')
   const hasEdit = clearanceUnits.some((unit) => unit.status === 'edit-requested')
 
@@ -408,15 +491,120 @@ function buildParallelClearanceMock({
     activityLog,
     stages: [
       { key: 'submitted', name: 'Submitted', role: 'Student', status: 'completed' },
-      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six University Clearance Offices', status: 'current' },
-      { key: 'department-clearance', name: 'Department Final Clearance', role: 'Department Head', status: 'pending' },
+      { key: 'parallel-clearance', name: 'Parallel Clearance Review', role: 'Six Clearance Offices + Office Heads', status: 'current' },
+      { key: 'department-officer-clearance', name: 'Departmental Clearance Review', role: 'Departmental Clearance Officer', status: 'pending' },
+      { key: 'department-head-clearance', name: 'Department Head Approval', role: 'Department Head', status: 'pending' },
       { key: 'clearance-completed', name: 'Clearance Completed', role: 'University Clearance System', status: 'pending' },
     ],
     mockProgressLabel: `${noDueCount}/6 Initial No Due`,
   }
 }
 
+
+const clearanceHeadQueueOfficeKeys = [
+  'library',
+  'store',
+  'student-guidance',
+  'student-union',
+  'medical-centre',
+  'hall-provost',
+]
+
+const clearanceHeadQueueStudents = [
+  ['Nabila Ahmed', 'CSE', 'Computer Science & Engineering'],
+  ['Sabbir Hossain', 'EEE', 'Electrical & Electronic Engineering'],
+  ['Maliha Rahman', 'CEE', 'Civil & Environmental Engineering'],
+  ['Tahmid Hasan', 'IPE', 'Industrial & Production Engineering'],
+  ['Faria Islam', 'MEE', 'Mechanical Engineering'],
+  ['Adnan Kabir', 'CEP', 'Chemical Engineering & Polymer Science'],
+  ['Raisa Sultana', 'FET', 'Food Engineering & Tea Technology'],
+  ['Shafin Ahmed', 'PME', 'Petroleum & Mining Engineering'],
+  ['Meher Afroz', 'CSE', 'Computer Science & Engineering'],
+  ['Siam Chowdhury', 'EEE', 'Electrical & Electronic Engineering'],
+  ['Anika Tasnim', 'CEE', 'Civil & Environmental Engineering'],
+  ['Zarif Hossain', 'IPE', 'Industrial & Production Engineering'],
+  ['Nusrat Jahan', 'MEE', 'Mechanical Engineering'],
+  ['Farhan Mahmud', 'CEP', 'Chemical Engineering & Polymer Science'],
+  ['Sadia Karim', 'FET', 'Food Engineering & Tea Technology'],
+  ['Rahat Islam', 'PME', 'Petroleum & Mining Engineering'],
+  ['Afsana Noor', 'CSE', 'Computer Science & Engineering'],
+  ['Nafis Rahman', 'EEE', 'Electrical & Electronic Engineering'],
+  ['Tasfia Ahmed', 'CEE', 'Civil & Environmental Engineering'],
+  ['Mahmud Hasan', 'IPE', 'Industrial & Production Engineering'],
+  ['Ishrat Jahan', 'MEE', 'Mechanical Engineering'],
+  ['Sakib Hossain', 'CEP', 'Chemical Engineering & Polymer Science'],
+  ['Lamisa Akter', 'FET', 'Food Engineering & Tea Technology'],
+  ['Abrar Chowdhury', 'PME', 'Petroleum & Mining Engineering'],
+]
+
+// Four additional No Due recommendations are queued for each of the six Office Heads.
+// Together with the existing stage-specific mock request, every Head dashboard has
+// five pending reviews while the corresponding Officer pages still have a healthy
+// set of untouched pending applications.
+const clearanceHeadQueueMocks = clearanceHeadQueueStudents.map((student, index) => {
+  const officeKey = clearanceHeadQueueOfficeKeys[Math.floor(index / 4)]
+  const [studentName, departmentCode, department] = student
+  const submittedAtISO = new Date(
+    new Date('2026-08-17T09:10:00+06:00').getTime() + index * 20 * 60 * 1000,
+  ).toISOString()
+  const emailName = studentName.toLowerCase().replace(/\s+/g, '.')
+
+  return buildParallelClearanceMock({
+    id: `OD-2026-${String(301 + index).padStart(4, '0')}`,
+    studentId: `2022${String(330001 + index)}`,
+    studentName,
+    departmentCode,
+    department,
+    school: 'School of Applied Sciences & Technology',
+    email: `${emailName}@example.com`,
+    phone: `+880 17${String(10000000 + index).padStart(8, '0')}`,
+    permanentAddress: 'Sylhet, Bangladesh',
+    submittedAt: '17 Aug 2026',
+    submittedAtISO,
+    statusByOffice: { [officeKey]: 'head-pending' },
+  })
+})
+
+
+const departmentHeadQueueStudents = [
+  ['Rumana Akter', 'CSE', 'Computer Science & Engineering'],
+  ['Shakib Hasan', 'EEE', 'Electrical & Electronic Engineering'],
+  ['Mim Sultana', 'CEE', 'Civil & Environmental Engineering'],
+  ['Adnan Karim', 'ENG', 'English'],
+  ['Sadia Rahman', 'SWE', 'Software Engineering'],
+]
+
+const departmentHeadQueueMocks = departmentHeadQueueStudents.map(([studentName, departmentCode, department], index) => {
+  const submittedAtISO = new Date(
+    new Date('2026-08-17T07:30:00+06:00').getTime() - index * 35 * 60 * 1000,
+  ).toISOString()
+  const clearedAtBase = new Date(
+    new Date('2026-08-17T08:30:00+06:00').getTime() - index * 35 * 60 * 1000,
+  ).toISOString()
+  const emailName = studentName.toLowerCase().replace(/\s+/g, '.')
+
+  return buildDepartmentReadyClearance({
+    id: `OD-2026-${String(351 + index).padStart(4, '0')}`,
+    studentId: `2022${String(440001 + index)}`,
+    studentName,
+    departmentCode,
+    department,
+    school: departmentCode === 'SWE'
+      ? 'Institute of Information and Communication Technology'
+      : 'School of Applied Sciences & Technology',
+    email: `${emailName}@example.com`,
+    phone: `+880 18${String(20000000 + index).padStart(8, '0')}`,
+    permanentAddress: 'Sylhet, Bangladesh',
+    submittedAt: '17 Aug 2026',
+    submittedAtISO,
+    clearedAtBase,
+    departmentHeadPending: true,
+  })
+})
+
 export const requests = [
+  ...clearanceHeadQueueMocks,
+  ...departmentHeadQueueMocks,
   // Parallel-stage clearance demo requests used by the six initial clearance offices.
   buildParallelClearanceMock({
     id: 'OD-2026-0194',
@@ -443,7 +631,7 @@ export const requests = [
     permanentAddress: 'Subidbazar, Sylhet',
     submittedAt: '17 Aug 2026',
     submittedAtISO: '2026-08-17T08:25:00+06:00',
-    statusByOffice: { library: 'cleared' },
+    statusByOffice: { library: 'head-pending' },
   }),
   buildParallelClearanceMock({
     id: 'OD-2026-0192',
@@ -457,7 +645,7 @@ export const requests = [
     permanentAddress: 'Tilagor, Sylhet',
     submittedAt: '17 Aug 2026',
     submittedAtISO: '2026-08-17T08:40:00+06:00',
-    statusByOffice: { library: 'cleared', store: 'cleared' },
+    statusByOffice: { library: 'cleared', store: 'head-pending' },
   }),
   buildParallelClearanceMock({
     id: 'OD-2026-0191',
@@ -471,7 +659,7 @@ export const requests = [
     permanentAddress: 'Moulvibazar',
     submittedAt: '16 Aug 2026',
     submittedAtISO: '2026-08-16T14:10:00+06:00',
-    statusByOffice: { library: 'cleared', store: 'cleared', 'student-guidance': 'cleared' },
+    statusByOffice: { library: 'cleared', store: 'cleared', 'student-guidance': 'head-pending' },
   }),
   buildParallelClearanceMock({
     id: 'OD-2026-0190',
@@ -489,7 +677,7 @@ export const requests = [
       library: 'cleared',
       store: 'cleared',
       'student-guidance': 'cleared',
-      'student-union': 'cleared',
+      'student-union': 'head-pending',
     },
   }),
   buildParallelClearanceMock({
@@ -509,7 +697,7 @@ export const requests = [
       store: 'cleared',
       'student-guidance': 'cleared',
       'student-union': 'cleared',
-      'medical-centre': 'cleared',
+      'medical-centre': 'head-pending',
     },
   }),
   buildParallelClearanceMock({
@@ -621,7 +809,7 @@ export const requests = [
       store: 'cleared',
       'student-union': { status: 'edit-requested', note: 'Please update the contact number before Student Union clearance.' },
       'medical-centre': 'cleared',
-      'hall-provost': 'cleared',
+      'hall-provost': 'head-pending',
     },
   }),
   // Department Head demo requests: all six initial offices have already recorded No Due.
@@ -840,12 +1028,18 @@ export const requests = [
       {
         key: 'parallel-clearance',
         name: 'Parallel Clearance Review',
-        role: 'Six University Clearance Offices',
+        role: 'Six Clearance Offices + Office Heads',
         status: 'current',
       },
       {
-        key: 'department-clearance',
-        name: 'Department Final Clearance',
+        key: 'department-officer-clearance',
+        name: 'Departmental Clearance Review',
+        role: 'Departmental Clearance Officer',
+        status: 'pending',
+      },
+      {
+        key: 'department-head-clearance',
+        name: 'Department Head Approval',
         role: 'Department Head',
         status: 'pending',
       },

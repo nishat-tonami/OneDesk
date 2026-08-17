@@ -6,9 +6,10 @@ import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 export default function ClearanceProfile() {
   const staffUser = getCurrentStaffUser()
   const office = getClearanceOfficeByRole(staffUser?.role)
+  const isOfficeHead = office?.level === 'head'
 
   const items = [
-    { label: 'Officer Name', value: staffUser?.name, icon: UserRound },
+    { label: isOfficeHead ? 'Head Name' : 'Officer Name', value: staffUser?.name, icon: UserRound },
     { label: 'Staff ID', value: staffUser?.id, icon: IdCard },
     {
       label: 'Office',
@@ -22,7 +23,7 @@ export default function ClearanceProfile() {
     <StaffLayout
       eyebrow="University Clearance"
       title="Profile"
-      description="View the staff account currently being used for clearance processing."
+      description="View the staff account currently being used for clearance processing and approval."
     >
       <section className="mt-8 max-w-3xl rounded-2xl border border-[#DDE6F2] bg-white p-6 sm:p-7">
         <div className="grid gap-5 sm:grid-cols-2">

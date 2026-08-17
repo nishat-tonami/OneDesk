@@ -38,9 +38,11 @@ export default function ClearanceSidebar({ onLogout }) {
           Clearance Administration
         </p>
         <p className="mt-1 text-sm font-extrabold text-white">
-          {staffUser?.role === 'clearance-department'
-            ? 'Department Clearance'
-            : office?.name || 'Clearance Office'}
+          {office?.key === 'department'
+            ? office?.level === 'head' ? 'Department Head' : 'Departmental Clearance Officer'
+            : office?.level === 'head'
+              ? `${office?.name || 'Clearance Office'} Head`
+              : office?.name || 'Clearance Office'}
         </p>
       </div>
 

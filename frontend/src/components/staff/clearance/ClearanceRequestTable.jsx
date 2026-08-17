@@ -4,6 +4,22 @@ import { getClearanceOfficeSummary } from '../../../services/clearanceRequestSto
 import ClearanceActionPanel from './ClearanceActionPanel.jsx'
 import ClearanceStatusBadge from './ClearanceStatusBadge.jsx'
 
+function officeStageText(status, isHead) {
+  if (isHead) {
+    if (status === 'head-pending') return 'Awaiting Head Review'
+    if (status === 'no-due') return 'Approved by Head'
+    if (status === 'head-rejected') return 'Rejected by Head'
+    return 'Not Sent to Head'
+  }
+
+  if (status === 'head-pending') return 'Awaiting Office Head'
+  if (status === 'no-due') return 'Office Cleared'
+  if (status === 'due') return 'Due Recorded'
+  if (status === 'edit-requested') return 'Student Correction'
+  if (status === 'head-rejected') return 'Returned by Office Head'
+  return 'Officer Review'
+}
+
 export default function ClearanceRequestTable({ requests, onAction, showActions = true }) {
   if (!requests.length) {
     return (
@@ -13,23 +29,35 @@ export default function ClearanceRequestTable({ requests, onAction, showActions 
     )
   }
 
+  const firstSummary = getClearanceOfficeSummary(requests[0])
+  const isHead = firstSummary.office?.level === 'head'
+
   return (
     <div className="overflow-hidden rounded-2xl border border-[#DDE6F2] bg-white">
       <table className="w-full table-fixed border-collapse">
         <colgroup>
+          <col className="w-[10%]" />
+          <col className="w-[19%]" />
           <col className="w-[8%]" />
+          <col className="w-[10%]" />
+          <col className="w-[10%]" />
           <col className="w-[14%]" />
-          <col className="w-[7%]" />
-          <col className="w-[9%]" />
-          <col className="w-[9%]" />
-          <col className={showActions ? 'w-[14%]' : 'w-[25%]'} />
-          <col className={showActions ? 'w-[10%]' : 'w-[18%]'} />
-          {showActions && <col className="w-[29%]" />}
+          <col className="w-[12%]" />
+          {showActions && <col className="w-[17%]" />}
         </colgroup>
         <thead className="bg-[#F7F9FC]">
           <tr className="border-b border-[#DDE6F2] text-left">
-            {['Request ID', 'Student', 'Department', 'Submitted', 'My Status', 'Overall Progress', 'Details', ...(showActions ? ['Actions'] : [])].map((heading) => (
-              <th key={heading} className="px-2.5 py-4 text-[10px] font-black uppercase tracking-[0.07em] text-[#617086]">
+            {[
+              'Request ID',
+              'Student',
+              'Department',
+              'Submitted',
+              'My Status',
+              'Office Stage',
+              'Details',
+              ...(showActions ? ['Actions'] : []),
+            ].map((heading) => (
+              <th key={heading} className="whitespace-nowrap px-1.5 py-2.5 text-[10px] font-black uppercase tracking-[0.05em] text-[#617086]">
                 {heading}
               </th>
             ))}
@@ -38,36 +66,29 @@ export default function ClearanceRequestTable({ requests, onAction, showActions 
         <tbody>
           {requests.map((request) => {
             const summary = getClearanceOfficeSummary(request)
-            const state = request.clearanceProgress || {}
-            const parallelText = `${state.parallelNoDue || 0}/${state.parallelTotal || 6} No Due`
-            const overallText = state.fullyCleared
-              ? 'Clearance Completed'
-              : state.parallelComplete
-                ? 'Awaiting Department'
-                : parallelText
+            const unit = summary.unit
 
             return (
-              <tr key={request.id} className="border-b border-[#EDF1F6] last:border-b-0 align-top">
-                <td className="break-words px-2.5 py-5 text-xs font-black text-[#2D68C4]">{request.id}</td>
-                <td className="px-2.5 py-5">
-                  <p className="break-words text-xs font-extrabold text-ink">{request.studentName}</p>
-                  <p className="mt-1 break-words text-[11px] text-muted">{request.studentId}</p>
+              <tr key={request.id} className="border-b border-[#EDF1F6] last:border-b-0 align-middle">
+                <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] font-black text-[#2D68C4]">{request.id}</td>
+                <td className="px-1.5 py-2.5">
+                  <p className="truncate whitespace-nowrap text-[11px] font-extrabold text-ink">{request.studentName}</p>
+                  <p className="mt-0.5 truncate whitespace-nowrap text-[10px] text-muted">{request.studentId}</p>
                 </td>
-                <td className="break-words px-2.5 py-5 text-xs font-bold text-ink">{request.departmentCode || '—'}</td>
-                <td className="px-2.5 py-5 text-xs text-muted">{request.submittedAt}</td>
-                <td className="px-2.5 py-5"><ClearanceStatusBadge status={summary.unit?.status} /></td>
-                <td className="px-2.5 py-5">
-                  <p className="text-xs font-extrabold text-ink">{overallText}</p>
-                  <p className="mt-1 text-[11px] leading-4 text-muted">{request.currentStage}</p>
+                <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] font-bold text-ink">{request.departmentCode || '—'}</td>
+                <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] text-muted">{request.submittedAt}</td>
+                <td className="whitespace-nowrap px-1.5 py-2.5"><ClearanceStatusBadge status={unit?.status} /></td>
+                <td className="px-1.5 py-2.5">
+                  <p className="truncate whitespace-nowrap text-[11px] font-extrabold leading-4 text-ink">{officeStageText(unit?.status, isHead)}</p>
                 </td>
-                <td className="px-2.5 py-5">
-                  <Link to={`/staff/clearance/applications/${request.id}`} className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-extrabold text-[#2D68C4]">
-                    <Eye size={15} />
+                <td className="whitespace-nowrap px-1.5 py-2.5">
+                  <Link to={`/staff/clearance/applications/${request.id}`} className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-[#2D68C4]">
+                    <Eye size={13} />
                     View Details
                   </Link>
                 </td>
                 {showActions && (
-                  <td className="px-2.5 py-5">
+                  <td className="whitespace-nowrap px-1.5 py-2.5">
                     <ClearanceActionPanel request={request} onAction={onAction} compact />
                   </td>
                 )}
