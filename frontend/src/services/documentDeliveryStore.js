@@ -1,15 +1,25 @@
-import { getDocumentSigningRequests } from './documentSigningStore.js'
-import { updateDocumentDeliveryRequest } from './documentVerificationStore.js'
+import {
+    getDocumentVerificationRequests,
+    updateDocumentDeliveryRequest,
+} from './documentVerificationStore.js'
 
 export function getDocumentDeliveryRequests() {
-    return getDocumentSigningRequests()
+    return getDocumentVerificationRequests()
         .filter((request) => request.signingStatus === 'Signed')
         .map((request) => ({
             ...request,
-            deliveryStatus: request.deliveryStatus || 'Ready for Collection',
-            collectedAt: request.collectedAt || '',
-            collectedBy: request.collectedBy || '',
-            collectionRemarks: request.collectionRemarks || '',
+
+            deliveryStatus:
+                request.deliveryStatus || 'Ready for Collection',
+
+            collectedAt:
+                request.collectedAt || '',
+
+            collectedBy:
+                request.collectedBy || '',
+
+            collectionRemarks:
+                request.collectionRemarks || '',
         }))
 }
 
@@ -21,6 +31,14 @@ export function getDocumentDeliveryRequestById(requestId) {
     )
 }
 
-export function performDocumentDeliveryAction(requestId, action, note = '') {
-    return updateDocumentDeliveryRequest(requestId, action, note)
+export function performDocumentDeliveryAction(
+    requestId,
+    action,
+    note = '',
+) {
+    return updateDocumentDeliveryRequest(
+        requestId,
+        action,
+        note,
+    )
 }

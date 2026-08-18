@@ -1,5 +1,6 @@
 import {
     Bell,
+    ClipboardCheck,
     ClipboardList,
     FileCheck2,
     FileText,
@@ -14,6 +15,17 @@ import Logo from '../Logo.jsx'
 import { getCurrentStaffUser } from '../../services/mockAuth.js'
 
 const ROLE_CONFIG = {
+    intake: {
+        dashboardTo: '/staff/application-verification/dashboard',
+        items: [
+            { label: 'Clearance Requests', icon: ClipboardCheck, to: '/staff/application-verification/clearance' },
+            { label: 'Transcript Requests', icon: FileText, to: '/staff/application-verification/transcripts' },
+            { label: 'Certificate Requests', icon: FileCheck2, to: '/staff/application-verification/certificates' },
+            { label: 'Grade Sheet Requests', icon: ClipboardList, to: '/staff/application-verification/grade-sheets' },
+            { label: 'Accepted Applications', icon: FolderCheck, to: '/staff/application-verification/accepted' },
+        ],
+        profileTo: '/staff/application-verification/profile',
+    },
     officer: {
         dashboardTo: '/staff/dashboard',
         items: [
@@ -79,6 +91,7 @@ const ROLE_CONFIG = {
 }
 
 const STAFF_ROLE_NAMES = {
+    intake: 'Application Verification Officer',
     officer: 'Clearance Officer',
     authority: 'Department Authority',
     registrar: 'Registrar Staff',

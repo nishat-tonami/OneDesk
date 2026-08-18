@@ -123,6 +123,7 @@ function normalizeStudentRequest(request) {
     controllerStatus:
       request.controllerStatus ||
       (request.currentStage === 'Application Scrutiny' ? 'Pending' : 'Completed'),
+    verificationStatus: request.verificationStatus || 'Approved',
     submittedAtISO: request.submittedAtISO || new Date().toISOString(),
   }
 }
@@ -146,10 +147,16 @@ export function getControllerRequests() {
   const localIds = new Set(localStudentRequests.map((request) => request.id))
   const combined = [
     ...localStudentRequests,
-    ...controllerOfficeRequests.filter((request) => !localIds.has(request.id)),
+    ...controllerOfficeRequests
+      .filter((request) => !localIds.has(request.id))
+      .map((request) => ({
+        ...request,
+        verificationStatus: request.verificationStatus || 'Approved',
+      })),
   ]
 
   return combined
+    .filter((request) => request.verificationStatus === 'Approved')
     .map((request) => applyOverride(request, overrides))
     .map(applySuperAdminOverride)
     .map(ensureActivityLog)

@@ -1,4 +1,5 @@
 import {
+  applicationVerificationDemoRequests,
   clearanceAuthorities,
   documentProcessingStages,
   requests as seedRequests,
@@ -91,6 +92,8 @@ function normalizeLegacyDocumentRequest(request) {
 
   return {
     ...request,
+    verificationStatus: request.verificationStatus || 'Approved',
+    feePaid: request.feePaid ?? true,
     currentStage:
       status === 'ready for collection'
         ? 'Delivery & Collection'
@@ -103,6 +106,15 @@ function normalizeLegacyDocumentRequest(request) {
 }
 
 function normalizeLegacyClearanceRequest(request) {
+  if (request.verificationStatus === 'Pending') {
+    return {
+      ...request,
+      status: 'In Progress',
+      currentStage: 'Application Verification',
+      currentRole: 'Application Verification Officer',
+    }
+  }
+
   const existingUnits = Array.isArray(request.clearanceUnits) ? request.clearanceUnits : []
   const byKey = new Map(existingUnits.map((unit) => [unit.key, unit]))
 
@@ -203,7 +215,12 @@ function getClearanceOverrides() {
 
 export function getMockRequests() {
   const clearanceOverrides = getClearanceOverrides()
-  const combined = [...getStoredRequests(), ...seedRequests]
+  const storedRequests = getStoredRequests()
+  const storedIds = new Set(storedRequests.map((request) => request.id))
+  const demoRequests = applicationVerificationDemoRequests.filter(
+    (request) => !storedIds.has(request.id),
+  )
+  const combined = [...storedRequests, ...demoRequests, ...seedRequests]
 
   return combined.map((request) => {
     const withClearanceOverride =
@@ -232,6 +249,8 @@ export function createMockRequest(documentType, formData = {}) {
     documentType,
     submittedAt,
     status: 'In Progress',
+    verificationStatus: 'Pending',
+    feePaid: documentType === 'Clearance' ? null : false,
     purpose: formData.purpose || 'General',
     remarks: formData.remarks || formData.additionalDetails || '',
     semester: formData.semester || formData.selectedSemesters || '',
@@ -246,9 +265,10 @@ export function createMockRequest(documentType, formData = {}) {
   const request =
     documentType === 'Clearance'
       ? {
-          ...commonFields,
-          currentStage: 'Parallel Clearance Review',
-          clearanceUnits: createClearanceUnits(),
+        ...commonFields,
+        currentStage: 'Application Verification',
+        currentRole: 'Application Verification Officer',
+        clearanceUnits: createClearanceUnits(),
           activityLog: [],
           stages: [
             {
@@ -284,11 +304,11 @@ export function createMockRequest(documentType, formData = {}) {
           ],
         }
       : {
-          ...commonFields,
-          currentStage: 'Application Scrutiny',
-          currentRole: 'Application Scrutiny Officer',
-          stages: createDocumentStages('application-scrutiny'),
-        }
+        ...commonFields,
+        currentStage: 'Application Verification',
+        currentRole: 'Application Verification Officer',
+        stages: createDocumentStages('application-verification'),
+      }
 
   extraRequests.unshift(request)
   localStorage.setItem(STORAGE_KEY, JSON.stringify(extraRequests))

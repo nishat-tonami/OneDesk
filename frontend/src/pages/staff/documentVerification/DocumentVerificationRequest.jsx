@@ -9,6 +9,7 @@ import {
     getDocumentVerificationRequestById,
     updateDocumentVerificationRequest,
 } from '../../../services/documentVerificationStore.js'
+import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
 
 function DetailItem({ label, value }) {
     return (
@@ -59,7 +60,10 @@ export default function DocumentVerificationRequest() {
                     <ArrowLeft size={17} />
                     Back to Dashboard
                 </Link>
-                <DocumentVerificationStatusBadge status={request.verifyStatus} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <RequestActivityLog request={request} />
+                    <DocumentVerificationStatusBadge status={request.verifyStatus} />
+                </div>
             </div>
 
             <section className="mt-5 rounded-2xl border border-[#D7E3F3] bg-[#F7FAFF] p-5 sm:p-6">

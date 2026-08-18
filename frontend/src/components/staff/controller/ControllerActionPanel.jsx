@@ -1,5 +1,6 @@
 import { CheckCircle2, CornerUpLeft, PencilLine, XCircle } from 'lucide-react'
 import { useState } from 'react'
+import ControllerAcceptConfirmModal from './ControllerAcceptConfirmModal.jsx'
 
 const actionConfig = {
   accept: {
@@ -65,13 +66,13 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
   }
 
   function beginAction(action) {
-    const config = actionConfig[action]
-    if (!config.needsNote) {
-      onAction(action, '')
-      return
-    }
     setActiveAction(action)
     setNote('')
+  }
+
+  function submitAccept() {
+    onAction('accept', '')
+    setActiveAction(null)
   }
 
   function submitNote() {
@@ -101,7 +102,7 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
         })}
       </div>
 
-      {activeAction && (
+      {activeAction && activeAction !== 'accept' && (
         <div className="fixed inset-0 z-50 bg-[#0F2747]/35 p-5 flex items-center justify-center">
           <div className="w-full max-w-[480px] rounded-2xl bg-white border border-[#DFE7F2] shadow-xl p-5 sm:p-6">
             <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
@@ -140,6 +141,14 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
             </div>
           </div>
         </div>
+      )}
+
+      {activeAction === 'accept' && (
+        <ControllerAcceptConfirmModal
+          request={request}
+          onCancel={() => setActiveAction(null)}
+          onConfirm={submitAccept}
+        />
       )}
     </>
   )

@@ -96,9 +96,10 @@ export default function DocumentGenerationActionPanel({
     return (
         <>
             <div
-                className={`flex flex-nowrap items-center ${compact ? 'gap-1' : 'gap-2'
-                    } ${compact ? '' : 'mt-5'}`}
-            >
+    className={`flex flex-nowrap items-center ${
+        compact ? 'gap-1.5' : 'gap-2'
+    } ${compact ? '' : 'mt-5'}`}
+>
                 {Object.entries(actionConfig).map(([key, config]) => {
                     const Icon = config.icon
 
@@ -108,8 +109,8 @@ export default function DocumentGenerationActionPanel({
                             type="button"
                             onClick={() => beginAction(key)}
                             className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-extrabold transition-colors ${compact
-                                ? 'gap-1 rounded-lg px-2 py-1.5 text-[10px]'
-                                : 'gap-2 rounded-xl px-3.5 py-2.5 text-xs'
+                                    ? 'gap-1 rounded-lg px-1.5 py-1.5 text-[10px]'
+                                    : 'gap-2 rounded-xl px-3.5 py-2.5 text-xs'
                                 } ${config.buttonClass}`}
                         >
                             <Icon size={compact ? 12 : 15} />

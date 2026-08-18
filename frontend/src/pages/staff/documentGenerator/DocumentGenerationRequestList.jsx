@@ -129,7 +129,7 @@ export default function DocumentGenerationRequestList({ documentType }) {
                 {/* Table */}
                 <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white overflow-hidden shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1205px] table-fixed border-collapse">
+                        <table className="w-full min-w-[1345px] table-fixed border-collapse">
                             <thead>
                                 <tr className="bg-[#FBFCFE] border-b border-[#E7EDF5]">
                                     <th className="w-[110px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Request ID</th>
@@ -139,8 +139,8 @@ export default function DocumentGenerationRequestList({ documentType }) {
                                     <th className="w-[95px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Submitted</th>
                                     <th className="w-[95px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Status</th>
                                     <th className="w-[90px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Details</th>
-                                    <th className="w-[110px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Generate</th>
-                                    <th className="w-[300px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Actions</th>
+                                    <th className="w-[150px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Generate</th>
+                                    <th className="w-[400px] px-3 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">Actions</th>
                                 </tr>
                             </thead>
 
@@ -180,7 +180,7 @@ export default function DocumentGenerationRequestList({ documentType }) {
                                                     className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#D7E2F1] bg-white px-2 py-1.5 text-[10px] font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
                                                 >
                                                     <Eye size={13} />
-                                                    View Details
+                                                    View
                                                 </button>
                                             </td>
 
