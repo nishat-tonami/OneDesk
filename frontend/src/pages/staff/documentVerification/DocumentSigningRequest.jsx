@@ -9,7 +9,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
+
 import DocumentSigningActionPanel from '../../../components/staff/documentVerification/DocumentSigningActionPanel.jsx'
+import DocumentSigningConfirmModal from '../../../components/staff/documentVerification/DocumentSigningConfirmModal.jsx'
+import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
+
 import {
     getDocumentSigningRequestById,
     performDocumentSigningAction,
@@ -46,9 +50,12 @@ export default function DocumentSigningRequest() {
     const navigate = useNavigate()
 
     const [request, setRequest] = useState(null)
+    const [confirmRequest, setConfirmRequest] = useState(null)
 
     function refresh() {
-        setRequest(getDocumentSigningRequestById(requestId))
+        setRequest(
+            getDocumentSigningRequestById(requestId),
+        )
     }
 
     useEffect(() => {
@@ -56,12 +63,32 @@ export default function DocumentSigningRequest() {
     }, [requestId])
 
     function handleAction(action, note) {
+        /*
+         * Sign & Approve requires explicit confirmation.
+         */
+        if (action === 'signApprove') {
+            setConfirmRequest(request)
+            return
+        }
+
         performDocumentSigningAction(
             requestId,
             action,
             note,
         )
 
+        refresh()
+    }
+
+    function handleConfirmSigning() {
+        if (!confirmRequest) return
+
+        performDocumentSigningAction(
+            confirmRequest.id,
+            'signApprove',
+            '',
+        )
+        setConfirmRequest(null)
         refresh()
     }
 
@@ -98,21 +125,30 @@ export default function DocumentSigningRequest() {
             description="Review the verified document and authorize it for release."
         >
             <div className="mt-8 w-full">
-                <button
-                    type="button"
-                    onClick={() =>
-                        navigate('/staff/document-signing')
-                    }
-                    className="inline-flex items-center gap-2 text-[12px] font-extrabold text-[#2D68C4] hover:text-[#1E55A6]"
-                >
-                    <ArrowLeft size={16} />
-                    Back to Signing Queue
-                </button>
 
+                {/* Top Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            navigate('/staff/document-signing')
+                        }
+                        className="inline-flex items-center gap-2 text-[12px] font-extrabold text-[#2D68C4] hover:text-[#1E55A6]"
+                    >
+                        <ArrowLeft size={16} />
+                        Back to Signing Queue
+                    </button>
+
+                    <RequestActivityLog request={request} />
+                </div>
+
+                {/* Request Card */}
                 <div className="mt-5 overflow-hidden rounded-2xl border border-[#DCE5F0] bg-white shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
+
                     {/* Header */}
                     <div className="border-b border-[#E8EEF5] bg-[#FBFCFE] px-6 py-5">
                         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
                             <div>
                                 <p className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
                                     AUTHORIZATION REQUEST
@@ -144,6 +180,8 @@ export default function DocumentSigningRequest() {
 
                     {/* Information */}
                     <div className="grid gap-6 p-6 lg:grid-cols-2">
+
+                        {/* Student Information */}
                         <div>
                             <div className="flex items-center gap-2">
                                 <FileText
@@ -179,6 +217,7 @@ export default function DocumentSigningRequest() {
                             </div>
                         </div>
 
+                        {/* Verification Record */}
                         <div>
                             <div className="flex items-center gap-2">
                                 <FileCheck2
@@ -220,18 +259,20 @@ export default function DocumentSigningRequest() {
                         </div>
                     </div>
 
-                    {/* Final authorization */}
+                    {/* Final Authorization */}
                     <div className="border-t border-[#E8EEF5] bg-[#FBFCFE] px-6 py-5">
                         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+
                             <div>
                                 <p className="text-[12px] font-black text-[#132238]">
                                     Final Authorization
                                 </p>
 
                                 <p className="mt-1 max-w-[650px] text-[11px] leading-5 text-[#71849A]">
-                                    The document has already passed document verification.
-                                    Signing authorizes the verified document to proceed
-                                    to the collection stage.
+                                    The document has already passed document
+                                    verification. Signing authorizes the
+                                    verified document to proceed to the
+                                    collection stage.
                                 </p>
                             </div>
 
@@ -242,7 +283,7 @@ export default function DocumentSigningRequest() {
                         </div>
                     </div>
 
-                    {/* Signed result */}
+                    {/* Signed Result */}
                     {request.signingStatus === 'Signed' && (
                         <div className="border-t border-[#BFE7CD] bg-[#EAF8EF] px-6 py-5">
                             <div className="flex items-start gap-3">
@@ -272,6 +313,13 @@ export default function DocumentSigningRequest() {
                     )}
                 </div>
             </div>
+
+            {/* Sign & Approve Confirmation */}
+            <DocumentSigningConfirmModal
+                request={confirmRequest}
+                onCancel={() => setConfirmRequest(null)}
+                onConfirm={handleConfirmSigning}
+            />
         </StaffLayout>
     )
 }

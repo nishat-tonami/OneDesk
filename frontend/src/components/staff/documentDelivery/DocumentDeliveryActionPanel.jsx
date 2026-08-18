@@ -1,14 +1,39 @@
+import { CheckCircle2, CornerUpLeft } from 'lucide-react'
 import { useState } from 'react'
-import { PackageCheck } from 'lucide-react'
+import DocumentCollectionConfirmModal from './DocumentCollectionConfirmModal.jsx'
 
-export default function DocumentDeliveryActionPanel({ request, onAction, compact = false }) {
-    const [modalOpen, setModalOpen] = useState(false)
+const actionConfig = {
+    markCollected: {
+        label: 'Mark as Collected',
+        icon: CheckCircle2,
+        buttonClass:
+            'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
+        needsNote: false,
+    },
+
+    sendBack: {
+        label: 'Send Back',
+        icon: CornerUpLeft,
+        buttonClass:
+            'border border-[#D8E0EB] bg-white text-[#526070] hover:bg-[#F7F9FC]',
+        needsNote: true,
+    },
+}
+
+export default function DocumentDeliveryActionPanel({
+    request,
+    onAction,
+    compact = false,
+}) {
+    const [activeAction, setActiveAction] = useState(null)
     const [note, setNote] = useState('')
 
-    if (request.deliveryStatus === 'Collected') {
+    if (request?.deliveryStatus === 'Collected') {
         return (
             <span
-                className={`inline-flex items-center whitespace-nowrap rounded-full border font-extrabold border-[#BFE7CD] bg-[#EAF8EF] text-[#257A45] ${compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-xs'
+                className={`inline-flex items-center whitespace-nowrap rounded-full border border-[#BFE7CD] bg-[#EAF8EF] font-extrabold text-[#257A45] ${compact
+                    ? 'px-2 py-1 text-[10px]'
+                    : 'px-2.5 py-1.5 text-[10px]'
                     }`}
             >
                 Collected
@@ -16,68 +41,105 @@ export default function DocumentDeliveryActionPanel({ request, onAction, compact
         )
     }
 
-    const now = new Date()
-    const collectionDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    const collectionTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-
-    function confirmCollected() {
-        onAction('markCollected', note.trim())
-        setModalOpen(false)
+    function beginAction(action) {
+        setActiveAction(action)
         setNote('')
+    }
+
+    function closeModal() {
+        setActiveAction(null)
+        setNote('')
+    }
+
+    function submitAction() {
+        if (!activeAction) return
+
+        onAction(activeAction, note.trim())
+        closeModal()
     }
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-extrabold transition-colors bg-[#2D68C4] text-white hover:bg-[#2459A7] ${compact ? 'gap-1 rounded-lg px-2.5 py-1.5 text-[10px]' : 'gap-2 rounded-xl px-4 py-2.5 text-xs mt-5'
+            <div
+                className={`flex flex-nowrap items-center ${compact ? 'gap-1' : 'gap-1.5'
                     }`}
             >
-                <PackageCheck size={compact ? 12 : 15} />
-                Mark as Collected
-            </button>
+                {Object.entries(actionConfig).map(
+                    ([key, config]) => {
+                        const Icon = config.icon
 
-            {modalOpen && (
-                <div className="fixed inset-0 z-50 bg-[#0F2747]/35 p-5 flex items-center justify-center">
-                    <div className="w-full max-w-[480px] rounded-2xl bg-white border border-[#DFE7F2] shadow-xl p-5 sm:p-6">
-                        <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">Mark Document as Collected</p>
-                        <h3 className="mt-2 text-xl font-black text-ink">{request.id}</h3>
+                        return (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => beginAction(key)}
+                                className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap font-extrabold transition-colors ${compact
+                                    ? 'gap-1 rounded-lg px-2 py-1.5 text-[10px]'
+                                    : 'gap-1.5 rounded-lg px-2.5 py-2 text-[11px]'
+                                    } ${config.buttonClass}`}
+                            >
+                                <Icon
+                                    size={compact ? 11 : 13}
+                                />
 
-                        <div className="mt-4 space-y-3">
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted font-bold">Student</span>
-                                <span className="text-ink font-bold">{request.studentName}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted font-bold">Document</span>
-                                <span className="text-ink font-bold">{request.document}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted font-bold">Collection Date</span>
-                                <span className="text-ink font-bold">{collectionDate}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted font-bold">Collection Time</span>
-                                <span className="text-ink font-bold">{collectionTime}</span>
-                            </div>
-                        </div>
+                                {config.label}
+                            </button>
+                        )
+                    },
+                )}
+            </div>
 
-                        <p className="mt-4 text-xs font-black uppercase tracking-[0.1em] text-muted">Collection Note (optional)</p>
+            {activeAction === 'markCollected' && (
+                <DocumentCollectionConfirmModal
+                    request={request}
+                    onCancel={closeModal}
+                    onConfirm={submitAction}
+                />
+            )}
+
+            {activeAction === 'sendBack' && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2747]/35 p-5">
+                    <div className="w-full max-w-[460px] rounded-2xl border border-[#DFE7F2] bg-white p-5 shadow-xl sm:p-6">
+                        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
+                            Send Back
+                        </p>
+
+                        <h3 className="mt-2 text-xl font-black text-ink">
+                            {request?.id}
+                        </h3>
+
+                        <p className="mt-2 text-sm leading-6 text-muted">
+                            Add a short note explaining why this document
+                            needs to be sent back before collection can
+                            continue.
+                        </p>
+
                         <textarea
                             value={note}
-                            onChange={(event) => setNote(event.target.value)}
-                            rows={3}
-                            placeholder="e.g. Collected from university counter."
-                            className="mt-2 w-full rounded-xl border border-[#DDE6F3] bg-white px-4 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+                            onChange={(event) =>
+                                setNote(event.target.value)
+                            }
+                            rows={4}
+                            placeholder="Enter remarks..."
+                            className="mt-4 w-full rounded-xl border border-[#DDE6F3] bg-white px-4 py-3 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
                         />
 
                         <div className="mt-5 flex justify-end gap-2">
-                            <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-[#DDE6F3] bg-white px-4 py-2.5 text-sm font-bold text-muted">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                className="rounded-xl border border-[#DDE6F3] bg-white px-4 py-2.5 text-sm font-bold text-muted hover:bg-[#F7F9FC]"
+                            >
                                 Cancel
                             </button>
-                            <button type="button" onClick={confirmCollected} className="rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#2459A7]">
-                                Mark as Collected
+
+                            <button
+                                type="button"
+                                onClick={submitAction}
+                                disabled={!note.trim()}
+                                className="rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#2459A7] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                Confirm
                             </button>
                         </div>
                     </div>

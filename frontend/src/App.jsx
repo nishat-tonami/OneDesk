@@ -20,6 +20,11 @@ import DocumentInstructions from './pages/student/documents/DocumentInstructions
 import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
 import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
 import DocumentForm from './pages/student/documents/DocumentForm.jsx'
+import ApplicationVerificationDashboard from './pages/staff/applicationVerification/ApplicationVerificationDashboard.jsx'
+import ApplicationVerificationRequestList from './pages/staff/applicationVerification/ApplicationVerificationRequestList.jsx'
+import ApplicationVerificationRequest from './pages/staff/applicationVerification/ApplicationVerificationRequest.jsx'
+import AcceptedApplications from './pages/staff/applicationVerification/AcceptedApplications.jsx'
+import ApplicationVerificationProfile from './pages/staff/applicationVerification/ApplicationVerificationProfile.jsx'
 import ControllerDashboard from './pages/staff/controller/ControllerDashboard.jsx'
 import ControllerRequestList from './pages/staff/controller/ControllerRequestList.jsx'
 import ControllerRequestDetails from './pages/staff/controller/ControllerRequestDetails.jsx'
@@ -267,6 +272,79 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['super-admin']}>
             <SuperAdminProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      {/* Application Verification Desk */}
+      <Route
+        path="/staff/application-verification/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/clearance"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationRequestList documentType="Clearance" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/accepted"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <AcceptedApplications />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/application-verification/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <ApplicationVerificationRequest />
           </ProtectedStaffRoute>
         }
       />

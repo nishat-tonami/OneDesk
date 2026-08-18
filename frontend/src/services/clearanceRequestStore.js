@@ -246,6 +246,7 @@ export function getClearanceRequests() {
 
   let requests = getMockRequests()
     .filter((request) => request.documentType === 'Clearance')
+    .filter((request) => request.verificationStatus === 'Approved')
     .map((request) => applyOverride(request, overrides))
     .map(applySuperAdminOverride)
     .map(normalizeClearanceRequest)

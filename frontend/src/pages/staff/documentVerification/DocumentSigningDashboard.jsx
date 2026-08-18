@@ -9,6 +9,8 @@ import { useNavigate } from 'react-router-dom'
 
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import DocumentSigningRequestTable from '../../../components/staff/documentVerification/DocumentSigningRequestTable.jsx'
+import DocumentSigningConfirmModal from '../../../components/staff/documentVerification/DocumentSigningConfirmModal.jsx'
+
 import {
     getDocumentSigningRequests,
     performDocumentSigningAction,
@@ -20,6 +22,7 @@ export default function DocumentSigningDashboard() {
     const [requests, setRequests] = useState([])
     const [search, setSearch] = useState('')
     const [statusFilter, setStatusFilter] = useState('Pending')
+    const [confirmRequest, setConfirmRequest] = useState(null)
 
     function refresh() {
         setRequests(getDocumentSigningRequests())
@@ -30,12 +33,41 @@ export default function DocumentSigningDashboard() {
     }, [])
 
     function handleAction(requestId, action, note) {
+        /*
+         * Signing requires explicit confirmation.
+         * Other actions continue through the existing workflow.
+         */
+        if (action === 'signApprove') {
+            const request = requests.find(
+                (item) => item.id === requestId,
+            )
+
+            if (request) {
+                setConfirmRequest(request)
+            }
+
+            return
+        }
+
         performDocumentSigningAction(
             requestId,
             action,
             note,
         )
 
+        refresh()
+    }
+
+    function handleConfirmSigning() {
+        if (!confirmRequest) return
+
+        performDocumentSigningAction(
+            confirmRequest.id,
+            'signApprove',
+            '',
+        )
+
+        setConfirmRequest(null)
         refresh()
     }
 
@@ -78,7 +110,7 @@ export default function DocumentSigningDashboard() {
             <div className="mt-8 w-full">
 
                 {/* Heading */}
-                <div className="mt-8">
+                <div>
                     <p className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
                         SIGNING QUEUE
                     </p>
@@ -93,12 +125,14 @@ export default function DocumentSigningDashboard() {
                 </div>
 
                 {/* Filters */}
-                <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white p-4 shadow-[0_3px_14px_rgba(31,71,127,0.04)]">
-                    <div className="flex flex-col gap-3 lg:flex-row">
-                        <div className="relative flex-1">
+                <div className="mt-8 rounded-2xl border border-[#E2EAF5] bg-white p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+
+                        {/* Search */}
+                        <div className="relative w-full md:max-w-[420px]">
                             <Search
-                                size={16}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91A0B1]"
+                                size={17}
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B99AA]"
                             />
 
                             <input
@@ -107,17 +141,18 @@ export default function DocumentSigningDashboard() {
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
-                                placeholder="Search by request ID, student name, or student ID"
-                                className="h-10 w-full rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] pl-9 pr-3 text-[12px] font-semibold text-[#17283D] outline-none focus:border-[#2D68C4]"
+                                placeholder="Search by request ID, student name or ID"
+                                className="h-11 w-full rounded-xl border border-[#DDE6F3] bg-white pl-10 pr-4 text-sm font-bold text-black outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
                             />
                         </div>
 
+                        {/* Status Filter */}
                         <select
                             value={statusFilter}
                             onChange={(event) =>
                                 setStatusFilter(event.target.value)
                             }
-                            className="h-10 rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] px-3 text-[12px] font-bold text-[#536A84] outline-none focus:border-[#2D68C4]"
+                            className="h-11 w-full md:w-auto rounded-xl border border-[#DDE6F3] bg-white px-4 text-sm font-bold text-black outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
                         >
                             <option value="Pending">
                                 Awaiting Authorization
@@ -147,6 +182,13 @@ export default function DocumentSigningDashboard() {
                     />
                 </div>
             </div>
+
+            {/* Sign & Approve Confirmation */}
+            <DocumentSigningConfirmModal
+                request={confirmRequest}
+                onCancel={() => setConfirmRequest(null)}
+                onConfirm={handleConfirmSigning}
+            />
         </StaffLayout>
     )
 }

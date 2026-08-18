@@ -6,6 +6,7 @@ const STAFF_STORAGE_KEY = 'onedesk_demo_staff_user'
 
 const STAFF_ROLES = {
   'super-admin': 'Super Administrator',
+  intake: 'Application Verification Officer',
   controller: 'Application Scrutiny Officer',
   officer: 'Clearance Officer',
   authority: 'Department Authority',
@@ -37,6 +38,10 @@ const STAFF_CREDENTIALS = {
     name: 'System Super Administrator',
     office: 'OneDesk Super Administration',
     designation: 'Super Administrator',
+  },
+  intake: {
+    identifier: 'AVO001',
+    password: 'demo123',
   },
   controller: {
     identifier: 'CTRL001',
@@ -187,6 +192,7 @@ const STAFF_CREDENTIALS = {
 export function getStaffHomePath(staffUser) {
   const role = staffUser?.role
   if (role === 'super-admin') return '/staff/super-admin/dashboard'
+  if (role === 'intake') return '/staff/application-verification/dashboard'
   if (role === 'controller') return '/staff/controller/dashboard'
   if (role === 'generator') return '/staff/document-generation'
   if (role === 'verifier') return '/staff/document-verification/dashboard'

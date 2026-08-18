@@ -74,12 +74,12 @@ export default function ControllerRequestList({ documentType }) {
             onChange={(event) => setStatusFilter(event.target.value)}
             className="h-11 rounded-xl border border-[#DDE6F3] bg-white px-3.5 text-sm font-bold text-ink outline-none focus:border-primary"
           >
-            <option>All</option>
-            <option>Pending</option>
-            <option>Completed</option>
-            <option>Edit Requested</option>
-            <option>Sent Back</option>
-            <option>Rejected</option>
+            <option value="All">All</option>
+            <option value="Pending">Pending</option>
+            <option value="Completed">Approved</option>
+            <option value="Edit Requested">Request Corrected</option>
+            <option value="Sent Back">Sent Back</option>
+            <option value="Rejected">Rejected</option>
           </select>
         </div>
       </div>

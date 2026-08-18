@@ -20,6 +20,7 @@ import {
     getDocumentGenerationRequestById,
     updateDocumentGenerationRequest,
 } from '../../../services/documentGenerationStore.js'
+import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
 
 function InfoItem({ label, value }) {
     return (
@@ -82,14 +83,17 @@ export default function DocumentGenerationRequest() {
             <div className="w-full mt-8">
 
                 {/* Back */}
-                <button
-                    type="button"
-                    onClick={goBack}
-                    className="inline-flex items-center gap-2 text-[12px] font-extrabold text-[#2D68C4] hover:text-[#1E55A6]"
-                >
-                    <ArrowLeft size={16} />
-                    Back to Applications
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={goBack}
+                        className="inline-flex items-center gap-2 text-[12px] font-extrabold text-[#2D68C4] hover:text-[#1E55A6]"
+                    >
+                        <ArrowLeft size={16} />
+                        Back to Applications
+                    </button>
+                    <RequestActivityLog request={request} />
+                </div>
 
                 {/* Main Card */}
                 <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white shadow-[0_3px_14px_rgba(31,71,127,0.05)] overflow-hidden">

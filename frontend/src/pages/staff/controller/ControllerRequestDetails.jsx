@@ -216,6 +216,18 @@ export default function ControllerRequestDetails() {
             <p className="mt-4 text-sm text-muted">No attachment metadata is available for this mock request.</p>
           )}
         </section>
+
+        <section className="rounded-2xl border border-[#E2EAF5] bg-white p-5 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-lg font-black text-ink">Take Action</h2>
+              <p className="mt-1 max-w-[650px] text-sm text-muted">
+                Review the application details above, then accept, reject, send back, or request a correction from the student.
+              </p>
+            </div>
+            <ControllerActionPanel request={request} onAction={handleAction} />
+          </div>
+        </section>
       </div>
     </StaffLayout>
   )

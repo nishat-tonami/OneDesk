@@ -134,7 +134,7 @@ export default function DocumentGenerationDashboard() {
                 {/* Table */}
                 <div className="mt-5 overflow-hidden rounded-2xl border border-[#DCE5F0] bg-white shadow-[0_3px_14px_rgba(31,71,127,0.05)]">
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1120px] table-fixed border-collapse">
+                        <table className="w-full min-w-[1240px] table-fixed border-collapse">
                             <thead>
                                 <tr className="border-b border-[#E7EDF5] bg-[#FBFCFE]">
 
@@ -166,11 +166,11 @@ export default function DocumentGenerationDashboard() {
                                         Details
                                     </th>
 
-                                    <th className="w-[105px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
-                                        Generate
+                                    <th className="w-[125px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                        Generate PDF
                                     </th>
 
-                                    <th className="w-[350px] px-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
+                                    <th className="w-[380px] pl-5 pr-2.5 py-3 text-left text-[10px] font-black uppercase tracking-wide text-[#526982]">
                                         Actions
                                     </th>
                                 </tr>
@@ -252,11 +252,11 @@ export default function DocumentGenerationDashboard() {
                                                     <FileOutput size={13} />
                                                     {request.isGenerated
                                                         ? 'Generated'
-                                                        : 'Generate'}
+                                                        : 'Generate PDF'}
                                                 </button>
                                             </td>
 
-                                            <td className="px-2.5 py-3">
+                                            <td className="w-[380px] pl-5 pr-2.5 py-3">
                                                 <DocumentGenerationActionPanel
                                                     request={request}
                                                     onAction={(action, note) =>

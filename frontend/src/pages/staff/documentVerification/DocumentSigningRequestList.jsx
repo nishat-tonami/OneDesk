@@ -120,14 +120,14 @@ export default function DocumentSigningRequestList({ documentType }) {
                 </div>
 
                 {/* Filters */}
-                <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white p-4 shadow-[0_3px_14px_rgba(31,71,127,0.04)]">
-                    <div className="flex flex-col gap-3 lg:flex-row">
+                <div className="mt-8 rounded-2xl border border-[#E2EAF5] bg-white p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
 
                         {/* Search */}
-                        <div className="relative flex-1">
+                        <div className="relative w-full md:max-w-[420px]">
                             <Search
-                                size={16}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91A0B1]"
+                                size={17}
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B99AA]"
                             />
 
                             <input
@@ -136,18 +136,18 @@ export default function DocumentSigningRequestList({ documentType }) {
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
-                                placeholder="Search by request ID, student name, or student ID"
-                                className="h-10 w-full rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] pl-9 pr-3 text-[12px] font-semibold text-[#17283D] outline-none focus:border-[#2D68C4]"
+                                placeholder="Search by request ID, student name or ID"
+                                className="h-11 w-full rounded-xl border border-[#DDE6F3] bg-white pl-10 pr-4 text-sm font-bold text-black outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
                             />
                         </div>
 
-                        {/* Status */}
+                        {/* Status Filter */}
                         <select
                             value={statusFilter}
                             onChange={(event) =>
                                 setStatusFilter(event.target.value)
                             }
-                            className="h-10 rounded-xl border border-[#DCE5F0] bg-[#FBFCFE] px-3 text-[12px] font-bold text-[#536A84] outline-none focus:border-[#2D68C4]"
+                            className="h-11 w-full md:w-auto rounded-xl border border-[#DDE6F3] bg-white px-4 text-sm font-bold text-black outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
                         >
                             <option value="Pending">
                                 Awaiting Authorization
