@@ -1,4 +1,4 @@
-import { Eye, FileText, ShieldCheck } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
@@ -38,17 +38,14 @@ export default function MyRequests() {
 
   return (
     <StudentPageShell
-      eyebrow="Student Portal"
+
       title="My Requests"
-      description="View your submitted applications and follow their current processing status."
+
     >
       <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-[#EDF1F6]">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                Student Applications
-              </p>
               <h2 className="mt-1 text-xl font-black text-ink">Submitted Requests</h2>
               <p className="mt-1 text-xs text-muted">
                 {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'} shown
@@ -105,10 +102,7 @@ export default function MyRequests() {
                       <p className="text-xs font-black text-primary truncate">{request.id}</p>
                     </div>
 
-                    <div className="min-w-0 flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
-                        {isClearance ? <ShieldCheck size={16} /> : <FileText size={16} />}
-                      </span>
+                    <div className="min-w-0">
                       <p className="text-sm font-extrabold text-ink truncate">
                         {displayApplicationType(request)}
                       </p>
@@ -146,7 +140,6 @@ export default function MyRequests() {
                         onClick={() => navigate(`/student/requests/${request.id}`)}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CFE0F7] bg-white text-xs font-extrabold text-primary hover:bg-primary-soft transition-colors whitespace-nowrap"
                       >
-                        <Eye size={14} />
                         Details
                       </button>
                     </div>

@@ -13,9 +13,9 @@ export default function ApplyDocument() {
 
   return (
     <StudentPageShell
-      eyebrow="Student Portal"
+
       title="Apply for a Document"
-      description="Choose the document you need. Clearance will be requested automatically when required."
+
     >
       <section>
         <div className="grid md:grid-cols-3 gap-5">

@@ -9,9 +9,9 @@ import { notices } from '../../data/mockData.js'
 export default function Notices() {
   return (
     <StudentPageShell
-      eyebrow="Student Portal"
+
       title="Notices"
-      description="View administrative notices and updates related to academic document requisition and collection."
+
     >
       <div className="grid xl:grid-cols-[1fr_300px] gap-5">
         <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
