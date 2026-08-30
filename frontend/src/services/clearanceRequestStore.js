@@ -387,10 +387,10 @@ export function updateClearanceRequest(requestId, action, note = '') {
   }
 
   const isHead = office.level === 'head'
-  if (isHead && !['headAccept', 'headReject'].includes(action)) {
+  if (isHead && !['headAccept', 'headReject', 'headSendBack', 'headEditRequest'].includes(action)) {
     return { success: false, message: 'Office Heads can only Accept or Reject an officer recommendation.' }
   }
-  if (!isHead && ['headAccept', 'headReject'].includes(action)) {
+  if (!isHead && ['headAccept', 'headReject', 'headSendBack'].includes(action)) {
     return { success: false, message: 'This action is available only to the Office Head.' }
   }
 
@@ -404,7 +404,7 @@ export function updateClearanceRequest(requestId, action, note = '') {
     if (isHead) {
       return {
         ...unit,
-        status: action === 'headAccept' ? 'no-due' : 'head-rejected',
+        status: action === 'headAccept' ? 'approved' : action === 'headEditRequest' ? 'edit-requested' : 'head-rejected',
         headUpdatedAt: actedAt,
         headName: actor.officerName,
         headId: actor.officerId,
@@ -450,7 +450,7 @@ export function updateClearanceRequest(requestId, action, note = '') {
       requestId: request.id,
       stage: `${office.name} Head Review`,
       office: office.office,
-      action: action === 'headAccept' ? 'Accepted' : 'Rejected',
+      action: action === 'headAccept' ? 'Approved' : action === 'headSendBack' ? 'Sent Back' : 'Rejected',
       ...actor,
       fromOffice: `${office.name} Clearance Officer`,
       toOffice: action === 'headAccept' ? `${office.name} Clearance Completed` : `${office.name} Clearance Officer`,

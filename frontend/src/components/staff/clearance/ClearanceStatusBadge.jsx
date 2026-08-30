@@ -7,7 +7,8 @@ function label(status) {
   if (value === 'no-due') return 'No Due'
   if (value === 'edit-requested') return 'Edit Requested'
   if (value === 'head-pending') return 'Head Review'
-  if (value === 'head-rejected') return 'Head Rejected'
+  if (value === 'head-rejected') return 'Sent Back'
+  if (value === 'approved') return 'Approved'
   if (value === 'locked') return 'Waiting'
   return status || 'Pending'
 }

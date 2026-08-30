@@ -45,23 +45,16 @@ function OwnOfficeReview({ unit, office }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.14em] text-ink">
-            {isHead ? 'Officer Recommendation' : 'Office'}
+            {isHead ? 'Stage' : 'Office'}
           </p>
           <h2 className="mt-1 text-lg font-black text-ink">{office?.name || 'Clearance Office'}</h2>
-          {isHead && (
-            <p className="mt-1 text-sm text-muted">Review the No Due recommendation submitted by your Clearance Officer.</p>
-          )}
         </div>
         <span className="text-sm font-black text-ink">{unit?.status || 'pending'}</span>
       </div>
 
-      {isHead && unit?.officerName && (
+      {isHead && unit?.remarks && (
         <div className="mt-5 rounded-xl border border-[#E3EAF4] bg-[#FAFCFF] p-4 text-sm">
-          <p className="font-extrabold text-ink">Recommended by</p>
-          <p className="mt-1 text-muted">{unit.officerName}{unit.officerId ? ` (${unit.officerId})` : ''}</p>
-          {unit.remarks && (
-            <p className="mt-3 leading-6 text-ink"><span className="font-extrabold">Remarks:</span> {unit.remarks}</p>
-          )}
+          <p className="leading-6 text-ink">{unit.remarks}</p>
         </div>
       )}
     </div>
@@ -98,13 +91,7 @@ export default function ClearanceRequestDetails() {
   return (
     <StaffLayout
       title="Clearance Application Details"
-      description={
-        isHead
-          ? `Review the recommendation submitted by the ${myOffice?.officerDesignation || 'Clearance Officer'} and make the final decision for this office.`
-          : isDepartmentRole
-            ? 'Review the departmental clearance after all six initial office heads have approved the application.'
-            : 'Review the student information and record the decision for your own clearance office.'
-      }
+      description=""
     >
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link to="/staff/clearance/applications" className="inline-flex items-center gap-2 text-sm font-extrabold text-primary">
@@ -124,11 +111,6 @@ export default function ClearanceRequestDetails() {
 
           <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
             <h2 className="text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              {isHead
-                ? 'Accept to complete clearance for this office, or Reject to return the recommendation to the Clearance Officer.'
-                : ''}
-            </p>
             <div className="mt-5">
               <ClearanceActionPanel request={request} onAction={handleAction} />
             </div>

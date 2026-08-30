@@ -19,8 +19,9 @@ function statusCategory(request, office) {
 
   if (office?.level === 'head') {
     if (status === 'head-pending') return 'pending'
-    if (status === 'no-due') return 'head-pending'
-    if (status === 'head-rejected') return 'returned'
+    if (status === 'edit-requested') return 'edit-requested'
+    if (status === 'head-rejected') return 'sent-back'
+    if (status === 'approved') return 'approved'
     return 'other'
   }
 
@@ -32,7 +33,17 @@ function statusCategory(request, office) {
   return 'other'
 }
 
-function statusFilterOptions() {
+function statusFilterOptions(isHead = false) {
+  if (isHead) {
+    return [
+      { value: 'pending', label: 'Pending' },
+      { value: 'edit-requested', label: 'Edit Requested' },
+      { value: 'sent-back', label: 'Sent Back' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'all', label: 'All Applications' },
+    ]
+  }
+
   return [
     { value: 'pending', label: 'Pending' },
     { value: 'due', label: 'Due' },
@@ -52,7 +63,7 @@ export default function ClearanceApplications() {
   const currentOffice = getClearanceOfficeByRole(staffUser?.role)
   const isDepartmentRole = currentOffice?.key === 'department'
   const isOfficeHead = currentOffice?.level === 'head'
-  const filterOptions = statusFilterOptions()
+  const filterOptions = statusFilterOptions(isOfficeHead)
 
   function refresh() {
     setRequests(getClearanceRequests())
@@ -100,7 +111,7 @@ export default function ClearanceApplications() {
             ? 'Review No Due recommendations forwarded by the Departmental Clearance Officer. Use the department filter to locate the relevant applications.'
             : 'Applications appear here after all six initial office heads approve. Record the departmental decision and forward No Due recommendations to the Department Head.'
           : isOfficeHead
-            ? 'Review No Due recommendations forwarded by your own Clearance Officer. Other clearance offices are not shown in this workspace.'
+            ? ''
             : ''
       }
     >

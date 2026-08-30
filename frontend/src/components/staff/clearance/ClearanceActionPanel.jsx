@@ -48,6 +48,8 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
         {isHead ? <>
           <button onClick={()=>openAction('headAccept')} className="inline-flex items-center gap-1 rounded-md bg-[#2D68C4] px-3 py-2 text-sm font-extrabold text-white hover:bg-[#245AA9]"><CheckCircle2 size={14}/>Approve</button>
           <button onClick={()=>openAction('headReject')} className="inline-flex items-center gap-1 rounded-md border border-[#E5A9A9] px-3 py-2 text-sm font-extrabold text-[#B33D3D]"><XCircle size={14}/>Reject</button>
+          <button onClick={()=>openAction('headSendBack')} className="inline-flex items-center gap-1 rounded-md border border-[#E5A9A9] px-3 py-2 text-sm font-extrabold text-[#B33D3D]"><XCircle size={14}/>Send Back</button>
+          <button onClick={()=>openAction('headEditRequest')} className="inline-flex items-center gap-1 rounded-md border border-[#E5C98A] px-3 py-2 text-sm font-extrabold text-[#A26613]"><Pencil size={14}/>Edit Request</button>
         </> : <>
           <button onClick={()=>openAction('noDue')} className="inline-flex items-center gap-1 rounded-md bg-[#2D68C4] px-3 py-2 text-sm font-extrabold text-white"><CheckCircle2 size={14}/>Not Due</button>
           <button onClick={()=>openAction('due')} className="inline-flex items-center gap-1 rounded-md border border-[#E5A9A9] px-3 py-2 text-sm font-extrabold text-[#B33D3D]"><ReceiptText size={14}/>Due</button>
@@ -56,13 +58,13 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
       </div>
 
       {mode && <div className="mt-4 rounded-xl border border-[#DDE6F2] bg-[#FAFCFF] p-4">
-        {mode === 'noDue' ? <>
+        {mode === 'noDue' || mode === 'headAccept' ? <>
           <p className="text-sm font-extrabold text-ink">Are you sure?</p>
-          <div className="mt-3 flex gap-2"><button onClick={()=>submit('noDue','')} className="rounded-lg bg-[#2D68C4] px-4 py-2 text-sm font-bold text-white">Yes</button><button onClick={closeAction} className="rounded-lg border px-4 py-2 text-sm font-bold">No</button></div>
+          <div className="mt-3 flex gap-2"><button onClick={()=>submit(mode,'')} className="rounded-lg bg-[#2D68C4] px-4 py-2 text-sm font-bold text-white">Yes</button><button onClick={closeAction} className="rounded-lg border px-4 py-2 text-sm font-bold">No</button></div>
         </> : <>
-          <label className="text-sm font-extrabold text-ink">{mode === 'due' ? 'Record Outstanding Due' : 'Correction Reason'}</label>
+          <label className="text-sm font-extrabold text-ink">{mode === 'due' ? 'Record Outstanding Due' : 'Reason'}</label>
           <textarea value={note} onChange={e=>setNote(e.target.value)} className="mt-2 w-full rounded-xl border p-3" rows="3" />
-          <div className="mt-3 flex gap-2"><button onClick={()=>submit(mode,note)} className="rounded-lg bg-[#2D68C4] px-4 py-2 text-sm font-bold text-white">{mode==='due'?'Confirm Due':'Send Edit Request'}</button><button onClick={closeAction} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button></div>
+          <div className="mt-3 flex gap-2"><button onClick={()=>submit(mode,note)} className="rounded-lg bg-[#2D68C4] px-4 py-2 text-sm font-bold text-white">{mode==='due'?'Confirm Due':mode==='headReject'?'Reject':mode==='headSendBack'?'Send Back':'Send Edit Request'}</button><button onClick={closeAction} className="rounded-lg border px-4 py-2 text-sm font-bold">Cancel</button></div>
         </>}
         {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
       </div>}
