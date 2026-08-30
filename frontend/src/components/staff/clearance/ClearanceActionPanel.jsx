@@ -1,4 +1,4 @@
-import { CheckCircle2, ReceiptText, X, XCircle } from 'lucide-react'
+import { CheckCircle2, ReceiptText, X, XCircle, Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canCurrentOfficerAct, getClearanceOfficeSummary } from '../../../services/clearanceRequestStore.js'
 import ClearanceStatusBadge from './ClearanceStatusBadge.jsx'
@@ -52,7 +52,8 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
   const isDueModal = mode === 'due'
   const isNoDueConfirm = mode === 'noDue'
   const isApproveConfirm = mode === 'headAccept'
-  const requiresNote = isRejectModal || isDueModal
+  const isEditRequest = mode === 'editRequest'
+  const requiresNote = isRejectModal || isDueModal || isEditRequest
 
   const modalTitle = isRejectModal
     ? 'Reject Clearance Recommendation'
@@ -62,10 +63,12 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
         ? 'Confirm Clearance Approval'
         : 'Confirm No Due'
 
-  const modalLabel = isRejectModal ? 'Rejection Reason' : 'Due Reason'
+  const modalLabel = isRejectModal ? 'Rejection Reason' : isEditRequest ? 'Correction Reason' : 'Due Reason'
   const modalPlaceholder = isRejectModal
     ? 'Explain why this clearance recommendation is being rejected...'
-    : 'Describe the outstanding due...'
+    : isEditRequest
+      ? 'Describe the correction required from the student...'
+      : 'Describe the outstanding due...'
 
   const modalMessage = isApproveConfirm
     ? 'Approve this No Due recommendation?'
@@ -77,7 +80,9 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
     ? 'Confirm Reject'
     : isDueModal
       ? 'Confirm Due'
-      : isApproveConfirm
+      : isEditRequest
+        ? 'Send Edit Request'
+        : isApproveConfirm
         ? 'Confirm Approve'
         : 'Confirm No Due'
 
@@ -119,6 +124,14 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
           >
             <ReceiptText size={10} />
             Due
+          </button>
+          <button
+            type="button"
+            onClick={() => openModal('editRequest')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5C98A] bg-white px-1.5 py-1 text-[9px] font-extrabold text-[#A26613] hover:bg-[#FFF7E9]"
+          >
+            <Pencil size={10} />
+            Edit Request
           </button>
         </div>
       )}

@@ -21,7 +21,6 @@ export default function ClearanceProfile() {
 
   return (
     <StaffLayout
-      eyebrow="University Clearance"
       title="Profile"
       description="View the staff account currently being used for clearance processing and approval."
     >

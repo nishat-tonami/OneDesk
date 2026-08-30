@@ -102,7 +102,6 @@ export default function ClearanceApplications() {
 
   return (
     <StaffLayout
-      eyebrow="University Clearance"
       title="Clearance Applications"
       description={
         isDepartmentRole

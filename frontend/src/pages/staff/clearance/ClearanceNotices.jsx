@@ -5,7 +5,6 @@ import { notices } from '../../../data/mockData.js'
 export default function ClearanceNotices() {
   return (
     <StaffLayout
-      eyebrow="University Clearance"
       title="Notices"
       description="View university notices and administrative updates relevant to clearance processing."
     >

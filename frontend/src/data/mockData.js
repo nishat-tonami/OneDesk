@@ -130,7 +130,7 @@ export const clearanceAuthorities = [
   },
   {
     key: 'hall-provost',
-    name: 'Hall / Provost',
+    name: 'Provost',
     role: 'Hall Clearance Officer',
     phase: 'parallel',
   },

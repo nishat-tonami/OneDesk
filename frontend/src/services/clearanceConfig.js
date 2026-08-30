@@ -58,7 +58,7 @@ export const PARALLEL_CLEARANCE_OFFICES = [
     key: 'hall-provost',
     role: 'clearance-hall',
     headRole: 'clearance-hall-head',
-    name: 'Hall / Provost',
+    name: 'Provost',
     office: 'Hall Administration / Provost Office',
     designation: 'Hall Clearance Officer',
     headDesignation: 'Hall / Provost Head',

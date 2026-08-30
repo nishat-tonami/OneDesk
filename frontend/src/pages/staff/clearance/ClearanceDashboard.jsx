@@ -51,7 +51,7 @@ export default function ClearanceDashboard() {
 
   return (
     <StaffLayout
-      eyebrow="University Clearance"
+      eyebrow=""
       title={`${officeName} Dashboard`}
       description={
         isDepartmentRole
@@ -66,7 +66,7 @@ export default function ClearanceDashboard() {
       <section className="mt-8">
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">Latest Applications</p>
+            
             <h2 className="mt-1 text-xl font-black text-ink">Recent pending clearance submissions</h2>
           </div>
           <p className="text-xs font-bold text-muted">Showing latest {latest.length}</p>
