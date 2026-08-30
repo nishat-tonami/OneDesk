@@ -11,7 +11,6 @@ import { Link, useParams } from 'react-router-dom'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
 import ClearanceActionPanel from '../../../components/staff/clearance/ClearanceActionPanel.jsx'
-import ClearanceStatusBadge from '../../../components/staff/clearance/ClearanceStatusBadge.jsx'
 import {
   getClearanceRequestById,
   getClearanceOfficeSummary,
@@ -45,15 +44,15 @@ function OwnOfficeReview({ unit, office }) {
     <div className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
-            {isHead ? 'Officer Recommendation' : 'Your Office'}
+          <p className="text-xs font-black uppercase tracking-[0.14em] text-ink">
+            {isHead ? 'Officer Recommendation' : 'Office'}
           </p>
           <h2 className="mt-1 text-lg font-black text-ink">{office?.name || 'Clearance Office'}</h2>
           {isHead && (
             <p className="mt-1 text-sm text-muted">Review the No Due recommendation submitted by your Clearance Officer.</p>
           )}
         </div>
-        <ClearanceStatusBadge status={unit?.status} />
+        <span className="text-sm font-black text-ink">{unit?.status || 'pending'}</span>
       </div>
 
       {isHead && unit?.officerName && (
@@ -86,7 +85,7 @@ export default function ClearanceRequestDetails() {
 
   if (!request) {
     return (
-      <StaffLayout eyebrow="University Clearance" title="Application Not Found" description="The clearance request could not be found or is not available to this account.">
+      <StaffLayout title="Application Not Found" description="The clearance request could not be found or is not available to this account.">
         <Link to="/staff/clearance/applications" className="mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-primary">
           <ArrowLeft size={16} /> Back to Clearance Applications
         </Link>
@@ -98,7 +97,6 @@ export default function ClearanceRequestDetails() {
 
   return (
     <StaffLayout
-      eyebrow="University Clearance"
       title="Clearance Application Details"
       description={
         isHead
@@ -120,7 +118,23 @@ export default function ClearanceRequestDetails() {
         )}
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+        <div className="space-y-5">
+          <OwnOfficeReview unit={summary?.unit} office={myOffice} />
+
+          <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
+            <h2 className="text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {isHead
+                ? 'Accept to complete clearance for this office, or Reject to return the recommendation to the Clearance Officer.'
+                : `No Due is forwarded to the ${myOffice?.headDesignation || 'Office Head'} for final approval.`}
+            </p>
+            <div className="mt-5">
+              <ClearanceActionPanel request={request} onAction={handleAction} />
+            </div>
+          </section>
+        </div>
+
         <div className="space-y-5">
           <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDF1F6] pb-5">
@@ -129,7 +143,7 @@ export default function ClearanceRequestDetails() {
                 <h2 className="mt-1 text-xl font-black text-ink">{request.studentName}</h2>
                 <p className="mt-1 text-sm text-muted">Registration: {request.studentId}</p>
               </div>
-              <ClearanceStatusBadge status={request.status} />
+              <span className="text-sm font-extrabold text-ink">{request.status}</span>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -142,26 +156,6 @@ export default function ClearanceRequestDetails() {
               <div className="sm:col-span-2">
                 <DetailItem label="Permanent Address" value={data.permanentAddress || request.permanentAddress} icon={MapPin} />
               </div>
-            </div>
-          </section>
-
-        </div>
-
-        <div className="space-y-5">
-          <OwnOfficeReview unit={summary?.unit} office={myOffice} />
-
-          <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
-              {isHead ? 'Office Head Decision' : 'Your Action'}
-            </p>
-            <h2 className="mt-1 text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              {isHead
-                ? 'Accept to complete clearance for this office, or Reject to return the recommendation to the Clearance Officer.'
-                : `No Due is forwarded to the ${myOffice?.headDesignation || 'Office Head'} for final approval. Due and Edit Request remain with this office/student workflow.`}
-            </p>
-            <div className="mt-5">
-              <ClearanceActionPanel request={request} onAction={handleAction} />
             </div>
           </section>
         </div>
