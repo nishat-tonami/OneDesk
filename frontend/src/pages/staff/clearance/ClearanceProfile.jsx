@@ -22,7 +22,7 @@ export default function ClearanceProfile() {
   return (
     <StaffLayout
       title="Profile"
-      description="View the staff account currently being used for clearance processing and approval."
+      description=""
     >
       <section className="mt-8 max-w-3xl rounded-2xl border border-[#DDE6F2] bg-white p-6 sm:p-7">
         <div className="grid gap-5 sm:grid-cols-2">

@@ -19,35 +19,26 @@ function statusCategory(request, office) {
 
   if (office?.level === 'head') {
     if (status === 'head-pending') return 'pending'
-    if (status === 'no-due') return 'approved'
-    if (status === 'head-rejected') return 'rejected'
+    if (status === 'no-due') return 'head-pending'
+    if (status === 'head-rejected') return 'returned'
     return 'other'
   }
 
   if (status === 'pending') return 'pending'
-  if (status === 'head-pending') return 'awaiting-head'
-  if (status === 'no-due') return 'approved'
   if (status === 'due') return 'due'
+  if (status === 'edit-requested') return 'edit-requested'
   if (status === 'head-rejected') return 'returned'
+  if (status === 'no-due') return 'head-pending'
   return 'other'
 }
 
-function statusFilterOptions(office) {
-  if (office?.level === 'head') {
-    return [
-      { value: 'pending', label: 'Pending' },
-      { value: 'approved', label: 'Approved' },
-      { value: 'rejected', label: 'Rejected' },
-      { value: 'all', label: 'All Applications' },
-    ]
-  }
-
+function statusFilterOptions() {
   return [
     { value: 'pending', label: 'Pending' },
-    { value: 'awaiting-head', label: 'Awaiting Head Approval' },
-    { value: 'approved', label: 'Approved' },
     { value: 'due', label: 'Due' },
-    { value: 'returned', label: 'Returned by Head' },
+    { value: 'edit-requested', label: 'Edit Requested' },
+    { value: 'returned', label: 'Returned' },
+    { value: 'head-pending', label: 'Head Pending' },
     { value: 'all', label: 'All Applications' },
   ]
 }
@@ -61,7 +52,7 @@ export default function ClearanceApplications() {
   const currentOffice = getClearanceOfficeByRole(staffUser?.role)
   const isDepartmentRole = currentOffice?.key === 'department'
   const isOfficeHead = currentOffice?.level === 'head'
-  const filterOptions = statusFilterOptions(currentOffice)
+  const filterOptions = statusFilterOptions()
 
   function refresh() {
     setRequests(getClearanceRequests())
@@ -110,7 +101,7 @@ export default function ClearanceApplications() {
             : 'Applications appear here after all six initial office heads approve. Record the departmental decision and forward No Due recommendations to the Department Head.'
           : isOfficeHead
             ? 'Review No Due recommendations forwarded by your own Clearance Officer. Other clearance offices are not shown in this workspace.'
-            : 'Review clearance applications assigned to your office. No Due recommendations are forwarded to your Office Head for approval.'
+            : ''
       }
     >
       <div className="mt-7 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">

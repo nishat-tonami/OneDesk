@@ -60,7 +60,7 @@ export default function ClearanceDashboard() {
             : 'Review departmental clearance applications after all six initial office heads have approved them.'
           : isOfficeHead
             ? 'Review No Due recommendations forwarded by your Clearance Officer and Accept or Reject each office clearance.'
-            : 'Review student clearance applications for your office and record No Due, outstanding dues, or required student corrections.'
+            : ''
       }
     >
       <section className="mt-8">

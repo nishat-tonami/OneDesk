@@ -6,7 +6,7 @@ export default function ClearanceNotices() {
   return (
     <StaffLayout
       title="Notices"
-      description="View university notices and administrative updates relevant to clearance processing."
+      description=""
     >
       <div className="mt-7 grid gap-5 xl:grid-cols-[1fr_280px]">
         <section className="overflow-hidden rounded-2xl border border-[#DDE6F2] bg-white">

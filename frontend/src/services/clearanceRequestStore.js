@@ -314,6 +314,12 @@ export function canCurrentOfficerAct(request) {
   if (unit.status === 'no-due') {
     return { allowed: false, reason: 'This office clearance has been approved by the Office Head.' }
   }
+  if (unit.status === 'edit-requested') {
+    return { allowed: false, reason: 'Edit request was submitted and is awaiting student action.' }
+  }
+  if (unit.status === 'due') {
+    return { allowed: false, reason: 'Outstanding due was recorded and is awaiting further review.' }
+  }
 
   // If the Head rejected an earlier recommendation, the officer can review it again.
   return { allowed: true, reason: '' }

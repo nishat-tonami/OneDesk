@@ -16,7 +16,22 @@ export default function ClearanceActionPanel({ request, onAction, compact = fals
   if (!unit) return null
 
   if (!permission.allowed) {
-    return <div className={compact ? 'flex items-center gap-2' : 'rounded-2xl border border-[#E2E9F2] bg-[#F8FAFD] p-4'}><ClearanceStatusBadge status={unit.status} />{!compact && permission.reason && <p className="mt-2 text-xs leading-5 text-muted">{permission.reason}</p>}</div>
+    const statusMessage = {
+      'head-pending': 'No Due was submitted and is awaiting Library Head approval.',
+      'due': 'Outstanding due was recorded and is awaiting further review.',
+      'edit-requested': 'Edit request was submitted and is awaiting student action.',
+    }[unit.status]
+
+    return (
+      <div className={compact ? 'flex items-center gap-2' : 'rounded-2xl border border-[#E2E9F2] bg-[#F8FAFD] p-4'}>
+        <ClearanceStatusBadge status={unit.status} />
+        {!compact && (
+          <p className="mt-2 text-xs leading-5 text-muted">
+            {statusMessage || permission.reason}
+          </p>
+        )}
+      </div>
+    )
   }
 
   function openAction(next) { setMode(next); setNote(''); setError('') }

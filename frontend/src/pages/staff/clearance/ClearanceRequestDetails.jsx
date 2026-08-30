@@ -118,7 +118,7 @@ export default function ClearanceRequestDetails() {
         )}
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_1fr]">
         <div className="space-y-5">
           <OwnOfficeReview unit={summary?.unit} office={myOffice} />
 
@@ -127,7 +127,7 @@ export default function ClearanceRequestDetails() {
             <p className="mt-2 text-sm leading-6 text-muted">
               {isHead
                 ? 'Accept to complete clearance for this office, or Reject to return the recommendation to the Clearance Officer.'
-                : `No Due is forwarded to the ${myOffice?.headDesignation || 'Office Head'} for final approval.`}
+                : ''}
             </p>
             <div className="mt-5">
               <ClearanceActionPanel request={request} onAction={handleAction} />
