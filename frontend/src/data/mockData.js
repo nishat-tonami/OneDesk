@@ -908,6 +908,19 @@ export const requests = [
     departmentCompleted: true,
   }),
   {
+    id: 'OD-2026-0171',
+    studentId: mockStudent.id,
+    documentType: 'Transcript',
+    submittedAt: '31 Aug 2026',
+    status: 'Edit Requested',
+    currentStage: 'Student Correction Required',
+    editRequestReason: 'Please upload the signed nominee application PDF and correct the nominee information.',
+    applicationData: {
+      ...mockStudent,
+      nomineeName: 'Kays Ahmed',
+    },
+  },
+  {
     id: 'OD-2026-0129',
     studentId: mockStudent.id,
     documentType: 'Clearance',

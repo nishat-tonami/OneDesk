@@ -225,6 +225,22 @@ export default function RequestDetails() {
   }
 
   const isClearance = request.documentType === 'Clearance'
+  const isEditRequested = request.status === 'Edit Requested'
+
+  function openEditApplication() {
+    const routes = {
+      'Certificate': '/student/apply/certificate/form',
+      'Transcript': '/student/apply/transcript/form',
+      'Grade Sheet': '/student/apply/grade-sheet/form',
+    }
+
+    navigate(`/student/edit-request/${request.id}`, {
+      state: {
+        editRequestId: request.id,
+        existingApplicationData: request.applicationData,
+      },
+    })
+  }
 
   return (
     <StudentPageShell
@@ -359,6 +375,22 @@ export default function RequestDetails() {
 
           {isClearance && <ClearancePanel request={request} />}
         </div>
+
+        {isEditRequested && (
+          <section className="rounded-[24px] bg-[#FFF8EC] border border-[#F2DFC1] p-5">
+            <div className="flex flex-col gap-4">
+              <div>
+                <h3 className="text-sm font-black text-[#8B5B16]">Edit Requested by Officer</h3>
+                <p className="mt-2 text-xs leading-6 text-[#7C6849]">
+                  {request.editRequestReason || 'An officer has requested corrections in this application.'}
+                </p>
+              </div>
+              <button type="button" onClick={openEditApplication} className="self-start px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold hover:bg-primary-dark">
+                Edit Application
+              </button>
+            </div>
+          </section>
+        )}
 
         {request.status === 'Action Required' && (
           <section className="rounded-[24px] bg-[#FFF8EC] border border-[#F2DFC1] p-5">
