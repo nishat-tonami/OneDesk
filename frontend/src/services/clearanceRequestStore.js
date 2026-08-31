@@ -38,7 +38,7 @@ function readObject(key) {
 function normalizeUnitStatus(value, fallback = 'pending') {
   const status = String(value || '').trim().toLowerCase()
   if (status === 'cleared' || status === 'approved' || status === 'no due') return 'no-due'
-  if (status === 'returned') return 'edit-requested'
+  if (status === 'returned') return 'head-rejected'
   if (
     [
       'pending',

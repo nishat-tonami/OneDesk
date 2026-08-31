@@ -18,6 +18,14 @@ import {
   updateClearanceRequest,
 } from '../../../services/clearanceRequestStore.js'
 
+function getSessionFromRegistration(registration) {
+  const year = String(registration || '').slice(0, 4)
+  if (!/^20\d{2}$/.test(year)) return '—'
+  const start = year.slice(2)
+  const end = String(Number(start) + 1).padStart(2, '0')
+  return `${start}-${end}`
+}
+
 function DetailItem({ label, value, icon: Icon }) {
   return (
     <div className="rounded-2xl border border-[#E4EAF3] bg-[#FAFCFF] p-4">
@@ -109,6 +117,17 @@ export default function ClearanceRequestDetails() {
         <div className="space-y-5">
           <OwnOfficeReview unit={summary?.unit} office={myOffice} />
 
+          {summary?.unit?.status === 'head-rejected' && (
+            <section className="rounded-2xl border border-[#E5A9A9] bg-[#FFF8F8] p-5">
+              <p className="text-xs font-black uppercase tracking-[0.12em] text-[#B33D3D]">
+                Returned by Office Head
+              </p>
+              <p className="mt-2 text-sm font-bold leading-6 text-ink">
+                {summary?.unit?.headRemarks || 'The Office Head returned this application for further review.'}
+              </p>
+            </section>
+          )}
+
           <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
             <h2 className="text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
             <div className="mt-5">
@@ -118,28 +137,36 @@ export default function ClearanceRequestDetails() {
         </div>
 
         <div className="space-y-5">
-          <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDF1F6] pb-5">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">{request.id}</p>
-                <h2 className="mt-1 text-xl font-black text-ink">{request.studentName}</h2>
-                <p className="mt-1 text-sm text-muted">Registration: {request.studentId}</p>
+          <div className="space-y-5">
+            <section className="rounded-2xl border border-[#DDE6F2] bg-white p-5">
+              <h3 className="text-xs font-black uppercase tracking-[0.12em] text-muted">Request Details & Summary</h3>
+              <div className="mt-4 rounded-2xl border border-[#E4EAF3] bg-[#FAFCFF] p-4">
+                <p className="text-sm text-muted">ID: <span className="font-black text-ink">{request.id}</span></p>
+                <p className="mt-1 text-sm text-muted">Applicant: <span className="font-black text-ink">{request.studentName}</span></p>
+                <p className="mt-1 text-sm text-muted">{request.studentId} • {request.department}</p>
+                <p className="mt-1 text-sm text-muted">Status: <span className="font-black text-ink">{request.status}</span> | Stage: <span className="font-black text-ink">{summary?.unit?.status || 'Office Review'}</span></p>
               </div>
-              <span className="text-sm font-extrabold text-ink">{request.status}</span>
-            </div>
+            </section>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <DetailItem label="Full Name" value={data.name || request.studentName} icon={UserRound} />
-              <DetailItem label="Registration Number" value={data.registrationNumber || request.studentId} icon={UserRound} />
-              <DetailItem label="Email" value={data.email || request.email} icon={Mail} />
-              <DetailItem label="Phone" value={data.phone || request.phone} icon={Phone} />
-              <DetailItem label="Department" value={`${request.department || ''}${request.departmentCode ? ` (${request.departmentCode})` : ''}`} icon={Building2} />
-              <DetailItem label="School" value={data.school || request.school} icon={Building2} />
-              <div className="sm:col-span-2">
-                <DetailItem label="Permanent Address" value={data.permanentAddress || request.permanentAddress} icon={MapPin} />
+            <section className="rounded-2xl border border-[#DDE6F2] bg-white p-5">
+              <h3 className="text-xs font-black uppercase tracking-[0.12em] text-muted">Application Information</h3>
+              <div className="mt-4 rounded-2xl border border-[#E4EAF3] bg-[#FAFCFF] p-4">
+                <p className="text-sm text-muted">Document: <span className="font-black text-ink">Clearance</span></p>
+                <p className="mt-1 text-sm text-muted">Submitted: <span className="font-black text-ink">{request.submittedAt || request.createdAt || '—'}</span></p>
+
               </div>
-            </div>
-          </section>
+            </section>
+
+            <section className="rounded-2xl border border-[#DDE6F2] bg-white p-5">
+              <h3 className="text-xs font-black uppercase tracking-[0.12em] text-muted">Academic Information</h3>
+              <div className="mt-4 rounded-2xl border border-[#E4EAF3] bg-[#FAFCFF] p-4">
+                <p className="text-sm text-muted">Registration: <span className="font-black text-ink">{data.registrationNumber || request.studentId}</span></p>
+                <p className="mt-1 text-sm text-muted">Department: <span className="font-black text-ink">{request.department}</span></p>
+                <p className="mt-1 text-sm text-muted">Session: <span className="font-black text-ink">{getSessionFromRegistration(data.registrationNumber || request.studentId)}</span></p>
+                <p className="mt-1 text-sm text-muted">Degree: <span className="font-black text-ink">{data.degree || 'Bachelor of Science (Engineering)'}</span></p>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </StaffLayout>

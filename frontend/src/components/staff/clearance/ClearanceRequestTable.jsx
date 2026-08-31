@@ -2,6 +2,13 @@ import { Link } from 'react-router-dom'
 import { getClearanceOfficeSummary } from '../../../services/clearanceRequestStore.js'
 import ClearanceStatusBadge from './ClearanceStatusBadge.jsx'
 
+function getSessionFromStudentId(studentId) {
+  const year = String(studentId || '').slice(0, 4)
+  if (!/^20\d{2}$/.test(year)) return '—'
+  const startYear = Number(year)
+  return `${String(startYear).slice(2)}-${String(startYear + 1).slice(2)}`
+}
+
 export default function ClearanceRequestTable({ requests, onAction, showActions = true }) {
   if (!requests.length) {
     return (
@@ -19,7 +26,8 @@ export default function ClearanceRequestTable({ requests, onAction, showActions 
       <table className="w-full table-fixed border-collapse">
         <colgroup>
           <col className="w-[14%]" />
-          <col className="w-[24%]" />
+          <col className="w-[20%]" />
+          <col className="w-[10%]" />
           <col className="w-[12%]" />
           <col className="w-[14%]" />
           <col className="w-[12%]" />
@@ -30,6 +38,7 @@ export default function ClearanceRequestTable({ requests, onAction, showActions 
             {[
               'Request ID',
               'Student',
+              'Session',
               'Department',
               'Submitted',
               'Status',
@@ -53,6 +62,7 @@ export default function ClearanceRequestTable({ requests, onAction, showActions 
                   <p className="truncate whitespace-nowrap text-[11px] font-extrabold text-ink">{request.studentName}</p>
                   <p className="mt-0.5 truncate whitespace-nowrap text-[10px] text-muted">{request.studentId}</p>
                 </td>
+                <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] font-bold text-ink">{getSessionFromStudentId(request.studentId)}</td>
                 <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] font-bold text-ink">{request.departmentCode || '—'}</td>
                 <td className="whitespace-nowrap px-1.5 py-2.5 text-[11px] text-muted">{request.submittedAt}</td>
                 <td className="whitespace-nowrap px-1.5 py-2.5"><ClearanceStatusBadge status={unit?.status} /></td>

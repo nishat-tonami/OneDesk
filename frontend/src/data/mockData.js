@@ -425,6 +425,7 @@ function buildParallelClearanceMock({
     const timestamp = acted ? new Date(baseTime + (index + 1) * 45 * 60000).toISOString() : ''
     const isDue = status === 'due'
     const isEdit = status === 'edit-requested'
+    const isReturned = status === 'returned'
 
     return {
       ...authority,
@@ -612,6 +613,25 @@ const departmentHeadQueueMocks = departmentHeadQueueStudents.map(([studentName, 
 })
 
 export const requests = [
+  buildParallelClearanceMock({
+    id: 'OD-2026-0200',
+    studentId: '2022831052',
+    studentName: 'Nishat Anjum Tonami',
+    departmentCode: 'SWE',
+    department: 'Software Engineering',
+    school: 'Institute of Information and Communication Technology',
+    email: 'nishat.tonami121@gmail.com',
+    phone: '+880 1XXXXXXXXX',
+    permanentAddress: 'Antorongo 41/2, North Kazitula, Sylhet',
+    submittedAt: '31 Aug 2026',
+    submittedAtISO: '2026-08-31T12:00:00+06:00',
+    statusByOffice: {
+      library: {
+        status: 'returned',
+        note: 'Returned by Office Head: Please review the clearance information and submit again.',
+      },
+    },
+  }),
   ...clearanceHeadQueueMocks,
   ...departmentHeadQueueMocks,
   // Parallel-stage clearance demo requests used by the six initial clearance offices.

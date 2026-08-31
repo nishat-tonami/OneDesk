@@ -222,7 +222,18 @@ export function getMockRequests() {
   )
   const combined = [...storedRequests, ...demoRequests, ...seedRequests]
 
-  return combined.map((request) => {
+  // Prefer the latest stored request state over demo/seed data with the same ID.
+  // This ensures resubmitted edit requests appear as In Progress instead of Edit Requested.
+  const uniqueRequests = Array.from(
+    combined.reduce((map, request) => {
+      if (!map.has(request.id)) {
+        map.set(request.id, request)
+      }
+      return map
+    }, new Map()),
+  ).map(([, request]) => request)
+
+  return uniqueRequests.map((request) => {
     const withClearanceOverride =
       request.documentType === 'Clearance' && clearanceOverrides[request.id]
         ? { ...request, ...clearanceOverrides[request.id] }

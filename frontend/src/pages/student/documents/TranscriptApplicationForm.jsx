@@ -69,6 +69,9 @@ export default function TranscriptApplicationForm() {
   })
   const [files, setFiles] = useState(initialFiles)
   const [previewing, setPreviewing] = useState(false)
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [paymentCompleted, setPaymentCompleted] = useState(false)
+  const [transactionId, setTransactionId] = useState('')
   const [submitted, setSubmitted] = useState(null)
 
   const rate = deliveryRates[form.deliveryType] || 0
@@ -204,6 +207,36 @@ export default function TranscriptApplicationForm() {
             </div>
           </div>
 
+
+          <div className="mt-5 rounded-xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
+            <p className="text-sm font-extrabold text-ink">Payment Method</p>
+            <p className="mt-1 text-sm text-muted">Demo payment gateway for presentation purposes.</p>
+
+            <div className="mt-4 rounded-xl border border-[#E4EAF3] bg-white p-4">
+              <p className="text-sm font-bold text-ink">bKash</p>
+              <div className="mt-3 grid sm:grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-xs font-bold uppercase text-[#8A96A5]">Payment Number</p>
+                  <p className="mt-1 font-bold text-ink">01XXXXXXXXX</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase text-[#8A96A5]">Payment Amount</p>
+                  <p className="mt-1 font-bold text-ink">৳250</p>
+                </div>
+              </div>
+              <div className="mt-3">
+                <label className="text-xs font-bold uppercase text-[#8A96A5]">Transaction ID</label>
+                <input
+                  type="text"
+                  placeholder="Enter demo bKash transaction ID"
+                  value={transactionId}
+                  onChange={(event) => setTransactionId(event.target.value)}
+                  className="mt-2 w-full rounded-lg border border-[#DCE5F0] px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="mt-7 flex flex-wrap justify-end gap-3">
             <button
               type="button"
@@ -214,7 +247,14 @@ export default function TranscriptApplicationForm() {
             </button>
             <button
               type="button"
-              onClick={handleFinalSubmit}
+              onClick={() => {
+                if (!transactionId.trim()) {
+                  alert('Please enter bKash transaction ID before submitting payment.')
+                  return
+                }
+                setPaymentCompleted(true)
+                handleFinalSubmit()
+              }}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold hover:bg-primary-dark transition-colors"
             >
               <Send size={16} /> Submit Application
