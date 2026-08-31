@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
+import { getMockRequests } from '../../services/mockRequestStore.js'
 
 export default function DocumentEditRequest() {
   const navigate = useNavigate()
@@ -18,6 +19,25 @@ export default function DocumentEditRequest() {
   }
 
   const removeFile = (key) => setFiles({...files, [key]: null})
+
+  const handleSubmitCorrection = () => {
+    const allRequests = getMockRequests()
+
+    const updatedRequests = allRequests.map((request) =>
+      request.id === requestId
+        ? {
+            ...request,
+            status: 'In Progress',
+            currentStage: 'Application Scrutiny',
+            currentRole: 'Application Scrutiny Officer',
+            editRequestStatus: 'Resubmitted',
+          }
+        : request,
+    )
+
+    localStorage.setItem('onedesk_demo_requests', JSON.stringify(updatedRequests))
+    navigate('/student/requests')
+  }
 
   return (
     <StudentPageShell title="Edit Application">
@@ -65,7 +85,7 @@ export default function DocumentEditRequest() {
           <DocumentUpload label="ID document file" file={files.nomineeId} onChange={e=>replaceFile('nomineeId',e)} onDelete={()=>removeFile('nomineeId')}/>
           <DocumentUpload label="Signed Nominee Application file" file={files.nomineeApplication} onChange={e=>replaceFile('nomineeApplication',e)} onDelete={()=>removeFile('nomineeApplication')}/>
         </Section>
-        <button className="px-6 py-3 rounded-xl bg-primary text-white font-bold">Submit Correction</button>
+        <button onClick={handleSubmitCorrection} className="px-6 py-3 rounded-xl bg-primary text-white font-bold">Submit Correction</button>
       </div>
     </StudentPageShell>
   )

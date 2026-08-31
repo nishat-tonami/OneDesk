@@ -13,17 +13,7 @@ export default function ActionRequired() {
     return String(studentId) === String(currentUser?.id || '') && request.status === 'Edit Requested'
   })
 
-  const demoRequests = [
-    {
-      id: 'OD-2026-0171',
-      documentType: 'Transcript',
-      applyDate: '31 Aug 2026',
-      status: 'Edit Requested',
-      currentStage: 'Application Scrutiny',
-    },
-  ]
-
-  const requests = storedRequests.length ? storedRequests : demoRequests
+  const requests = storedRequests
 
   return (
     <StudentPageShell title="Action Required">
