@@ -38,6 +38,7 @@ const initialFiles = {
   gradesheet: null,
   nomineePhoto: null,
   nomineeId: null,
+  nomineeApplicationPdf: null,
 }
 
 export default function TranscriptApplicationForm() {
@@ -124,6 +125,7 @@ export default function TranscriptApplicationForm() {
           signature: SAVED_SIGNATURE.name,
           nomineePhoto: files.nomineePhoto?.name || '',
           nomineeId: files.nomineeId?.name || '',
+          nomineeApplicationPdf: files.nomineeApplicationPdf?.name || '',
         },
       },
     })
@@ -405,6 +407,15 @@ export default function TranscriptApplicationForm() {
               file={files.nomineeId}
               accept="application/pdf,image/jpeg,image/png"
               onChange={(file) => updateFile('nomineeId', file)}
+            />
+
+            <FileUpload
+              label="Signed Nominee Application file"
+              required
+              file={files.nomineeApplicationPdf}
+              accept="application/pdf"
+              note="Upload the application PDF containing both student and nominee signatures."
+              onChange={(file) => updateFile('nomineeApplicationPdf', file)}
             />
           </div>
         )}

@@ -24,6 +24,7 @@ const initialFiles = {
   universityId: null,
   nomineePhoto: null,
   nomineeId: null,
+  nomineeApplicationPdf: null,
 }
 
 export default function CertificateApplicationForm() {
@@ -139,6 +140,7 @@ function CertificateApplicationFormContent() {
           signature: SAVED_SIGNATURE.name,
           nomineePhoto: files.nomineePhoto?.name || '',
           nomineeId: files.nomineeId?.name || '',
+          nomineeApplicationPdf: files.nomineeApplicationPdf?.name || '',
         },
       },
     })
@@ -467,6 +469,15 @@ function CertificateApplicationFormContent() {
               file={files.nomineeId}
               accept="application/pdf,image/jpeg,image/png"
               onChange={(file) => updateFile('nomineeId', file)}
+            />
+
+            <FileUpload
+              label="Signed Nominee Application file"
+              required
+              file={files.nomineeApplicationPdf}
+              accept="application/pdf"
+              note="Upload the application PDF containing both student and nominee signatures."
+              onChange={(file) => updateFile('nomineeApplicationPdf', file)}
             />
           </div>
         )}
