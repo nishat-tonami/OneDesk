@@ -23,7 +23,12 @@ function prettyDeliveryType(value) {
 }
 
 function ApplicationStatusBar({ request }) {
-  const stages = request.stages || []
+  const stages = [
+    { key: 'submitted', name: 'Submitted', status: 'completed' },
+    { key: 'progress', name: 'In Progress', status: 'current' },
+    { key: 'ready', name: 'Ready for Delivery', status: 'pending' },
+    { key: 'delivered', name: 'Delivered', status: 'pending' },
+  ]
   const isRejected = request.status === 'Rejected'
   const firstIncompleteIndex = stages.findIndex((stage) => stage.status !== 'completed')
   const rejectedIndex = isRejected
@@ -34,12 +39,8 @@ function ApplicationStatusBar({ request }) {
     <section className="rounded-[24px] border border-[#E2EAF5] bg-white p-5 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-            Application Status
-          </p>
-          <h2 className="mt-1 text-lg font-black text-ink">Processing Progress</h2>
+          <h2 className="text-lg font-black text-ink">Processing Progress</h2>
         </div>
-        <StatusBadge status={request.status} />
       </div>
 
       <div
@@ -102,11 +103,6 @@ function ApplicationStatusBar({ request }) {
                 >
                   {stage.name}
                 </p>
-                {stage.role && (
-                  <p className="mt-1 text-[9px] leading-3 text-[#8A96A5]">
-                    {stage.role}
-                  </p>
-                )}
               </div>
             </div>
           )
@@ -213,8 +209,7 @@ export default function RequestDetails() {
   if (!request) {
     return (
       <StudentPageShell
-        eyebrow="Student Portal"
-        title="Request Not Found"
+          title="Request Not Found"
         description="The request you are trying to view could not be found."
       >
         <button
@@ -230,10 +225,25 @@ export default function RequestDetails() {
   }
 
   const isClearance = request.documentType === 'Clearance'
+  const isEditRequested = request.status === 'Edit Requested'
+
+  function openEditApplication() {
+    const routes = {
+      'Certificate': '/student/apply/certificate/form',
+      'Transcript': '/student/apply/transcript/form',
+      'Grade Sheet': '/student/apply/grade-sheet/form',
+    }
+
+    navigate(`/student/edit-request/${request.id}`, {
+      state: {
+        editRequestId: request.id,
+        existingApplicationData: request.applicationData,
+      },
+    })
+  }
 
   return (
     <StudentPageShell
-      eyebrow="Student Portal"
       title="Request Details"
       description="View request information and track its current processing status."
     >
@@ -266,7 +276,6 @@ export default function RequestDetails() {
                       <h2 className="text-2xl font-black text-ink">
                         {isClearance ? 'University Clearance' : request.documentType}
                       </h2>
-                      <StatusBadge status={request.status} />
                     </div>
                     <p className="mt-2 text-sm text-muted">Applied on {request.submittedAt}</p>
                   </div>
@@ -275,10 +284,6 @@ export default function RequestDetails() {
             </div>
 
             <div className="p-5 sm:p-6">
-              <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">
-                Request Information
-              </p>
-
               <div className="mt-5 grid sm:grid-cols-2 gap-x-8 gap-y-6">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.08em] font-bold text-[#8995A5]">
@@ -293,19 +298,10 @@ export default function RequestDetails() {
                   <p className="text-[10px] uppercase tracking-[0.08em] font-bold text-[#8995A5]">
                     Current Stage
                   </p>
-                  <p className="mt-1 text-sm font-extrabold text-primary">
+                  <p className="mt-1 text-sm font-extrabold text-ink">
                     {request.currentStage || 'Submitted'}
                   </p>
                 </div>
-
-                {!isClearance && request.currentRole && (
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.08em] font-bold text-[#8995A5]">
-                      Currently With
-                    </p>
-                    <p className="mt-1 text-sm font-extrabold text-ink">{request.currentRole}</p>
-                  </div>
-                )}
 
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.08em] font-bold text-[#8995A5]">
@@ -379,6 +375,22 @@ export default function RequestDetails() {
 
           {isClearance && <ClearancePanel request={request} />}
         </div>
+
+        {isEditRequested && (
+          <section className="rounded-[24px] bg-[#FFF8EC] border border-[#F2DFC1] p-5">
+            <div className="flex flex-col gap-4">
+              <div>
+                <h3 className="text-sm font-black text-[#8B5B16]">Edit Requested by Officer</h3>
+                <p className="mt-2 text-xs leading-6 text-[#7C6849]">
+                  {request.editRequestReason || 'An officer has requested corrections in this application.'}
+                </p>
+              </div>
+              <button type="button" onClick={openEditApplication} className="self-start px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold hover:bg-primary-dark">
+                Edit Application
+              </button>
+            </div>
+          </section>
+        )}
 
         {request.status === 'Action Required' && (
           <section className="rounded-[24px] bg-[#FFF8EC] border border-[#F2DFC1] p-5">

@@ -5,7 +5,7 @@ import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
 import { mockStudent } from '../../../data/mockData.js'
 import { createMockRequest } from '../../../services/mockRequestStore.js'
 
-export default function ClearanceApplication() {
+export default function ClearanceApplication({ embedded = false }) {
   const navigate = useNavigate()
   const [email, setEmail] = useState(mockStudent.email)
   const [phone, setPhone] = useState(mockStudent.phone)
@@ -30,7 +30,7 @@ export default function ClearanceApplication() {
         <section className="max-w-[760px] rounded-[20px] border border-[#DCE8E2] bg-white p-6 sm:p-8">
           <h2 className="text-2xl font-black text-ink">Application submitted successfully</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Your clearance request is now in the administrative workflow.
+            Your clearance request is now in the administrative workflow. After approval, you can apply for certificates without repeating clearance.
           </p>
           <div className="mt-6 rounded-2xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A96A5]">Request ID</p>
@@ -38,7 +38,7 @@ export default function ClearanceApplication() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/student/requests')}
+            onClick={() => navigate(embedded ? '/student/apply/certificate/form' : '/student/requests')}
             className="mt-6 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold"
           >
             View My Requests

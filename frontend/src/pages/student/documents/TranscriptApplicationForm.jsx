@@ -38,6 +38,7 @@ const initialFiles = {
   gradesheet: null,
   nomineePhoto: null,
   nomineeId: null,
+  nomineeApplicationPdf: null,
 }
 
 export default function TranscriptApplicationForm() {
@@ -124,6 +125,7 @@ export default function TranscriptApplicationForm() {
           signature: SAVED_SIGNATURE.name,
           nomineePhoto: files.nomineePhoto?.name || '',
           nomineeId: files.nomineeId?.name || '',
+          nomineeApplicationPdf: files.nomineeApplicationPdf?.name || '',
         },
       },
     })
@@ -333,7 +335,6 @@ export default function TranscriptApplicationForm() {
         <SectionDivider />
         <SectionTitle>Required Attachments</SectionTitle>
         <div className="mt-5 grid lg:grid-cols-2 gap-x-6 gap-y-6">
-          <FixedProfileAsset label="Photo" asset={SAVED_PROFILE_PHOTO} />
           <FileUpload
             label="Certificate Scan Copy"
             required
@@ -352,7 +353,8 @@ export default function TranscriptApplicationForm() {
             note="Please merge all of your grade sheets into a single PDF file and upload it."
             format="Accepted formats: application/pdf"
           />
-          <FixedProfileAsset label="Signature" asset={SAVED_SIGNATURE} />
+          <FixedProfileAsset label="Photo" asset={SAVED_PROFILE_PHOTO} note="Photo cannot be uploaded manually. It is automatically taken from your account profile." />
+          <FixedProfileAsset label="Signature" asset={SAVED_SIGNATURE} note="Signature cannot be uploaded manually. It is automatically taken from your account profile." />
         </div>
 
         <SectionDivider />
@@ -406,6 +408,15 @@ export default function TranscriptApplicationForm() {
               accept="application/pdf,image/jpeg,image/png"
               onChange={(file) => updateFile('nomineeId', file)}
             />
+
+            <FileUpload
+              label="Signed Nominee Application file"
+              required
+              file={files.nomineeApplicationPdf}
+              accept="application/pdf"
+              note="Upload the application PDF containing both student and nominee signatures."
+              onChange={(file) => updateFile('nomineeApplicationPdf', file)}
+            />
           </div>
         )}
 
@@ -448,7 +459,7 @@ function Field({ label, required, children }) {
   )
 }
 
-function FixedProfileAsset({ label, asset }) {
+function FixedProfileAsset({ label, asset, note }) {
   return (
     <div>
       <p className="text-sm sm:text-base font-semibold text-ink">
@@ -465,6 +476,7 @@ function FixedProfileAsset({ label, asset }) {
           <p className="text-xs text-[#7C899A] truncate">{asset.name}</p>
         </div>
       </div>
+      {note && <p className="mt-2 text-xs sm:text-sm italic text-[#7C899A]">{note}</p>}
     </div>
   )
 }

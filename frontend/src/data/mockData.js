@@ -130,7 +130,7 @@ export const clearanceAuthorities = [
   },
   {
     key: 'hall-provost',
-    name: 'Hall / Provost',
+    name: 'Provost',
     role: 'Hall Clearance Officer',
     phase: 'parallel',
   },
@@ -907,6 +907,19 @@ export const requests = [
     clearedAtBase: '2026-08-11T11:00:00+06:00',
     departmentCompleted: true,
   }),
+  {
+    id: 'OD-2026-0171',
+    studentId: mockStudent.id,
+    documentType: 'Transcript',
+    submittedAt: '31 Aug 2026',
+    status: 'Edit Requested',
+    currentStage: 'Student Correction Required',
+    editRequestReason: 'Please upload the signed nominee application PDF and correct the nominee information.',
+    applicationData: {
+      ...mockStudent,
+      nomineeName: 'Kays Ahmed',
+    },
+  },
   {
     id: 'OD-2026-0129',
     studentId: mockStudent.id,

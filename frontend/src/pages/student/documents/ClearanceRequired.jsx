@@ -1,19 +1,24 @@
-import { AlertCircle, ArrowLeft, Clock3, ShieldCheck } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Clock3 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
 import { mockStudent } from '../../../data/mockData.js'
 import { getCertificateClearanceStatus } from '../../../services/clearanceEligibility.js'
-import DocumentInstructions from './DocumentInstructions.jsx'
+import ClearanceApplication from './ClearanceApplication.jsx'
 
 export default function ClearanceRequired() {
   const navigate = useNavigate()
   const clearance = getCertificateClearanceStatus(mockStudent.id)
 
   if (clearance.eligible) {
-    return <DocumentInstructions type="certificate" />
+    return <NavigateToCertificateForm />
   }
 
   const pending = clearance.state === 'pending'
+
+  if (!pending) {
+    return <ClearanceApplication embedded />
+  }
 
   return (
     <StudentPageShell
@@ -33,16 +38,7 @@ export default function ClearanceRequired() {
                   : 'You must complete the university clearance process before you can open and submit a Certificate application.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                {!pending && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/student/apply/clearance')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-extrabold hover:bg-primary-dark transition-colors"
-                  >
-                    <ShieldCheck size={16} />
-                    Apply for Clearance
-                  </button>
-                )}
+                
                 {pending && (
                   <button
                     type="button"
@@ -67,4 +63,12 @@ export default function ClearanceRequired() {
       </section>
     </StudentPageShell>
   )
+}
+
+function NavigateToCertificateForm() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    navigate('/student/apply/certificate/form')
+  }, [navigate])
+  return null
 }

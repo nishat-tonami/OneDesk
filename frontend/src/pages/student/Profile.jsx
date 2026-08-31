@@ -33,9 +33,9 @@ export default function Profile() {
 
   return (
     <StudentPageShell
-      eyebrow="Student Portal"
+
       title="Profile"
-      description="Review your student information and update the contact details used for portal communication."
+
     >
       {saved && (
         <div className="mb-5 rounded-xl border border-[#CDE8D9] bg-[#F0FAF4] px-4 py-3 flex items-center gap-3 text-sm font-bold text-[#27774E]">
