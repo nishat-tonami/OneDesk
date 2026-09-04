@@ -4,6 +4,7 @@ import {
   FileText,
   Home,
   LogOut,
+  Megaphone,
   UserRound,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
@@ -15,6 +16,7 @@ const navItems = [
   { label: 'Transcript Requests', to: '/staff/controller/transcripts', icon: FileText },
   { label: 'Certificate Requests', to: '/staff/controller/certificates', icon: FileBadge },
   { label: 'Grade Sheet Requests', to: '/staff/controller/grade-sheets', icon: ClipboardList },
+  { label: 'Notices', to: '/staff/notices', icon: Megaphone },
   { label: 'Profile', to: '/staff/controller/profile', icon: UserRound },
 ]
 

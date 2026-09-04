@@ -16,19 +16,19 @@ const STAFF_ROLES = {
   signing: 'Document Signing & Authorization Officer',
   delivery: 'Delivery & Collection Officer',
   'clearance-library': 'Library Clearance Officer',
-  'clearance-store': 'Central Store & Inventory Officer',
+  'clearance-store': 'Proctor',
   'clearance-counseling': 'Student Counseling & Guidance Officer',
   'clearance-union': 'Student Union Clearance Officer',
   'clearance-medical': 'Medical Centre Clearance Officer',
   'clearance-hall': 'Hall Clearance Officer',
   'clearance-library-head': 'Library Head',
-  'clearance-store-head': 'Store & Inventory Head',
+  'clearance-store-head': 'Proctor Office Head',
   'clearance-counseling-head': 'Student Counseling & Guidance Head',
   'clearance-union-head': 'Student Union Head',
   'clearance-medical-head': 'Medical Centre Head',
   'clearance-hall-head': 'Hall / Provost Head',
-  'clearance-department': 'Departmental Clearance Officer',
-  'clearance-department-head': 'Department Head',
+  'dept-officer': 'Departmental Officer',
+  'dept-head': 'Department Head',
 }
 
 const STAFF_CREDENTIALS = {
@@ -86,9 +86,9 @@ const STAFF_CREDENTIALS = {
   'clearance-store': {
     identifier: 'STORE001',
     password: 'demo123',
-    name: 'Demo Store & Inventory Officer',
-    office: 'Central Store & Inventory Office',
-    designation: 'Central Store & Inventory Officer',
+    name: 'Demo Proctor',
+    office: 'Proctor Office',
+    designation: 'Proctor',
     clearanceOfficeKey: 'store',
   },
   'clearance-counseling': {
@@ -134,9 +134,9 @@ const STAFF_CREDENTIALS = {
   'clearance-store-head': {
     identifier: 'STOREH001',
     password: 'demo123',
-    name: 'Demo Store & Inventory Head',
-    office: 'Central Store & Inventory Office',
-    designation: 'Store & Inventory Head',
+    name: 'Demo Proctor Office Head',
+    office: 'Proctor Office',
+    designation: 'Proctor Office Head',
     clearanceOfficeKey: 'store',
   },
   'clearance-counseling-head': {
@@ -171,21 +171,23 @@ const STAFF_CREDENTIALS = {
     designation: 'Hall / Provost Head',
     clearanceOfficeKey: 'hall-provost',
   },
-  'clearance-department': {
-    identifier: 'DEPT001',
+  'dept-officer': {
+    identifier: 'DO-SWE-01',
     password: 'demo123',
-    name: 'Departmental Clearance Officers',
-    office: 'Academic Departments',
-    designation: 'Departmental Clearance Officer',
+    name: 'Departmental Officer - SWE',
+    office: 'Department of Software Engineering',
+    designation: 'Departmental Officer',
     clearanceOfficeKey: 'department',
+    departmentCode: 'SWE',
   },
-  'clearance-department-head': {
-    identifier: 'DH001',
+  'dept-head': {
+    identifier: 'DH-SWE-01',
     password: 'demo123',
-    name: 'Department Heads',
-    office: 'Academic Departments',
+    name: 'Department Head - SWE',
+    office: 'Department of Software Engineering',
     designation: 'Department Head',
     clearanceOfficeKey: 'department',
+    departmentCode: 'SWE',
   },
 }
 
@@ -198,6 +200,7 @@ export function getStaffHomePath(staffUser) {
   if (role === 'verifier') return '/staff/document-verification/dashboard'
   if (role === 'signing') return '/staff/document-signing'
   if (role === 'delivery') return '/staff/document-delivery'
+  if (role === 'dept-head') return '/staff/dept-head/dashboard'
   if (isClearanceRole(role)) return '/staff/clearance/dashboard'
   return '/staff/dashboard'
 }
@@ -247,6 +250,7 @@ export function loginWithMockCredentials(identifier, password) {
       office: credentials.office || '',
       designation: credentials.designation || STAFF_ROLES[staffRole] || 'Staff User',
       clearanceOfficeKey: credentials.clearanceOfficeKey || '',
+      departmentCode: credentials.departmentCode || '',
       loginTime: new Date().toISOString(),
     }
 

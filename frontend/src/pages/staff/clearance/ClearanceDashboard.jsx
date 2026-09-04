@@ -43,6 +43,12 @@ export default function ClearanceDashboard() {
   )
   const latest = pendingRequests.slice(0, 5)
   const isDepartmentRole = office?.key === 'department'
+  const hideDepartmentColumn =
+    office?.key === 'do' ||
+    office?.key === 'department' ||
+    staffUser?.role?.toLowerCase().includes('do') ||
+    staffUser?.role?.toLowerCase().includes('dept')
+
   const officeName = isDepartmentRole
     ? isOfficeHead ? 'Department Head' : 'Departmental Clearance Officer'
     : isOfficeHead
@@ -58,21 +64,27 @@ export default function ClearanceDashboard() {
           ? isOfficeHead
             ? 'Review No Due recommendations forwarded by the Departmental Clearance Officer and Accept or Reject the final departmental clearance.'
             : 'Review departmental clearance applications after all six initial office heads have approved them.'
-          : isOfficeHead
-            ? ''
-            : ''
+          : ''
       }
     >
-      <section className="mt-8">
-        <div className="mb-4 flex items-end justify-between gap-4">
+      <section className="mt-6">
+        <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            
-            <h2 className="mt-1 text-xl font-black text-ink">Recent pending clearance submissions</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#2D68C4]">
+              Latest Applications
+            </p>
+            <h2 className="mt-1 text-lg font-black text-ink">
+              Recent pending clearance submissions
+            </h2>
           </div>
           <p className="text-xs font-bold text-muted">Showing latest {latest.length}</p>
         </div>
 
-        <ClearanceRequestTable requests={latest} onAction={handleAction} />
+        <ClearanceRequestTable
+          requests={latest}
+          onAction={handleAction}
+          showDepartment={!hideDepartmentColumn}
+        />
       </section>
     </StaffLayout>
   )

@@ -105,7 +105,24 @@ function normalizeLegacyDocumentRequest(request) {
   }
 }
 
+const CURRENT_CLEARANCE_KEYS = new Set([
+  'library',
+  'store',
+  'student-guidance',
+  'student-union',
+  'medical-centre',
+  'hall-provost',
+  'department',
+])
+
 function normalizeLegacyClearanceRequest(request) {
+  const existingKeys = Array.isArray(request.clearanceUnits)
+    ? request.clearanceUnits.map((unit) => unit.key)
+    : []
+  const alreadyCurrentSchema = existingKeys.some((key) => CURRENT_CLEARANCE_KEYS.has(key))
+
+  if (alreadyCurrentSchema) return request
+
   if (request.verificationStatus === 'Pending') {
     return {
       ...request,
@@ -148,6 +165,7 @@ function normalizeLegacyClearanceRequest(request) {
   return {
     ...request,
     studentId: request.studentId || request.applicationData?.registrationNumber || '2022831052',
+    verificationStatus: request.verificationStatus || 'Approved',
     status: superAdminRejected ? 'Rejected' : fullyCleared ? 'Cleared' : request.status === 'Cleared' ? 'In Progress' : (request.status || 'In Progress'),
     currentStage: superAdminRejected
       ? 'Rejected'
