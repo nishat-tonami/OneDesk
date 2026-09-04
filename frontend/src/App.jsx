@@ -10,6 +10,7 @@ import Profile from './pages/student/Profile.jsx'
 import RequestDetails from './pages/student/RequestDetails.jsx'
 import DocumentEditRequest from './pages/student/DocumentEditRequest.jsx'
 import ProtectedStudentRoute from './components/student/ProtectedStudentRoute.jsx'
+//imports to second check
 import StaffDashboard from './pages/staff/StaffDashboard.jsx'
 import ProtectedStaffRoute from './components/staff/ProtectedStaffRoute.jsx'
 import CertificateQueue from './pages/staff/CertificateQueue.jsx'
@@ -18,6 +19,7 @@ import TranscriptVerification from './pages/staff/TranscriptVerification.jsx'
 import TranscriptVerificationReview from './pages/staff/TranscriptVerificationReview.jsx'
 import GradeSheetRequests from './pages/staff/GradeSheetRequests.jsx'
 import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
+//till here
 import DocumentInstructions from './pages/student/documents/DocumentInstructions.jsx'
 import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
 import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
@@ -62,6 +64,11 @@ import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestLis
 import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
 import SuperAdminProfile from './pages/staff/superAdmin/SuperAdminProfile.jsx'
 import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
+import DeptHeadDashboard from './pages/staff/deptHead/DeptHeadDashboard.jsx'
+import DeptHeadRequestList from './pages/staff/deptHead/DeptHeadRequestList.jsx'
+import DeptHeadRequestDetails from './pages/staff/deptHead/DeptHeadRequestDetails.jsx'
+import DeptHeadActionRequired from './pages/staff/deptHead/DeptHeadActionRequired.jsx'
+import DeptHeadProfile from './pages/staff/deptHead/DeptHeadProfile.jsx'
 import { CLEARANCE_ROLES } from './services/clearanceConfig.js'
 
 function StudentRoute({ children }) {
@@ -370,6 +377,88 @@ export default function App() {
         }
       />
 
+      {/* Department Head Portal */}
+      <Route
+        path="/staff/dept-head/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/clearance"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <ClearanceApplications />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/clearance/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <ClearanceRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/requests/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/action-required"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadActionRequired />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
       {/* Controller Office Portal */}
       <Route
         path="/staff/controller/dashboard"
@@ -467,6 +556,88 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={CLEARANCE_ROLES}>
             <ClearanceProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      {/* Department Head Portal */}
+      <Route
+        path="/staff/dept-head/dashboard"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadDashboard />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/clearance"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <ClearanceApplications />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/clearance/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <ClearanceRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Transcript" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Certificate" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestList documentType="Grade Sheet" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/requests/:requestId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/action-required"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadActionRequired />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/profile"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <DeptHeadProfile />
           </ProtectedStaffRoute>
         }
       />

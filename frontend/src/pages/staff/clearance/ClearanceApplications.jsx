@@ -1,13 +1,9 @@
-import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import ClearanceRequestTable from '../../../components/staff/clearance/ClearanceRequestTable.jsx'
+import AdminSearchFilterBar from '../../../components/staff/AdminSearchFilterBar.jsx'
 import { getCurrentStaffUser } from '../../../services/mockAuth.js'
-import {
-  ADDITIONAL_CLEARANCE_ACADEMIC_UNITS,
-  SUST_DEPARTMENTS,
-  getClearanceOfficeByRole,
-} from '../../../services/clearanceConfig.js'
+import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 import {
   getClearanceRequests,
   updateClearanceRequest,
@@ -59,11 +55,18 @@ export default function ClearanceApplications() {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('pending')
   const [departmentFilter, setDepartmentFilter] = useState('all')
+
   const staffUser = getCurrentStaffUser()
   const currentOffice = getClearanceOfficeByRole(staffUser?.role)
   const isDepartmentRole = currentOffice?.key === 'department'
   const isOfficeHead = currentOffice?.level === 'head'
   const filterOptions = statusFilterOptions(isOfficeHead)
+
+  const hideDepartmentColumn =
+    currentOffice?.key === 'do' ||
+    currentOffice?.key === 'department' ||
+    staffUser?.role?.toLowerCase().includes('do') ||
+    staffUser?.role?.toLowerCase().includes('dept')
 
   function refresh() {
     setRequests(getClearanceRequests())
@@ -115,64 +118,27 @@ export default function ClearanceApplications() {
             : ''
       }
     >
-      <div className="mt-7 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <div className="relative w-full max-w-md">
-            <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8997A9]" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by request ID, student or department"
-              className="h-11 w-full rounded-xl border border-[#D6E0EC] bg-white pl-10 pr-4 text-sm text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
-            />
-          </div>
+      <div className="mt-7 flex flex-col gap-3">
+        <AdminSearchFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          searchPlaceholder="Search by request ID, student or department"
+          filterValue={statusFilter}
+          onFilterChange={setStatusFilter}
+          filterOptions={filterOptions}
+        />
 
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-11 w-full max-w-[220px] rounded-xl border border-[#D6E0EC] bg-white px-3.5 text-sm font-bold text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
-            aria-label="Filter clearance applications by status"
-          >
-            {filterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-
-          {isDepartmentRole && (
-            <select
-              value={departmentFilter}
-              onChange={(event) => setDepartmentFilter(event.target.value)}
-              className="h-11 w-full max-w-sm rounded-xl border border-[#D6E0EC] bg-white px-3.5 text-sm font-bold text-ink outline-none focus:border-[#2D68C4] focus:ring-4 focus:ring-[#2D68C4]/10"
-              aria-label="Filter clearance applications by department"
-            >
-              <option value="all">All Departments</option>
-              <optgroup label="SUST Departments (27)">
-                {SUST_DEPARTMENTS.map((department) => (
-                  <option key={department.code} value={department.code}>
-                    {department.code} — {department.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Institute Academic Unit">
-                {ADDITIONAL_CLEARANCE_ACADEMIC_UNITS.map((unit) => (
-                  <option key={unit.code} value={unit.code}>
-                    {unit.code} — {unit.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          )}
-        </div>
-
-        <p className="shrink-0 text-xs font-bold text-muted">
+        <p className="self-end text-xs font-bold text-muted">
           {filtered.length} application{filtered.length === 1 ? '' : 's'}
         </p>
       </div>
 
       <section className="mt-5">
-        <ClearanceRequestTable requests={filtered} onAction={handleAction} />
+        <ClearanceRequestTable
+          requests={filtered}
+          onAction={handleAction}
+          showDepartment={!hideDepartmentColumn}
+        />
       </section>
     </StaffLayout>
   )

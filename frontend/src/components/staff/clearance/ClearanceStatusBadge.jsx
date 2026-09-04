@@ -5,6 +5,7 @@ function classes() {
 function label(status) {
   const value = String(status || '').toLowerCase()
   if (value === 'no-due') return 'No Due'
+  if (value === 'due') return 'Due Recorded'
   if (value === 'edit-requested') return 'Edit Requested'
   if (value === 'head-pending') return 'Head Review'
   if (value === 'head-rejected') return 'Sent Back'

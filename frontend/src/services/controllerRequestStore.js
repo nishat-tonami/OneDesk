@@ -8,6 +8,7 @@ import {
   getCurrentStaffActor,
 } from './requestActivity.js'
 import { applySuperAdminOverride } from './superAdminOverrides.js'
+import { buildReturnInfo } from './returnInfo.js'
 
 const STUDENT_REQUESTS_KEY = 'onedesk_demo_requests'
 const CONTROLLER_ACTIONS_KEY = 'onedesk_controller_request_actions'
@@ -124,6 +125,9 @@ function normalizeStudentRequest(request) {
       request.controllerStatus ||
       (request.currentStage === 'Application Scrutiny' ? 'Pending' : 'Completed'),
     verificationStatus: request.verificationStatus || 'Approved',
+    // Legacy/seed records predate the Department Review stage. Treat them as
+    // already endorsed so existing demo data at Controller keeps working.
+    deptHeadStatus: request.deptHeadStatus || 'Approved',
     submittedAtISO: request.submittedAtISO || new Date().toISOString(),
   }
 }
@@ -152,11 +156,12 @@ export function getControllerRequests() {
       .map((request) => ({
         ...request,
         verificationStatus: request.verificationStatus || 'Approved',
+        deptHeadStatus: request.deptHeadStatus || 'Approved',
       })),
   ]
 
   return combined
-    .filter((request) => request.verificationStatus === 'Approved')
+    .filter((request) => request.verificationStatus === 'Approved' && request.deptHeadStatus === 'Approved')
     .map((request) => applyOverride(request, overrides))
     .map(applySuperAdminOverride)
     .map(ensureActivityLog)
@@ -213,10 +218,16 @@ function actionPatch(action, note) {
     return {
       controllerStatus: 'Sent Back',
       status: 'In Progress',
-      currentStage: 'Submitted',
-      currentRole: 'Submission Queue',
+      currentStage: 'Department Review',
+      currentRole: 'Department Head',
       controllerActionAt: actionDate,
-      controllerRemarks: note || 'Application sent back to the previous submission stage.',
+      controllerRemarks: note || 'Application sent back to the Department Head for re-endorsement.',
+      returnInfo: buildReturnInfo({
+        type: 'sendBack',
+        fromStage: 'controller',
+        toStage: 'dept-head',
+        reason: note || 'Application sent back to the Department Head for re-endorsement.',
+      }),
     }
   }
 
@@ -244,7 +255,7 @@ function controllerActionActivity(request, action, note, patch) {
     },
     sendBack: {
       action: 'Sent Back',
-      toOffice: 'Student Submission / Previous Stage',
+      toOffice: 'Department Head',
     },
     editRequest: {
       action: 'Edit Requested',

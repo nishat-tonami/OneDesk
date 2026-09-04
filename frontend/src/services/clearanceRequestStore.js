@@ -266,6 +266,11 @@ export function getClearanceRequests() {
     })
   }
 
+  if (currentOffice?.key === 'department' && currentStaff?.departmentCode) {
+    // Department Officers/Heads are scoped to their own department only.
+    requests = requests.filter((request) => request.departmentCode === currentStaff.departmentCode)
+  }
+
   return requests
 }
 
@@ -284,6 +289,7 @@ export function getMyClearanceOffice() {
     ...definition,
     office: staff.office || definition.office,
     designation: staff.designation || definition.designation,
+    departmentCode: staff.departmentCode || '',
   }
 }
 

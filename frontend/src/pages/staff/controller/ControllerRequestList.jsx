@@ -1,8 +1,17 @@
-import { Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import ControllerRequestTable from '../../../components/staff/controller/ControllerRequestTable.jsx'
+import AdminSearchFilterBar from '../../../components/staff/AdminSearchFilterBar.jsx'
 import { getControllerRequests, updateControllerRequest } from '../../../services/controllerRequestStore.js'
+
+const CONTROLLER_STATUS_OPTIONS = [
+  { value: 'All', label: 'All' },
+  { value: 'Pending', label: 'Pending' },
+  { value: 'Completed', label: 'Approved' },
+  { value: 'Edit Requested', label: 'Request Corrected' },
+  { value: 'Sent Back', label: 'Sent Back' },
+  { value: 'Rejected', label: 'Rejected' },
+]
 
 const pageConfig = {
   Transcript: {
@@ -57,31 +66,14 @@ export default function ControllerRequestList({ documentType }) {
       title={config.title}
       description={config.description}
     >
-      <div className="mt-8 rounded-2xl border border-[#E2EAF5] bg-white p-4 sm:p-5">
-        <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-          <div className="relative w-full md:max-w-[420px]">
-            <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B99AA]" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by request ID, student name or ID"
-              className="w-full h-11 rounded-xl border border-[#DDE6F3] bg-white pl-10 pr-4 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
-            />
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-11 rounded-xl border border-[#DDE6F3] bg-white px-3.5 text-sm font-bold text-ink outline-none focus:border-primary"
-          >
-            <option value="All">All</option>
-            <option value="Pending">Pending</option>
-            <option value="Completed">Approved</option>
-            <option value="Edit Requested">Request Corrected</option>
-            <option value="Sent Back">Sent Back</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-        </div>
+      <div className="mt-8">
+        <AdminSearchFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          filterValue={statusFilter}
+          onFilterChange={setStatusFilter}
+          filterOptions={CONTROLLER_STATUS_OPTIONS}
+        />
       </div>
 
       <div className="mt-5">

@@ -14,10 +14,10 @@ export const PARALLEL_CLEARANCE_OFFICES = [
     key: 'store',
     role: 'clearance-store',
     headRole: 'clearance-store-head',
-    name: 'Central Store & Inventory',
-    office: 'Central Store & Inventory Office',
-    designation: 'Central Store & Inventory Officer',
-    headDesignation: 'Store & Inventory Head',
+    name: 'Proctor',
+    office: 'Proctor Office',
+    designation: 'Proctor',
+    headDesignation: 'Proctor Office Head',
     demoId: 'STORE001',
     headDemoId: 'STOREH001',
   },
@@ -69,14 +69,14 @@ export const PARALLEL_CLEARANCE_OFFICES = [
 
 export const DEPARTMENT_CLEARANCE_OFFICE = {
   key: 'department',
-  role: 'clearance-department',
-  headRole: 'clearance-department-head',
+  role: 'dept-officer',
+  headRole: 'dept-head',
   name: 'Department',
   office: 'Academic Departments',
-  designation: 'Departmental Clearance Officer',
+  designation: 'Departmental Officer',
   headDesignation: 'Department Head',
-  demoId: 'DEPT001',
-  headDemoId: 'DH001',
+  demoId: 'DO-SWE-01',
+  headDemoId: 'DH-SWE-01',
 }
 
 export const CLEARANCE_OFFICER_ROLES = [
@@ -85,7 +85,12 @@ export const CLEARANCE_OFFICER_ROLES = [
 ]
 export const CLEARANCE_HEAD_ROLES = [
   ...PARALLEL_CLEARANCE_OFFICES.map((office) => office.headRole),
-  DEPARTMENT_CLEARANCE_OFFICE.headRole,
+  // dept-head is intentionally NOT included here. Unlike the other five office
+  // heads, Department Head has its own dedicated dashboard/routes under
+  // /staff/dept-head/*, spanning Clearance, Transcript, Certificate and Grade
+  // Sheet — it does not use the shared /staff/clearance/* route group.
+  // getClearanceOfficeByRole('dept-head') still resolves correctly for display
+  // purposes elsewhere, since that lookup checks the role directly.
 ]
 export const CLEARANCE_ROLES = [
   ...CLEARANCE_OFFICER_ROLES,

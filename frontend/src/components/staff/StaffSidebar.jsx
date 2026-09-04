@@ -33,6 +33,17 @@ const ROLE_CONFIG = {
         ],
         profileTo: null,
     },
+    'dept-head': {
+        dashboardTo: '/staff/dept-head/dashboard',
+        items: [
+            { label: 'Clearance Approvals', icon: ClipboardCheck, to: '/staff/dept-head/clearance' },
+            { label: 'Transcript Requests', icon: FileText, to: '/staff/dept-head/transcripts' },
+            { label: 'Certificate Requests', icon: FileCheck2, to: '/staff/dept-head/certificates' },
+            { label: 'Grade Sheet Requests', icon: ClipboardList, to: '/staff/dept-head/grade-sheets' },
+            { label: 'Action Required', icon: Bell, to: '/staff/dept-head/action-required' },
+        ],
+        profileTo: '/staff/dept-head/profile',
+    },
     authority: {
         dashboardTo: '/staff/dashboard',
         items: [

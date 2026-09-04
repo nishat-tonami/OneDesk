@@ -1,18 +1,42 @@
 import { Bell, ClipboardCheck, Home, LogOut, UserRound } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { getCurrentStaffUser } from '../../../services/mockAuth.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 
-const navItems = [
-  { label: 'Dashboard', to: '/staff/clearance/dashboard', icon: Home },
-  { label: 'Clearance Applications', to: '/staff/clearance/applications', icon: ClipboardCheck },
-  { label: 'Notices', to: '/staff/clearance/notices', icon: Bell },
-  { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound },
-]
+const APPLICATIONS_PATH = '/staff/clearance/applications'
 
 export default function ClearanceSidebar({ onLogout }) {
   const staffUser = getCurrentStaffUser()
   const office = getClearanceOfficeByRole(staffUser?.role)
+  const isOfficeHead = office?.level === 'head'
+  const location = useLocation()
+  const currentStatus = new URLSearchParams(location.search).get('status')
+
+  // Officer-level roles can have a recommendation returned to them by their
+  // Office Head, so they get an Action Required shortcut. Heads cause the
+  // return, not receive it, so they don't need this link.
+  const navItems = isOfficeHead
+    ? [
+      { label: 'Dashboard', to: '/staff/clearance/dashboard', icon: Home, matchStatus: undefined },
+      { label: 'Clearance Applications', to: APPLICATIONS_PATH, icon: ClipboardCheck, matchStatus: undefined },
+      { label: 'Notices', to: '/staff/clearance/notices', icon: Bell, matchStatus: undefined },
+      { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound, matchStatus: undefined },
+    ]
+    : [
+      { label: 'Dashboard', to: '/staff/clearance/dashboard', icon: Home, matchStatus: undefined },
+      { label: 'Clearance Applications', to: APPLICATIONS_PATH, icon: ClipboardCheck, matchStatus: null },
+      { label: 'Action Required', to: `${APPLICATIONS_PATH}?status=returned`, icon: Bell, matchStatus: 'returned' },
+      { label: 'Notices', to: '/staff/clearance/notices', icon: Bell, matchStatus: undefined },
+      { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound, matchStatus: undefined },
+    ]
+
+  function isItemActive({ to, matchStatus }) {
+    // Plain items (Dashboard, Notices, Profile) match on pathname alone.
+    if (matchStatus === undefined) return location.pathname === to
+    // Clearance Applications and Action Required share the same pathname,
+    // so they're disambiguated by the ?status= query param instead.
+    return location.pathname === APPLICATIONS_PATH && currentStatus === matchStatus
+  }
 
   return (
     <aside className="hidden lg:flex w-[270px] shrink-0 h-screen sticky top-0 bg-[#1F477F] text-white px-5 py-6 flex-col">
@@ -47,22 +71,21 @@ export default function ClearanceSidebar({ onLogout }) {
       </div>
 
       <nav className="mt-7 space-y-1.5 flex-1 overflow-y-auto">
-        {navItems.map(({ label, to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-                isActive
-                  ? 'bg-[#3472CF] text-white'
-                  : 'text-white/70 hover:bg-white/8 hover:text-white'
-              }`
-            }
-          >
-            <Icon size={18} />
-            {label}
-          </NavLink>
-        ))}
+        {navItems.map((item) => {
+          const Icon = item.icon
+          const active = isItemActive(item)
+          return (
+            <Link
+              key={`${item.to}-${item.label}`}
+              to={item.to}
+              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${active ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+                }`}
+            >
+              <Icon size={18} />
+              {item.label}
+            </Link>
+          )
+        })}
       </nav>
 
       <div className="pt-5 border-t border-white/10">

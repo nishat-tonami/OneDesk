@@ -7,24 +7,28 @@ const actionConfig = {
     label: 'Accept',
     icon: CheckCircle2,
     buttonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
+    confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
     needsNote: false,
   },
   reject: {
     label: 'Reject',
     icon: XCircle,
     buttonClass: 'border border-[#E7BABA] bg-white text-[#B23D3D] hover:bg-[#FFF4F4]',
+    confirmButtonClass: 'bg-[#B23D3D] text-white hover:bg-[#9A3232]',
     needsNote: true,
   },
   sendBack: {
     label: 'Send Back',
     icon: CornerUpLeft,
     buttonClass: 'border border-[#D8E0EB] bg-white text-[#526070] hover:bg-[#F7F9FC]',
+    confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
     needsNote: true,
   },
   editRequest: {
     label: 'Edit Request',
     icon: PencilLine,
     buttonClass: 'border border-[#BFD1EF] bg-[#F3F7FE] text-[#2D68C4] hover:bg-[#EAF2FD]',
+    confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
     needsNote: true,
   },
 }
@@ -134,7 +138,7 @@ export default function ControllerActionPanel({ request, onAction, compact = fal
               <button
                 type="button"
                 onClick={submitNote}
-                className="rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#2459A7]"
+                className={`rounded-xl px-4 py-2.5 text-sm font-extrabold ${actionConfig[activeAction].confirmButtonClass}`}
               >
                 Confirm {actionConfig[activeAction].label}
               </button>
