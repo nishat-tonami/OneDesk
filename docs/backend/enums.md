@@ -1,4 +1,4 @@
-# Enums (v2, locked through slice 2)
+# Enums (v3, slices 1-2 locked, slice 3 proposed)
 
 Naming rule: UPPER_SNAKE_CASE in DB and API. Display labels live in the frontend.
 This file is the single source of truth for enum values.
@@ -36,12 +36,15 @@ Rules:
 
 ## ActivityType (audit log: every entry in ActivityLog has one)
 SUBMIT, RESUBMIT, PAYMENT_VERIFIED, PAYMENT_FAILED, STAGE_CHANGED,
-APPROVE, REJECT, SEND_BACK, EDIT_REQUEST, COLLECTED, ADMIN_OVERRIDE
+APPROVE, REJECT, SEND_BACK, EDIT_REQUEST, COLLECTED, ADMIN_OVERRIDE, FINDING_RECORDED
 
 Staff action endpoints accept only APPROVE, REJECT, SEND_BACK, EDIT_REQUEST (validated in code).
+Clearance officers also record a finding (FINDING_RECORDED).
 
-## ClearanceOffice (the six central offices, Phase 1)
-LIBRARY, PROVOST_HALL, STUDENT_WELFARE, TREASURER, MEDICAL, PROCTOR
+## ClearanceOffice (the six central offices, Phase 1, plus DEPARTMENT for the Phase 2 task)
+LIBRARY, PROVOST_HALL, STUDENT_WELFARE, TREASURER, MEDICAL, PROCTOR, DEPARTMENT
+
+DEPARTMENT is never assigned to Staff.clearanceOffice. Departmental staff are scoped by departmentId.
 
 ## ClearanceOfficeStatus (one row per office per clearance application)
 PENDING, HEAD_PENDING, CLEARED, SENT_BACK, EDIT_REQUESTED, REJECTED
@@ -52,6 +55,9 @@ row, slice 3).
 
 ## OfficerFinding
 NO_DUE, DUE
+
+## ClearanceStatus (the clearance application as a whole; ApplicationStatus is for documents only)
+IN_PROGRESS, EDIT_REQUESTED, REJECTED, CLEARED
 
 ## Not stored (computed or UI-only)
 locked / current / completed phase display, "Due Exists", "Clearance Completed",
