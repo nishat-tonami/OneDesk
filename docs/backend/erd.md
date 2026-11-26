@@ -2,6 +2,11 @@
 
 Enum values are defined only in enums.md.
 
+Implemented as MySQL (db/schema.sql). Notation: @unique = UNIQUE column, `?` = nullable,
+@@unique([a, b]) = composite UNIQUE, Decimal = DECIMAL, Json = JSON, enums = MySQL ENUM(...)
+with the exact values from enums.md.
+Types: gpa DECIMAL(3,2), amount DECIMAL(10,2), challanDepositDate DATE, timestamps DATETIME.
+
 ## Slice 1: Identity and academics
 
 User: id, loginId @unique, passwordHash, role (Role enum), isActive, createdAt
@@ -17,7 +22,8 @@ StudentSemester: id, studentId, semesterId, gpa Decimal?, isResultFinalized (def
 Notice: id, title, message, publishedAt, createdById? (User)
 
 NOTE: Staff login IDs (e.g. HALL001) live in User.loginId. There is no separate staffId.
-NOTE: Seed upsert keys: User.loginId, Student.registrationNo, Department.code, Semester.level.
+NOTE: Seed uses INSERT ... ON DUPLICATE KEY UPDATE on these UNIQUE columns: User.loginId,
+  Student.registrationNo, Department.code, Semester.level.
 
 ### Rules enforced in code (slice 1)
 - CLEARANCE_OFFICER and CLEARANCE_HEAD must have Staff.clearanceOffice set.
@@ -52,6 +58,13 @@ DECISION: Status is IN_PROGRESS from submission. There is no draft status.
 - A student cannot submit a second active application of the same documentType (FR-1.8).
 - A CERTIFICATE application requires an approved clearance (FR-1.5).
 
+## Database constraints
+- Foreign keys use ON DELETE RESTRICT everywhere. Never CASCADE on Application or ActivityLog,
+  because the audit trail must not disappear.
+- CHECK (copies >= 1) on Application (MySQL 8.0.16+; otherwise enforce in code).
+- Index on Application (currentStage, status): every staff queue filters on these two columns.
+- Index on ActivityLog (applicationId, createdAt): the activity history page reads it in order.
+
 ## Open items (not locked)
 - Fee schedule: the Scrutiny Officer checks the amount against the expected fee (type, tier,
   copies). Where do fee rates live (FeeRate table or config)? Needs real SUST amounts.
@@ -60,4 +73,4 @@ DECISION: Status is IN_PROGRESS from submission. There is no draft status.
 - Refund handling after rejection.
 - List of supporting documents per document type.
 - Delivery Counter Officer scope (physical surrender tracking).
-- Confirm Transcript scope shape (from/to level).
+- Confirm Transcript scope shape (from/to level).  

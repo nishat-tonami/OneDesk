@@ -2,6 +2,8 @@
 
 Naming rule: UPPER_SNAKE_CASE in DB and API. Display labels live in the frontend.
 This file is the single source of truth for enum values.
+In MySQL each enum becomes an ENUM(...) column with these exact values. A new value is a
+schema change, so add it here first.
 
 ## Role
 STUDENT, CLEARANCE_OFFICER, CLEARANCE_HEAD, DEPT_CLEARANCE_OFFICER, DEPT_HEAD,
