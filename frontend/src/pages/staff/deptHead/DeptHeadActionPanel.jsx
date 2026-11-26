@@ -44,6 +44,16 @@ const terminalStatusConfig = {
     Approved: { label: 'Approved', className: 'border-[#BFE7CD] bg-[#EAF8EF] text-[#257A45]' },
     Rejected: { label: 'Rejected', className: 'border-[#F3C6C6] bg-[#FFF0F0] text-[#B13A3A]' },
     'Correction Requested': { label: 'Correction Requested', className: 'border-[#C8D9F5] bg-[#EEF4FF] text-[#2D68C4]' },
+    'Sent Back': { label: 'Sent Back', className: 'border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416]' },
+}
+
+function resolveTerminalStatus(request) {
+    if (!request) return null
+    if (terminalStatusConfig[request.deptHeadStatus]) return request.deptHeadStatus
+    if (request.returnInfo?.fromStage === 'dept-head' && request.returnInfo?.toStage === 'intake') {
+        return 'Sent Back'
+    }
+    return null
 }
 
 export default function DeptHeadActionPanel({ request, onAction }) {
@@ -51,7 +61,7 @@ export default function DeptHeadActionPanel({ request, onAction }) {
     const [note, setNote] = useState('')
     const [showConfirmModal, setShowConfirmModal] = useState(false)
 
-    const terminalStatus = terminalStatusConfig[request?.deptHeadStatus]
+    const terminalStatus = terminalStatusConfig[resolveTerminalStatus(request)]
 
     if (terminalStatus) {
         return (

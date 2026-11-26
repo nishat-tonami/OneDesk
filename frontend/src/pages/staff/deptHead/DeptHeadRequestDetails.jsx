@@ -6,10 +6,18 @@ import DeptHeadActionPanel from './DeptHeadActionPanel.jsx'
 import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
 import { getDeptHeadRequestById, updateDeptHeadRequest } from '../../../services/deptHeadRequestStore.js'
 
+const ACTION_SUCCESS_LABEL = {
+    approve: 'Application approved and forwarded to the Controller of Examinations Office.',
+    reject: 'Application rejected.',
+    sendBack: 'Application sent back to Application Verification.',
+    requestCorrection: 'Correction request sent to the student.',
+}
+
 export default function DeptHeadRequestDetails() {
     const { requestId } = useParams()
     const navigate = useNavigate()
     const [request, setRequest] = useState(null)
+    const [justActed, setJustActed] = useState(null)
 
     function refresh() {
         setRequest(getDeptHeadRequestById(requestId))
@@ -17,11 +25,13 @@ export default function DeptHeadRequestDetails() {
 
     useEffect(() => {
         refresh()
+        setJustActed(null)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [requestId])
 
     function handleAction(action, note) {
         updateDeptHeadRequest(requestId, action, note)
+        setJustActed(action)
         refresh()
     }
 
@@ -50,7 +60,14 @@ export default function DeptHeadRequestDetails() {
                 </button>
                 <RequestActivityLog request={request} />
             </div>
-
+            {justActed && (
+                <div className="mt-5 rounded-xl border border-[#BFE7CD] bg-[#EAF8EF] px-4 py-3">
+                    <p className="text-sm font-extrabold text-[#257A45]">
+                        {ACTION_SUCCESS_LABEL[justActed] || 'Action recorded.'}
+                    </p>
+                </div>
+            )}
+            
             {request.returnInfo?.toStage === 'dept-head' && !request.returnInfo?.resolved && (
                 <div className="mt-5 rounded-xl border border-[#F0D9A8] bg-[#FFF8EA] px-4 py-3">
                     <p className="text-xs font-black uppercase tracking-wide text-[#8A6416]">

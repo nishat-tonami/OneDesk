@@ -239,18 +239,31 @@ function sortNewestFirst(a, b) {
   return bTime - aTime
 }
 
-export function getClearanceRequests() {
+function baseClearanceRequests() {
   const overrides = readObject(CLEARANCE_OVERRIDES_KEY)
-  const currentStaff = getCurrentStaffUser()
-  const currentOffice = getClearanceOfficeByRole(currentStaff?.role)
-
-  let requests = getMockRequests()
+  return getMockRequests()
     .filter((request) => request.documentType === 'Clearance')
     .filter((request) => request.verificationStatus === 'Approved')
     .map((request) => applyOverride(request, overrides))
     .map(applySuperAdminOverride)
     .map(normalizeClearanceRequest)
-    .sort(sortNewestFirst)
+}
+
+function scopeToDepartment(requests, currentStaff, currentOffice) {
+  if (currentOffice?.key === 'department' && currentStaff?.departmentCode) {
+    // Department Officers/Heads are scoped to their own department only.
+    // This is an access-boundary filter, not a queue-status filter —
+    // it applies to both the queue list AND single-record lookup.
+    return requests.filter((request) => request.departmentCode === currentStaff.departmentCode)
+  }
+  return requests
+}
+
+export function getClearanceRequests() {
+  const currentStaff = getCurrentStaffUser()
+  const currentOffice = getClearanceOfficeByRole(currentStaff?.role)
+
+  let requests = scopeToDepartment(baseClearanceRequests(), currentStaff, currentOffice).sort(sortNewestFirst)
 
   if (currentOffice?.key === 'department' && currentOffice?.level === 'officer') {
     // Departmental Clearance Officers receive requests only after all six
@@ -266,16 +279,20 @@ export function getClearanceRequests() {
     })
   }
 
-  if (currentOffice?.key === 'department' && currentStaff?.departmentCode) {
-    // Department Officers/Heads are scoped to their own department only.
-    requests = requests.filter((request) => request.departmentCode === currentStaff.departmentCode)
-  }
-
   return requests
 }
 
 export function getClearanceRequestById(requestId) {
-  return getClearanceRequests().find((request) => request.id === requestId) || null
+  // Single-record lookup is deliberately NOT filtered by active-queue status
+  // (head-pending/no-due/etc.) — only by department scope. A request that
+  // just moved out of someone's active queue (e.g. status became
+  // 'edit-requested' after a Head's Request Correction) must still be
+  // fetchable, or every post-action refetch on that detail page returns null.
+  const currentStaff = getCurrentStaffUser()
+  const currentOffice = getClearanceOfficeByRole(currentStaff?.role)
+
+  const requests = scopeToDepartment(baseClearanceRequests(), currentStaff, currentOffice)
+  return requests.find((request) => request.id === requestId) || null
 }
 
 export function getMyClearanceOffice() {
@@ -452,14 +469,25 @@ export function updateClearanceRequest(requestId, action, note = '') {
 
   let activity
   if (isHead) {
+    const headActionLabel =
+      action === 'headAccept' ? 'Approved'
+        : action === 'headSendBack' ? 'Sent Back'
+          : action === 'headEditRequest' ? 'Edit Requested'
+            : 'Rejected'
+
+    const headToOffice =
+      action === 'headAccept' ? `${office.name} Clearance Completed`
+        : action === 'headEditRequest' ? 'Student'
+          : `${office.name} Clearance Officer`
+
     activity = createRequestActivityEntry({
       requestId: request.id,
       stage: `${office.name} Head Review`,
       office: office.office,
-      action: action === 'headAccept' ? 'Approved' : action === 'headSendBack' ? 'Sent Back' : 'Rejected',
+      action: headActionLabel,
       ...actor,
       fromOffice: `${office.name} Clearance Officer`,
-      toOffice: action === 'headAccept' ? `${office.name} Clearance Completed` : `${office.name} Clearance Officer`,
+      toOffice: headToOffice,
       remarks: actionRemarks(action, note.trim()),
       timestamp: actedAt,
     })
@@ -558,6 +586,43 @@ export function getClearanceOfficeSummary(request) {
     unit,
     permission: canCurrentOfficerAct(request),
   }
+}
+
+const HISTORY_CATEGORY_MAP = {
+  'No Due Recommended': 'Approved',
+  'Due': 'Due',
+  'Edit Requested': 'Edit Requested',
+  'Approved': 'Approved',
+  'Sent Back': 'Sent Back',
+  'Rejected': 'Rejected',
+}
+
+export function getClearanceStaffHistory() {
+  const currentStaff = getCurrentStaffUser()
+  if (!currentStaff?.id) return []
+
+  const currentOffice = getClearanceOfficeByRole(currentStaff?.role)
+  // History is not queue-filtered by status — it shows every action this
+  // staff member has ever recorded, regardless of the request's current
+  // stage. Only department scoping applies (real access boundary).
+  const requests = scopeToDepartment(baseClearanceRequests(), currentStaff, currentOffice)
+
+  const entries = []
+  requests.forEach((request) => {
+    (request.activityLog || []).forEach((activity) => {
+      if (activity.officerId && activity.officerId === currentStaff.id) {
+        entries.push({
+          ...activity,
+          requestId: request.id,
+          studentName: request.studentName,
+          studentId: request.studentId,
+          category: HISTORY_CATEGORY_MAP[activity.action] || 'Other',
+        })
+      }
+    })
+  })
+
+  return entries.sort((a, b) => Date.parse(b.timestamp || '') - Date.parse(a.timestamp || ''))
 }
 
 export function resetClearanceDemoActions() {

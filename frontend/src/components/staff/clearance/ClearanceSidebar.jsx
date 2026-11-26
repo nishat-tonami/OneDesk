@@ -1,4 +1,4 @@
-import { Bell, ClipboardCheck, Home, LogOut, UserRound } from 'lucide-react'
+import { Bell, ClipboardCheck, History, Home, LogOut, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { getCurrentStaffUser } from '../../../services/mockAuth.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
@@ -19,17 +19,19 @@ export default function ClearanceSidebar({ onLogout }) {
     ? [
       { label: 'Dashboard', to: '/staff/clearance/dashboard', icon: Home, matchStatus: undefined },
       { label: 'Clearance Applications', to: APPLICATIONS_PATH, icon: ClipboardCheck, matchStatus: undefined },
+      { label: 'History', to: '/staff/clearance/history', icon: History, matchStatus: undefined },
       { label: 'Notices', to: '/staff/clearance/notices', icon: Bell, matchStatus: undefined },
       { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound, matchStatus: undefined },
     ]
     : [
       { label: 'Dashboard', to: '/staff/clearance/dashboard', icon: Home, matchStatus: undefined },
       { label: 'Clearance Applications', to: APPLICATIONS_PATH, icon: ClipboardCheck, matchStatus: null },
-      { label: 'Action Required', to: `${APPLICATIONS_PATH}?status=returned`, icon: Bell, matchStatus: 'returned' },
+      { label: 'Action Required', to: '/staff/clearance/action-required', icon: Bell, matchStatus: undefined },
+      { label: 'History', to: '/staff/clearance/history', icon: History, matchStatus: undefined },
       { label: 'Notices', to: '/staff/clearance/notices', icon: Bell, matchStatus: undefined },
       { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound, matchStatus: undefined },
     ]
-
+    
   function isItemActive({ to, matchStatus }) {
     // Plain items (Dashboard, Notices, Profile) match on pathname alone.
     if (matchStatus === undefined) return location.pathname === to
