@@ -116,11 +116,25 @@ export function getDeptHeadActionRequiredRequests(documentType) {
 }
 
 export function getDeptHeadRequestById(requestId) {
-    const all = [
-        ...getDeptHeadRequests(),
-        ...getDeptHeadActionRequiredRequests(),
+    const overrides = readObject(DEPT_HEAD_ACTIONS_KEY)
+
+    const combined = [
+        ...readArray(STUDENT_REQUESTS_KEY),
+        ...applicationVerificationDemoRequests,
+        ...deptHeadDemoRequests,
     ]
-    return all.find((request) => request.id === requestId) || null
+        .filter((request) => DOC_TYPES_HANDLED.includes(request.documentType))
+        .map(normalizeStudentRequest)
+        .map((request) => applyOverride(request, overrides))
+        .map(applySuperAdminOverride)
+
+    const deduped = Array.from(new Map(combined.map((request) => [request.id, request])).values())
+
+    return (
+        deduped.find(
+            (request) => request.id === requestId && request.departmentCode === DEPARTMENT_CODE,
+        ) || null
+    )
 }
 
 function buildForwardedStages() {

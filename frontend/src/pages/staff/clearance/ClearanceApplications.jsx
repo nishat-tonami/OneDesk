@@ -9,58 +9,23 @@ import {
   updateClearanceRequest,
 } from '../../../services/clearanceRequestStore.js'
 
-function statusCategory(request, office) {
+// The live queue is a pending-only inbox for every role now — items
+// already actioned, returned, or due live in History / Action Required
+// instead. This applies to officers and heads alike.
+function isActionablePending(request, office) {
   const unit = request.clearanceUnits?.find((item) => item.key === office?.key)
-  const status = unit?.status || 'pending'
-
-  if (office?.level === 'head') {
-    if (status === 'head-pending') return 'pending'
-    if (status === 'edit-requested') return 'edit-requested'
-    if (status === 'head-rejected') return 'sent-back'
-    if (status === 'approved') return 'approved'
-    return 'other'
-  }
-
-  if (status === 'pending') return 'pending'
-  if (status === 'due') return 'due'
-  if (status === 'edit-requested') return 'edit-requested'
-  if (status === 'head-rejected') return 'returned'
-  if (status === 'no-due') return 'head-pending'
-  return 'other'
-}
-
-function statusFilterOptions(isHead = false) {
-  if (isHead) {
-    return [
-      { value: 'pending', label: 'Pending' },
-      { value: 'edit-requested', label: 'Edit Requested' },
-      { value: 'sent-back', label: 'Sent Back' },
-      { value: 'approved', label: 'Approved' },
-      { value: 'all', label: 'All Applications' },
-    ]
-  }
-
-  return [
-    { value: 'pending', label: 'Pending' },
-    { value: 'due', label: 'Due' },
-    { value: 'edit-requested', label: 'Edit Requested' },
-    { value: 'returned', label: 'Returned' },
-    { value: 'head-pending', label: 'Head Pending' },
-    { value: 'all', label: 'All Applications' },
-  ]
+  if (!unit) return false
+  return office?.level === 'head' ? unit.status === 'head-pending' : unit.status === 'pending'
 }
 
 export default function ClearanceApplications() {
   const [requests, setRequests] = useState([])
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('pending')
   const [departmentFilter, setDepartmentFilter] = useState('all')
 
   const staffUser = getCurrentStaffUser()
   const currentOffice = getClearanceOfficeByRole(staffUser?.role)
   const isDepartmentRole = currentOffice?.key === 'department'
-  const isOfficeHead = currentOffice?.level === 'head'
-  const filterOptions = statusFilterOptions(isOfficeHead)
 
   const hideDepartmentColumn =
     currentOffice?.key === 'do' ||
@@ -86,10 +51,7 @@ export default function ClearanceApplications() {
     const value = query.trim().toLowerCase()
 
     return requests.filter((request) => {
-      const matchesStatus =
-        statusFilter === 'all' || statusCategory(request, currentOffice) === statusFilter
-
-      if (!matchesStatus) return false
+      if (!isActionablePending(request, currentOffice)) return false
 
       const matchesDepartment =
         !isDepartmentRole ||
@@ -103,7 +65,7 @@ export default function ClearanceApplications() {
         .toLowerCase()
         .includes(value)
     })
-  }, [currentOffice, departmentFilter, isDepartmentRole, query, requests, statusFilter])
+  }, [currentOffice, departmentFilter, isDepartmentRole, query, requests])
 
   return (
     <StaffLayout
@@ -123,9 +85,6 @@ export default function ClearanceApplications() {
           query={query}
           onQueryChange={setQuery}
           searchPlaceholder="Search by request ID, student or department"
-          filterValue={statusFilter}
-          onFilterChange={setStatusFilter}
-          filterOptions={filterOptions}
         />
 
         <p className="self-end text-xs font-bold text-muted">
