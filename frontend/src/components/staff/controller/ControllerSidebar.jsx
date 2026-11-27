@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import Logo from '../../Logo.jsx'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 
 const navItems = [
   { label: 'Dashboard', to: '/staff/controller/dashboard', icon: Home },
@@ -42,10 +42,9 @@ export default function ControllerSidebar({ onLogout }) {
             key={to}
             to={to}
             className={({ isActive }) =>
-              `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-                isActive
-                  ? 'bg-[#3472CF] text-white'
-                  : 'text-white/70 hover:bg-white/8 hover:text-white'
+              `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive
+                ? 'bg-[#3472CF] text-white'
+                : 'text-white/70 hover:bg-white/8 hover:text-white'
               }`
             }
           >

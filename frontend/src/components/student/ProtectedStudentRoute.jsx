@@ -1,12 +1,11 @@
 import { Navigate } from 'react-router-dom'
-import { getCurrentUser } from '../../services/mockAuth.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { getCurrentUser } from '../../services/session.js'
 
 export default function ProtectedStudentRoute({ children }) {
-  const user = getCurrentUser()
-
-  if (!user) {
-    return <Navigate to="/login" replace />
+  const { user, loggingOut } = useAuth()
+  if (!user || !getCurrentUser()) {
+    return loggingOut ? null : <Navigate to="/login" replace />
   }
-
   return children
 }

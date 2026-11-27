@@ -10,7 +10,7 @@ import {
   University,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { getCurrentUser } from '../services/mockAuth.js'
+import { getCurrentUser } from '../services/session.js'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
 import FeatureCard from '../components/FeatureCard.jsx'

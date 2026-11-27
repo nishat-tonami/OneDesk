@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getCurrentUser, logoutMockUser } from '../services/mockAuth.js'
+import { getCurrentUser, logoutMockUser } from '../services/session.js'
 import Logo from './Logo.jsx'
 
 const navItems = [
@@ -24,14 +24,14 @@ export default function Navbar() {
   const currentUser = getCurrentUser()
 
   function handleLogout() {
-  logoutMockUser()
-  setAccountOpen(false)
-  navigate('/', { replace: true })
+    logoutMockUser()
+    setAccountOpen(false)
+    navigate('/', { replace: true })
 
-  setTimeout(() => {
-    window.scrollTo(0, 0)
-  }, 0)
-}
+    setTimeout(() => {
+      window.scrollTo(0, 0)
+    }, 0)
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-white/95 backdrop-blur-xl">
@@ -68,9 +68,8 @@ export default function Navbar() {
 
                 <ChevronDown
                   size={15}
-                  className={`text-[#718096] transition-transform ${
-                    accountOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`text-[#718096] transition-transform ${accountOpen ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
 

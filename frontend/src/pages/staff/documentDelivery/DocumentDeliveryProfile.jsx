@@ -1,6 +1,6 @@
 import { Building2, IdCard, ShieldCheck, UserRound } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 
 export default function DocumentDeliveryProfile() {
     const user = getCurrentStaffUser()

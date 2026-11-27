@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import ClearanceRequestTable from '../../../components/staff/clearance/ClearanceRequestTable.jsx'
 import AdminSearchFilterBar from '../../../components/staff/AdminSearchFilterBar.jsx'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 import {
   getClearanceRequests,

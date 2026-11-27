@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import StatusBadge from '../../components/student/StatusBadge.jsx'
-import { getCurrentUser } from '../../services/mockAuth.js'
+import { getCurrentUser } from '../../services/session.js'
 import { getMockRequests } from '../../services/mockRequestStore.js'
 
 function displayApplicationType(request) {
@@ -125,11 +125,10 @@ export default function MyRequests() {
                     </div>
 
                     <div className="min-w-0">
-                      <p className={`text-xs font-bold ${
-                        request.expectedDeliveryDate && !isClearance
+                      <p className={`text-xs font-bold ${request.expectedDeliveryDate && !isClearance
                           ? 'text-ink'
                           : 'text-[#8793A3]'
-                      }`}>
+                        }`}>
                         {displayExpectedDelivery(request)}
                       </p>
                     </div>

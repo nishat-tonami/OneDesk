@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
-import { getCurrentStaffUser } from '../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../services/session.js'
 import StatusBadge from '../../components/student/StatusBadge.jsx'
 import {
     staffRequests,

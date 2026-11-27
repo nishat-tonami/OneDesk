@@ -1,6 +1,6 @@
 import { Building2, IdCard, UserRound } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 
 export default function ClearanceProfile() {
