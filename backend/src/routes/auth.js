@@ -6,10 +6,26 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 const DUMMY_HASH = bcrypt.hashSync('dummy', 10);
-const publicUser = (u) => ({
-    id: u.id, loginId: u.login_id, name: u.name, role: u.role,
-    departmentId: u.department_id, clearanceOffice: u.clearance_office,
-});
+
+async function getProfile(userId) {
+    const [rows] = await pool.query(
+        `SELECT u.id, u.login_id, u.name, u.email, u.role, u.designation,
+            u.department_id, u.clearance_office,
+            d.code AS department_code, d.name AS department_name,
+            s.session_year, s.current_semester, s.phone
+     FROM users u
+     LEFT JOIN departments d ON d.id = u.department_id
+     LEFT JOIN students s ON s.user_id = u.id
+     WHERE u.id = ?`, [userId]);
+    const r = rows[0];
+    return {
+        id: r.id, loginId: r.login_id, name: r.name, email: r.email, role: r.role,
+        designation: r.designation, departmentId: r.department_id,
+        departmentCode: r.department_code, departmentName: r.department_name,
+        clearanceOffice: r.clearance_office,
+        session: r.session_year, semester: r.current_semester, phone: r.phone,
+    };
+}
 
 router.post('/login', async (req, res, next) => {
     try {
@@ -26,11 +42,14 @@ router.post('/login', async (req, res, next) => {
             httpOnly: true, sameSite: 'lax',
             secure: process.env.NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000,
         });
-        res.json(publicUser(user));
+        res.json(await getProfile(user.id));
     } catch (e) { next(e); }
 });
 
 router.post('/logout', (_req, res) => { res.clearCookie('token'); res.json({ ok: true }); });
-router.get('/me', requireAuth, (req, res) => res.json(publicUser(req.user)));
+
+router.get('/me', requireAuth, async (req, res, next) => {
+    try { res.json(await getProfile(req.user.id)); } catch (e) { next(e); }
+});
 
 export default router;

@@ -1,6 +1,6 @@
 import { Bell, ClipboardCheck, History, Home, LogOut, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 
 const APPLICATIONS_PATH = '/staff/clearance/applications'
@@ -31,7 +31,7 @@ export default function ClearanceSidebar({ onLogout }) {
       { label: 'Notices', to: '/staff/clearance/notices', icon: Bell, matchStatus: undefined },
       { label: 'Profile', to: '/staff/clearance/profile', icon: UserRound, matchStatus: undefined },
     ]
-    
+
   function isItemActive({ to, matchStatus }) {
     // Plain items (Dashboard, Notices, Profile) match on pathname alone.
     if (matchStatus === undefined) return location.pathname === to

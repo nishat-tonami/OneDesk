@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom'
 import Logo from '../../components/Logo.jsx'
 import StudentSidebar from '../../components/student/StudentSidebar.jsx'
 import NotificationBell from '../../components/student/NotificationBell.jsx'
-import { getCurrentUser, logoutMockUser } from '../../services/mockAuth.js'
+import { getCurrentUser, logoutMockUser } from '../../services/session.js'
 
 function getGreeting() {
   const hour = new Date().getHours()
@@ -203,60 +203,60 @@ export default function StudentDashboard() {
           </div>
 
         </main>
-          {showSupportModal && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1B33]/45 px-4"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setShowSupportModal(false)
-              }}
-            >
-              <div className="w-full max-w-md rounded-2xl border border-[#DDE6F3] bg-white shadow-2xl">
-                <div className="flex items-start justify-between gap-4 border-b border-[#EDF1F6] px-6 py-5">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">Support</p>
-                    <h2 className="mt-1 text-xl font-black text-ink">Need help with OneDesk?</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSupportModal(false)}
-                    className="h-9 w-9 rounded-xl border border-[#DDE6F3] text-lg font-bold text-[#66758A] hover:bg-[#F5F8FD]"
-                    aria-label="Close support modal"
-                  >
-                    ×
-                  </button>
+        {showSupportModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1B33]/45 px-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setShowSupportModal(false)
+            }}
+          >
+            <div className="w-full max-w-md rounded-2xl border border-[#DDE6F3] bg-white shadow-2xl">
+              <div className="flex items-start justify-between gap-4 border-b border-[#EDF1F6] px-6 py-5">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.15em] text-primary">Support</p>
+                  <h2 className="mt-1 text-xl font-black text-ink">Need help with OneDesk?</h2>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSupportModal(false)}
+                  className="h-9 w-9 rounded-xl border border-[#DDE6F3] text-lg font-bold text-[#66758A] hover:bg-[#F5F8FD]"
+                  aria-label="Close support modal"
+                >
+                  ×
+                </button>
+              </div>
 
-                <div className="px-6 py-6">
-                  <p className="text-sm leading-6 text-[#536176]">
-                    Kindly send an email to{' '}
-                    <a
-                      href="mailto:onedesk@sust.edu"
-                      className="font-extrabold text-primary hover:underline"
-                    >
-                      onedesk@sust.edu
-                    </a>{' '}
-                    describing your issue.
-                  </p>
-                </div>
-
-                <div className="flex justify-end gap-3 border-t border-[#EDF1F6] px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowSupportModal(false)}
-                    className="h-10 rounded-xl border border-[#DDE6F3] px-4 text-sm font-bold text-[#56657A] hover:bg-[#F5F8FD]"
-                  >
-                    Close
-                  </button>
+              <div className="px-6 py-6">
+                <p className="text-sm leading-6 text-[#536176]">
+                  Kindly send an email to{' '}
                   <a
-                    href="mailto:onedesk@sust.edu?subject=OneDesk Support"
-                    className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-extrabold text-white hover:opacity-90"
+                    href="mailto:onedesk@sust.edu"
+                    className="font-extrabold text-primary hover:underline"
                   >
-                    Email Support
-                  </a>
-                </div>
+                    onedesk@sust.edu
+                  </a>{' '}
+                  describing your issue.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-3 border-t border-[#EDF1F6] px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => setShowSupportModal(false)}
+                  className="h-10 rounded-xl border border-[#DDE6F3] px-4 text-sm font-bold text-[#56657A] hover:bg-[#F5F8FD]"
+                >
+                  Close
+                </button>
+                <a
+                  href="mailto:onedesk@sust.edu?subject=OneDesk Support"
+                  className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-extrabold text-white hover:opacity-90"
+                >
+                  Email Support
+                </a>
               </div>
             </div>
-          )}
+          </div>
+        )}
       </div>
     </div>
   )

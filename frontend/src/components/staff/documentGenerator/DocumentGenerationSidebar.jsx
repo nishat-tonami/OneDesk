@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import Logo from '../../Logo.jsx'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 
 const navItems = [
     { label: 'Dashboard', to: '/staff/document-generation', icon: Home },

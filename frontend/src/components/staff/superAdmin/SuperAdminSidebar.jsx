@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 
 const applicationItems = [
   { label: 'Clearance Applications', to: '/staff/super-admin/clearance', icon: ClipboardCheck },
@@ -47,8 +47,7 @@ export default function SuperAdminSidebar({ onLogout }) {
         <NavLink
           to="/staff/super-admin/dashboard"
           className={({ isActive }) =>
-            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-              isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
             }`
           }
         >
@@ -60,11 +59,10 @@ export default function SuperAdminSidebar({ onLogout }) {
           <button
             type="button"
             onClick={() => setApplicationsOpen((open) => !open)}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-              isApplicationRoute
+            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isApplicationRoute
                 ? 'bg-white/10 text-white'
                 : 'text-white/70 hover:bg-white/8 hover:text-white'
-            }`}
+              }`}
           >
             <Files size={18} />
             <span className="flex-1 text-left">Applications</span>
@@ -81,10 +79,9 @@ export default function SuperAdminSidebar({ onLogout }) {
                   key={to}
                   to={to}
                   className={({ isActive }) =>
-                    `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-bold transition-colors ${
-                      isActive
-                        ? 'bg-white/14 text-white'
-                        : 'text-white/65 hover:bg-white/8 hover:text-white'
+                    `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-bold transition-colors ${isActive
+                      ? 'bg-white/14 text-white'
+                      : 'text-white/65 hover:bg-white/8 hover:text-white'
                     }`
                   }
                 >
@@ -99,8 +96,7 @@ export default function SuperAdminSidebar({ onLogout }) {
         <NavLink
           to="/staff/super-admin/notices"
           className={({ isActive }) =>
-            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-              isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
             }`
           }
         >
@@ -111,8 +107,7 @@ export default function SuperAdminSidebar({ onLogout }) {
         <NavLink
           to="/staff/super-admin/profile"
           className={({ isActive }) =>
-            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${
-              isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+            `w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-colors ${isActive ? 'bg-[#3472CF] text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
             }`
           }
         >

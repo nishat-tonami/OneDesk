@@ -9,67 +9,42 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import Logo from '../components/Logo.jsx'
-import {
-  getCurrentUser,
-  getCurrentStaffUser,
-  getStaffHomePath,
-  loginWithMockCredentials,
-} from '../services/mockAuth.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { getHomePath } from '../services/session.js'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const { user, loading, login } = useAuth()
 
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (getCurrentUser()) {
-      navigate('/student/dashboard', { replace: true })
-      return
-    }
+    if (!loading && user) navigate(getHomePath(user), { replace: true })
+  }, [loading, user, navigate])
 
-    const staffUser = getCurrentStaffUser()
+  async function handleSubmit(event) {
 
-    if (staffUser) {
-      navigate(getStaffHomePath(staffUser), { replace: true })
-    }
-  }, [navigate])
-
-  function handleSubmit(event) {
     event.preventDefault()
     setError('')
 
-    if (!loginId.trim()) {
-      setError('Login ID is required.')
-      return
+    if (!loginId.trim()) { setError('Login ID is required.'); return }
+    if (!password) { setError('Password is required.'); return }
+
+    setSubmitting(true)
+    try {
+      const loggedIn = await login(loginId.trim(), password)
+      navigate(getHomePath(loggedIn), { replace: true })
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not reach the server.')
+    } finally {
+      setSubmitting(false)
     }
-
-    if (!password) {
-      setError('Password is required.')
-      return
-    }
-
-    const result = loginWithMockCredentials(
-      loginId.trim(),
-      password,
-    )
-
-    if (!result.success) {
-      setError(result.message)
-      return
-    }
-
-    if (result.userType === 'student') {
-      navigate('/student/dashboard', { replace: true })
-      return
-    }
-
-    navigate(getStaffHomePath(result.user), { replace: true })
   }
-
   return (
     <div className="min-h-screen bg-[#F5F8FD] text-ink">
 
@@ -94,14 +69,8 @@ export default function LoginPage() {
       </header>
 
 
-      {/* =========================================================
-          MAIN LOGIN AREA
-      ========================================================= */}
-      <main className="min-h-[calc(100vh-80px)] grid lg:grid-cols-2">
 
-        {/* =======================================================
-            LEFT SIDE
-        ======================================================= */}
+      <main className="min-h-[calc(100vh-80px)] grid lg:grid-cols-2">
         <section className="hidden lg:flex bg-[#1F477F] text-white">
           <div className="w-full max-w-[680px] mx-auto px-12 xl:px-20 flex items-center">
 
@@ -294,9 +263,10 @@ export default function LoginPage() {
               {/* LOGIN BUTTON */}
               <button
                 type="submit"
-                className="w-full h-[60px] rounded-xl bg-[#2D68C4] text-white text-[16px] font-bold hover:bg-[#255CAF] active:bg-[#214F99] transition-colors"
+                disabled={submitting}
+                className="w-full h-[60px] rounded-xl bg-[#2D68C4] text-white text-[16px] font-bold hover:bg-[#255CAF] active:bg-[#214F99] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Login
+                {submitting ? 'Signing in...' : 'Login'}
               </button>
 
             </form>

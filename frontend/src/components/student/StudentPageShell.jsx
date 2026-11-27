@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Logo from '../Logo.jsx'
 import StudentSidebar from './StudentSidebar.jsx'
 import NotificationBell from './NotificationBell.jsx'
-import { getCurrentUser, logoutMockUser } from '../../services/mockAuth.js'
+import { getCurrentUser, logoutMockUser } from '../../services/session.js'
 
 export default function StudentPageShell({
   title,
@@ -15,17 +15,17 @@ export default function StudentPageShell({
   const user = getCurrentUser()
 
   function handleLogout() {
-  logoutMockUser()
-  navigate('/', { replace: true })
+    logoutMockUser()
+    navigate('/', { replace: true })
 
-  setTimeout(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: 'auto',
-    })
-  }, 0)
-}
+    setTimeout(() => {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: 'auto',
+      })
+    }, 0)
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F8FD] lg:flex">

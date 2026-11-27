@@ -1,5 +1,5 @@
 import { clearanceAuthorities, mockStudent } from '../data/mockData.js'
-import { getCurrentStaffUser } from './mockAuth.js'
+import { getCurrentStaffUser } from './session.js'
 import { createRequestActivityEntry } from './requestActivity.js'
 import { getMockRequests } from './mockRequestStore.js'
 import { applySuperAdminOverride } from './superAdminOverrides.js'

@@ -5,7 +5,7 @@ import StaffSidebar from '../components/staff/StaffSidebar.jsx'
 import ControllerSidebar from '../components/staff/controller/ControllerSidebar.jsx'
 import ClearanceSidebar from '../components/staff/clearance/ClearanceSidebar.jsx'
 import SuperAdminSidebar from '../components/staff/superAdmin/SuperAdminSidebar.jsx'
-import { getCurrentStaffUser, logoutMockUser } from '../services/mockAuth.js'
+import { getCurrentStaffUser, logoutMockUser } from '../services/session.js'
 import { isClearanceRole } from '../services/clearanceConfig.js'
 
 export default function StaffLayout({

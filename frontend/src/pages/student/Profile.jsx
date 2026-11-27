@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
-import { getCurrentUser } from '../../services/mockAuth.js'
+import { getCurrentUser } from '../../services/session.js'
 
 const PROFILE_PHOTO_URL = '/user.png'
 const SIGNATURE_URL = '/signature.jpg'
@@ -130,11 +130,10 @@ export default function Profile() {
                     value={email}
                     readOnly={!editing}
                     onChange={(event) => setEmail(event.target.value)}
-                    className={`w-full h-12 rounded-xl border pl-11 pr-4 text-sm outline-none transition ${
-                      editing
+                    className={`w-full h-12 rounded-xl border pl-11 pr-4 text-sm outline-none transition ${editing
                         ? 'border-[#DDE6F3] bg-white focus:border-primary focus:ring-4 focus:ring-primary/8'
                         : 'border-[#E1E7F0] bg-[#F7F9FC] text-[#526071]'
-                    }`}
+                      }`}
                   />
                 </div>
               </label>
@@ -148,11 +147,10 @@ export default function Profile() {
                     value={phone}
                     readOnly={!editing}
                     onChange={(event) => setPhone(event.target.value)}
-                    className={`w-full h-12 rounded-xl border pl-11 pr-4 text-sm outline-none transition ${
-                      editing
+                    className={`w-full h-12 rounded-xl border pl-11 pr-4 text-sm outline-none transition ${editing
                         ? 'border-[#DDE6F3] bg-white focus:border-primary focus:ring-4 focus:ring-primary/8'
                         : 'border-[#E1E7F0] bg-[#F7F9FC] text-[#526071]'
-                    }`}
+                      }`}
                   />
                 </div>
               </label>

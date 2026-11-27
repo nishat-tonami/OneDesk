@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import AdminSearchFilterBar from '../../../components/staff/AdminSearchFilterBar.jsx'
 import { getClearanceStaffHistory } from '../../../services/clearanceRequestStore.js'
-import { getCurrentStaffUser } from '../../../services/mockAuth.js'
+import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 
 function getFilterOptions(isHead) {

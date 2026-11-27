@@ -1,7 +1,7 @@
 import { FileWarning } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
-import { getCurrentUser } from '../../services/mockAuth.js'
+import { getCurrentUser } from '../../services/session.js'
 import { getMockRequests } from '../../services/mockRequestStore.js'
 
 export default function ActionRequired() {
