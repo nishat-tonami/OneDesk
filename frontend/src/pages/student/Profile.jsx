@@ -7,7 +7,8 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
-import { getCurrentUser } from '../../services/session.js'
+import client from '../../services/api/client'
+import { getCurrentUser, setSessionUser } from '../../services/session.js'
 
 const PROFILE_PHOTO_URL = '/user.png'
 const SIGNATURE_URL = '/signature.jpg'
@@ -18,15 +19,46 @@ export default function Profile() {
   const [email, setEmail] = useState(user?.email || '')
   const [phone, setPhone] = useState(user?.phone || '')
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSave(event) {
+  function toggleEditing() {
+    if (editing) {
+      // Cancel: put back the saved values and clear any error.
+      setEmail(user?.email || '')
+      setPhone(user?.phone || '')
+      setError('')
+    }
+    setEditing((value) => !value)
+  }
+
+  async function handleSave(event) {
     event.preventDefault()
-    setEditing(false)
-    setSaved(true)
+    setError('')
 
-    window.setTimeout(() => {
-      setSaved(false)
-    }, 2500)
+    // Send only what changed; the server accepts just email and phone.
+    const changes = {}
+    if (email !== (user?.email || '')) changes.email = email
+    if (phone !== (user?.phone || '')) changes.phone = phone
+    if (Object.keys(changes).length === 0) {
+      setEditing(false)
+      return
+    }
+
+    setSaving(true)
+    try {
+      const res = await client.patch('/profile', changes)
+      setSessionUser(res.data) // keeps the rest of the app in sync until the next reload
+      setEmail(res.data.email || '')
+      setPhone(res.data.phone || '')
+      setEditing(false)
+      setSaved(true)
+      window.setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save your changes. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const readOnlyInput = 'mt-2 w-full h-12 rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 text-sm font-bold text-[#526071]'
@@ -40,7 +72,13 @@ export default function Profile() {
       {saved && (
         <div className="mb-5 rounded-xl border border-[#CDE8D9] bg-[#F0FAF4] px-4 py-3 flex items-center gap-3 text-sm font-bold text-[#27774E]">
           <CheckCircle2 size={18} />
-          Profile changes saved for this demo.
+          Profile changes saved.
+        </div>
+      )}
+
+      {error && (
+        <div className="mb-5 rounded-xl border border-[#F1CFCF] bg-[#FFF5F5] px-4 py-3 text-sm font-bold text-[#B42318]">
+          {error}
         </div>
       )}
 
@@ -57,7 +95,7 @@ export default function Profile() {
 
           <button
             type="button"
-            onClick={() => setEditing((value) => !value)}
+            onClick={toggleEditing}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-soft text-primary text-xs font-extrabold"
           >
             <Pencil size={15} />
@@ -172,10 +210,11 @@ export default function Profile() {
             <div className="mt-5 flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_10px_24px_rgba(45,104,196,0.20)]"
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold shadow-[0_10px_24px_rgba(45,104,196,0.20)] disabled:opacity-60"
               >
                 <Save size={16} />
-                Save Changes
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           )}

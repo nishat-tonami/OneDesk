@@ -1,25 +1,35 @@
 import { Bell } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { notices } from '../../data/mockData.js'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useNotices } from '../../hooks/useNotices.js'
 
-const READ_KEY = 'onedesk_demo_notifications_read'
+// Lives outside the component so the badge stays cleared while the student moves
+// between pages (each page mounts its own bell). It resets on a full page reload.
+let seenThisSession = false
 
 export default function NotificationBell() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { notices } = useNotices()
   const [open, setOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(() =>
-    localStorage.getItem(READ_KEY) === 'true' ? 0 : notices.length,
-  )
+  const [seen, setSeen] = useState(seenThisSession)
+  const unreadCount = seen ? 0 : notices.length
+
+  function markSeen() {
+    seenThisSession = true
+    setSeen(true)
+  }
+
+  // Opening the Notices page counts as reading them.
+  useEffect(() => {
+    if (pathname === '/student/notices') markSeen()
+  }, [pathname])
 
   function toggleNotifications() {
     const nextOpen = !open
     setOpen(nextOpen)
 
-    if (nextOpen && unreadCount > 0) {
-      localStorage.setItem(READ_KEY, 'true')
-      setUnreadCount(0)
-    }
+    if (nextOpen) markSeen()
   }
 
   return (

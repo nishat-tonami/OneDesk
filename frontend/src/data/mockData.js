@@ -18,30 +18,6 @@ export const mockStudent = {
   degree: 'Bachelor of Science (Engineering)',
 }
 
-export const notices = [
-  {
-    id: 1,
-    title: 'Document collection hours',
-    message: 'Academic documents marked Ready for Collection can be collected from the responsible office between 10:00 AM and 3:00 PM.',
-    date: '10 Aug 2026',
-    type: 'notice',
-  },
-  {
-    id: 2,
-    title: 'Transcript request update',
-    message: 'Transcript applications pass through application scrutiny, document preparation, verification, authorization and delivery before collection.',
-    date: '09 Aug 2026',
-    type: 'notice',
-  },
-  {
-    id: 3,
-    title: 'Keep your profile information updated',
-    message: 'Please make sure your email and contact information are correct before submitting a new request.',
-    date: '07 Aug 2026',
-    type: 'notice',
-  },
-]
-
 // Professional processing stages used for Certificate, Transcript and Grade Sheet.
 export const documentProcessingStages = [
   {
@@ -1277,8 +1253,8 @@ export const documentTypes = [
 export const dashboardStats = {
   activeRequests: requests.filter((request) => request.status === 'In Progress').length,
   readyForCollection: requests.filter((request) => request.status === 'Ready for Collection').length,
-  totalRequests: requests.length,
-  unreadNotices: notices.length,
+  totalRequests: requests.length
+
 }
 
 // Existing staff-dashboard mock data is kept for compatibility until the staff workflow is rebuilt.
