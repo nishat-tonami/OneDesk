@@ -1,8 +1,10 @@
 import { Bell, CalendarDays, Megaphone } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import { notices } from '../../../data/mockData.js'
+import { useNotices } from '../../../hooks/useNotices.js'
 
 export default function SuperAdminNotices() {
+  const { notices, loading, error } = useNotices()
+
   return (
     <StaffLayout
       eyebrow="System Administration"
@@ -14,7 +16,7 @@ export default function SuperAdminNotices() {
           <div className="border-b border-[#EDF1F6] px-5 py-5 sm:px-6">
             <p className="text-sm font-extrabold text-ink">All Notices</p>
             <p className="mt-1 text-xs text-muted">
-              {notices.length} notice{notices.length === 1 ? '' : 's'} shown
+              {loading ? 'Loading notices...' : error ? 'Could not load notices' : `${notices.length} notice${notices.length === 1 ? '' : 's'} shown`}
             </p>
           </div>
 
