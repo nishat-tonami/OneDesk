@@ -23,6 +23,7 @@ import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
 import DocumentInstructions from './pages/student/documents/DocumentInstructions.jsx'
 import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
 import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
+import StudentClearanceDetails from './pages/student/StudentClearanceDetails.jsx'
 import ClearanceActionHistory from './pages/staff/clearance/ClearanceActionHistory.jsx'
 import ClearanceActionRequired from './pages/staff/clearance/ClearanceActionRequired.jsx'
 import DocumentForm from './pages/student/documents/DocumentForm.jsx'
@@ -201,6 +202,15 @@ export default function App() {
         element={
           <StudentRoute>
             <ClearanceApplication />
+          </StudentRoute>
+        }
+      />
+
+      <Route
+        path="/student/requests/clearance/:id"
+        element={
+          <StudentRoute>
+            <StudentClearanceDetails />
           </StudentRoute>
         }
       />

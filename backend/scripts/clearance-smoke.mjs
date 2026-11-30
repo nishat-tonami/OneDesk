@@ -1,12 +1,3 @@
-// backend/scripts/clearance-smoke.mjs
-// End-to-end check of the clearance API against the seeded demo accounts.
-//
-//   1. npm run db:reset          (fresh seed: the test needs untouched demo data)
-//   2. npm run dev               (backend running)
-//   3. node scripts/clearance-smoke.mjs
-//
-// It creates clearance applications for the demo students, so re-run db:reset
-// before running it again. Set BASE_URL if the backend is not on localhost:4000.
 const BASE = process.env.BASE_URL ?? 'http://localhost:4000/api';
 const PASSWORD = 'demo123';
 
@@ -78,13 +69,13 @@ async function headApprove(office, taskId) {
 }
 
 // ---------------------------------------------------------------------
-console.log('\n[1] Student B (CSE, non-residential): happy path');
+console.log('\n[1] Student B (CSE, non-residential, still needs the Provost office): happy path');
 // ---------------------------------------------------------------------
 let r = await s['2022831102']('POST', '/clearance');
 check('submit returns 201', r.status === 201, JSON.stringify(r));
 const b = r.data;
-check('non-residential student gets 5 tasks', b.tasks?.length === 5);
-check('no PROVOST_HALL task for a non-residential student', !taskOf(b, 'PROVOST_HALL'));
+check('a non-residential student also gets all 6 tasks (a hall seat is allotted to every student)', b.tasks?.length === 6);
+check('the PROVOST_HALL task exists for a non-residential student', !!taskOf(b, 'PROVOST_HALL'));
 
 r = await s['2022831102']('POST', '/clearance');
 check('second active clearance is blocked (409)', r.status === 409, JSON.stringify(r));
@@ -94,7 +85,7 @@ check('student with an approved clearance cannot apply again (409)', r.status ==
 r = await s['2022831102']('GET', '/clearance/mine');
 const bTasks = r.data[0].tasks;
 const libTaskId = bTasks.find((t) => t.office === 'LIBRARY').id;
-check('GET /mine lists the application with 5 tasks', r.data.length === 1 && bTasks.length === 5);
+check('GET /mine lists the application with 6 tasks', r.data.length === 1 && bTasks.length === 6);
 check('department phase is locked (no DEPARTMENT task yet)', r.data[0].departmentUnlocked === false);
 
 r = await s['2022831102']('POST', `/clearance/tasks/${libTaskId}/actions`, { type: 'APPROVE', finding: 'NO_DUE' });
@@ -107,6 +98,10 @@ r = await officer('LIBRARY')('POST', `/clearance/tasks/${libTaskId}/actions`, { 
 check('officer approve without a finding is rejected (400)', r.status === 400);
 r = await officer('LIBRARY')('POST', `/clearance/tasks/${libTaskId}/actions`, { type: 'REJECT', remark: 'x' });
 check('officer cannot REJECT (400)', r.status === 400);
+for (const forbidden of ['EDIT_REQUEST', 'SEND_BACK']) {
+    r = await officer('LIBRARY')('POST', `/clearance/tasks/${libTaskId}/actions`, { type: forbidden, remark: 'x' });
+    check(`officer has no ${forbidden} button, the server refuses it (400)`, r.status === 400, JSON.stringify(r));
+}
 r = await officer('LIBRARY')('POST', `/clearance/tasks/${libTaskId}/actions`, { type: 'APPROVE', finding: 'DUE', dueReason: 'Books' });
 check('DUE without dueAmount is rejected (400)', r.status === 400);
 r = await officer('LIBRARY')('POST', `/clearance/tasks/${libTaskId}/actions`, { type: 'APPROVE', finding: 'DUE', dueAmount: 100 });
@@ -119,10 +114,27 @@ check('student-welfare officer queue is scoped to its own office', r.data.every(
 r = await s['DH-CSE-01']('GET', '/clearance/queue');
 check('department queue is empty while phase 2 is locked', r.data.length === 0);
 
+r = await officer('LIBRARY')('GET', `/clearance/${b.id}`);
+check('officer viewer: level OFFICER, only the APPROVE (Due / No Due) action',
+    r.data.viewer.level === 'OFFICER' && JSON.stringify(r.data.viewer.actions) === '["APPROVE"]' && r.data.viewer.taskId === libTaskId, JSON.stringify(r.data.viewer));
+check('details include the student department name, session and degree',
+    !!r.data.student.departmentName && !!r.data.student.session && !!r.data.student.degree, JSON.stringify(r.data.student));
+r = await head('LIBRARY')('GET', `/clearance/${b.id}`);
+check('head viewer before a finding: no actions and a reason', r.data.viewer.level === 'HEAD' && r.data.viewer.actions.length === 0 && !!r.data.viewer.reason);
+r = await s['2022831102']('GET', `/clearance/${b.id}`);
+check('student viewer: no actions while nothing is returned', r.data.viewer.level === 'STUDENT' && r.data.viewer.actions.length === 0);
+
 // First three offices: officer then head.
-for (const office of ['LIBRARY', 'STUDENT_WELFARE', 'TREASURER']) {
+for (const office of ['LIBRARY', 'PROVOST_HALL', 'STUDENT_WELFARE', 'TREASURER']) {
     const id = taskOf(b, office).id ?? bTasks.find((t) => t.office === office).id;
     const o = await officerNoDue(office, id);
+    if (office === 'LIBRARY') {
+        const v = await head('LIBRARY')('GET', `/clearance/${b.id}`);
+        check('head viewer after NO_DUE: Approve, Reject, Send Back and Edit Request',
+            ['APPROVE', 'REJECT', 'SEND_BACK', 'EDIT_REQUEST'].every((a) => v.data.viewer.actions.includes(a)) && v.data.viewer.actions.length === 4, JSON.stringify(v.data.viewer));
+        const ov = await officer('LIBRARY')('GET', `/clearance/${b.id}`);
+        check('officer viewer after recording: no actions, with a reason', ov.data.viewer.actions.length === 0 && !!ov.data.viewer.reason);
+    }
     const h = await headApprove(office, id);
     check(`${office}: officer records NO_DUE -> HEAD_PENDING`, o.status === 200 && o.data.taskStatus === 'HEAD_PENDING', JSON.stringify(o));
     check(`${office}: head approves -> CLEARED, phase 2 still locked`, h.status === 200 && h.data.taskStatus === 'CLEARED' && h.data.phase2Unlocked === false, JSON.stringify(h));
@@ -164,7 +176,7 @@ console.log('\n[2] Student C (CSE, residential): DUE, edit request, resubmit, se
 // ---------------------------------------------------------------------
 r = await s['2022831103']('POST', '/clearance');
 const c = r.data;
-check('residential student gets 6 tasks including PROVOST_HALL', c.tasks?.length === 6 && !!taskOf(c, 'PROVOST_HALL'));
+check('residential student gets the same 6 tasks', c.tasks?.length === 6 && !!taskOf(c, 'PROVOST_HALL'));
 r = await s['2022831103']('GET', '/clearance/mine');
 const cTasks = r.data[0].tasks;
 const idOf = (office) => cTasks.find((t) => t.office === office).id;
@@ -172,6 +184,9 @@ const cLib = idOf('LIBRARY');
 
 r = await officer('LIBRARY')('POST', `/clearance/tasks/${cLib}/actions`, { type: 'APPROVE', finding: 'DUE', dueAmount: 150, dueReason: 'Overdue books' });
 check('officer records DUE with amount and reason', r.status === 200 && r.data.taskStatus === 'HEAD_PENDING');
+r = await head('LIBRARY')('GET', `/clearance/${c.id}`);
+check('head viewer after DUE: Reject, Send Back, Edit Request only (no Approve), with a reason',
+    JSON.stringify(r.data.viewer.actions) === '["REJECT","SEND_BACK","EDIT_REQUEST"]' && !!r.data.viewer.reason, JSON.stringify(r.data.viewer));
 r = await head('LIBRARY')('POST', `/clearance/tasks/${cLib}/actions`, { type: 'APPROVE' });
 check('head cannot approve a DUE finding (409)', r.status === 409, JSON.stringify(r));
 r = await head('LIBRARY')('POST', `/clearance/tasks/${cLib}/actions`, { type: 'EDIT_REQUEST' });
@@ -179,6 +194,8 @@ check('EDIT_REQUEST without a remark is rejected (400)', r.status === 400);
 r = await head('LIBRARY')('POST', `/clearance/tasks/${cLib}/actions`, { type: 'EDIT_REQUEST', remark: 'Pay the fine, then resubmit' });
 check('head returns it to the student -> EDIT_REQUESTED', r.status === 200 && r.data.clearanceStatus === 'EDIT_REQUESTED', JSON.stringify(r));
 
+r = await s['2022831103']('GET', `/clearance/${c.id}`);
+check('student viewer after an edit request: RESUBMIT is offered', r.data.viewer.actions.includes('RESUBMIT'));
 r = await s['2022831103']('GET', '/clearance/mine');
 const libView = r.data[0].tasks.find((t) => t.office === 'LIBRARY');
 check('student sees the due amount, reason and head remark',
@@ -235,8 +252,17 @@ check('office staff can read it, but only see their own task in full',
     && r.data.tasks.find((t) => t.office === 'MEDICAL').finding === undefined);
 r = await s['DO-SWE-01']('GET', `/clearance/${d.id}`);
 check('department staff cannot read it while phase 2 is locked (404)', r.status === 404);
-r = await officer('LIBRARY')('GET', '/clearance/queue?view=history');
-check('history view works', r.status === 200 && Array.isArray(r.data));
+r = await officer('LIBRARY')('GET', '/clearance/history');
+check('officer history lists their own findings (NO_DUE and DUE)',
+    r.status === 200 && r.data.some((e) => e.type === 'FINDING_RECORDED' && e.finding === 'DUE') && r.data.some((e) => e.type === 'FINDING_RECORDED' && e.finding === 'NO_DUE'), JSON.stringify(r.data?.slice?.(0, 2)));
+check('officer history contains only their own actions', r.data.every((e) => e.type === 'FINDING_RECORDED'));
+r = await head('LIBRARY')('GET', '/clearance/history');
+check('head history lists their decisions (approve, edit request, send back)',
+    ['APPROVE', 'EDIT_REQUEST', 'SEND_BACK'].every((t) => r.data.some((e) => e.type === t)), JSON.stringify(r.data?.map?.((e) => e.type)));
+r = await s['2022831104']('GET', '/clearance/history');
+check('a student cannot read the staff history (403)', r.status === 403);
+r = await officer('PROVOST_HALL')('GET', '/clearance/queue');
+check('queue rows carry the student session', r.data.length === 0 || !!r.data[0].student.session);
 r = await s['2022831104']('GET', '/clearance/queue');
 check('a student cannot open the staff queue (403)', r.status === 403);
 r = await s['2022831104']('GET', '/clearance/abc');

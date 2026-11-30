@@ -5,6 +5,8 @@ import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import StatusBadge from '../../components/student/StatusBadge.jsx'
 import { getCurrentUser } from '../../services/session.js'
 import { getMockRequests } from '../../services/mockRequestStore.js'
+import { clearanceToRequestRow, getMyClearances } from '../../services/clearanceApi.js'
+import { useApiData } from '../../hooks/useApiData.js'
 
 function displayApplicationType(request) {
   return request.documentType === 'Clearance'
@@ -23,12 +25,21 @@ export default function MyRequests() {
   const [applicationType, setApplicationType] = useState('All')
   const currentUser = getCurrentUser()
 
-  const allRequests = getMockRequests().filter((request) => {
-    const requestStudentId =
-      request.studentId || request.applicationData?.registrationNumber || ''
+  // Clearance applications come from the API; the other applications are still the older mock data.
+  const { data: clearances, error: clearanceError } = useApiData(getMyClearances, [])
 
-    return String(requestStudentId) === String(currentUser?.id || '')
-  })
+  const allRequests = useMemo(() => {
+    const documentRequests = getMockRequests().filter((request) => {
+      const requestStudentId =
+        request.studentId || request.applicationData?.registrationNumber || ''
+
+      return (
+        request.documentType !== 'Clearance' &&
+        String(requestStudentId) === String(currentUser?.id || '')
+      )
+    })
+    return [...(clearances || []).map(clearanceToRequestRow), ...documentRequests]
+  }, [clearances, currentUser?.id])
 
   const filteredRequests = useMemo(() => {
     return allRequests.filter(
@@ -50,6 +61,9 @@ export default function MyRequests() {
               <p className="mt-1 text-xs text-muted">
                 {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'} shown
               </p>
+              {clearanceError && (
+                <p className="mt-1 text-xs font-bold text-red-600">Could not load your clearance applications.</p>
+              )}
             </div>
 
             <div className="w-full sm:w-auto">
@@ -95,7 +109,7 @@ export default function MyRequests() {
 
                 return (
                   <div
-                    key={request.id}
+                    key={request.key || request.id}
                     className="grid grid-cols-[0.95fr_1.15fr_1fr_1.15fr_1.7fr_1.25fr_0.8fr] gap-3 px-5 sm:px-6 py-4 items-center hover:bg-[#FAFCFF] transition-colors"
                   >
                     <div className="min-w-0">
@@ -136,7 +150,7 @@ export default function MyRequests() {
                     <div className="flex justify-center">
                       <button
                         type="button"
-                        onClick={() => navigate(`/student/requests/${request.id}`)}
+                        onClick={() => navigate(request.detailsPath || `/student/requests/${request.id}`)}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CFE0F7] bg-white text-xs font-extrabold text-primary hover:bg-primary-soft transition-colors whitespace-nowrap"
                       >
                         Details

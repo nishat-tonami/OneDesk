@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from '../config/db.js';
 import {
-    phase1OfficesFor,
+    PHASE1_OFFICES,
     TASK_ROLES,
-    OFFICER_QUEUE_STATUSES,
-    HEAD_QUEUE_STATUSES,
-    OFFICER_ACTIONS,
-    HEAD_ACTIONS,
     REMARK_REQUIRED,
+    DUE_APPROVE_BLOCKED,
+    availableActions,
 } from '../config/clearanceRules.js';
 import { logActivity } from './activityLog.js';
 
@@ -44,7 +42,7 @@ export async function hasClearedClearance(studentId, db = pool) {
 
 // ---------------------------------------------------------------------
 // POST /clearance: the student applies. One active clearance per student.
-// Creates the application and the Phase 1 tasks (6, or 5 if non-residential).
+// Creates the application and the six Phase 1 tasks (every student needs all six offices).
 // ---------------------------------------------------------------------
 export async function submitClearance(user) {
     const conn = await pool.getConnection();
@@ -53,7 +51,7 @@ export async function submitClearance(user) {
 
         // Lock the student's row so two simultaneous submits cannot both pass the check below.
         const [stuRows] = await conn.execute(
-            'SELECT user_id, is_residential FROM students WHERE user_id = ? FOR UPDATE',
+            'SELECT user_id FROM students WHERE user_id = ? FOR UPDATE',
             [user.id]
         );
         const student = stuRows[0];
@@ -86,7 +84,7 @@ export async function submitClearance(user) {
             clearanceId,
         ]);
 
-        const offices = phase1OfficesFor(Boolean(student.is_residential));
+        const offices = PHASE1_OFFICES;
         for (const office of offices) {
             await conn.execute(
                 'INSERT INTO clearance_tasks (clearance_application_id, office) VALUES (?, ?)',
@@ -199,16 +197,11 @@ export async function actOnTask(taskId, user, body = {}) {
         if (inScope && user.role === roles.head) level = 'HEAD';
         if (!level) throw new ClearanceError(403, 'You cannot act on this clearance task');
 
-        // 4. State checks.
-        if (app.status === 'REJECTED' || app.status === 'CLEARED') {
-            throw new ClearanceError(409, `This clearance application is ${app.status}`);
-        }
-        const workStatuses = level === 'OFFICER' ? OFFICER_QUEUE_STATUSES : HEAD_QUEUE_STATUSES;
-        if (!workStatuses.includes(task.status)) {
-            throw new ClearanceError(409, `Task is ${task.status}, no action is possible right now`);
-        }
-        const allowed = level === 'OFFICER' ? OFFICER_ACTIONS : HEAD_ACTIONS;
-        if (!allowed.includes(type)) {
+        // 4. State checks. availableActions() is the one place that knows what each level may do.
+        const { actions, reason } = availableActions(level, task, app.status);
+        if (actions.length === 0) throw new ClearanceError(409, reason);
+        if (!actions.includes(type)) {
+            if (level === 'HEAD' && type === 'APPROVE') throw new ClearanceError(409, DUE_APPROVE_BLOCKED);
             throw new ClearanceError(400, `${type} is not available at this step`);
         }
 
@@ -240,12 +233,6 @@ export async function actOnTask(taskId, user, body = {}) {
         } else {
             // Head decisions.
             if (type === 'APPROVE') {
-                if (task.finding !== 'NO_DUE') {
-                    throw new ClearanceError(
-                        409,
-                        'A task with a DUE finding cannot be approved. Send it back, return it to the student, or reject it.'
-                    );
-                }
                 newTaskStatus = 'CLEARED';
             } else if (type === 'SEND_BACK') {
                 newTaskStatus = 'SENT_BACK'; // back to the officer

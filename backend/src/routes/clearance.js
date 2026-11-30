@@ -6,7 +6,7 @@ import {
     actOnTask,
     resubmitClearance,
 } from '../services/clearance.js';
-import { listMine, getClearance, listQueue } from '../services/clearanceQueries.js';
+import { listMine, getClearance, listQueue, listStaffHistory } from '../services/clearanceQueries.js';
 
 const router = Router();
 
@@ -42,8 +42,12 @@ router.get('/mine', requireAuth, requireRole('STUDENT'), handle(async (req, res)
 
 // Staff: their queue, scoped from the logged-in user (office or department), never from the request.
 router.get('/queue', requireAuth, requireRole(...CLEARANCE_STAFF), handle(async (req, res) => {
-    const view = req.query.view === 'history' ? 'history' : 'pending';
-    res.json(await listQueue(req.user, view));
+    res.json(await listQueue(req.user));
+}));
+
+// Staff: every clearance action they have recorded.
+router.get('/history', requireAuth, requireRole(...CLEARANCE_STAFF), handle(async (req, res) => {
+    res.json(await listStaffHistory(req.user));
 }));
 
 // Staff: act on a task. Body: { type, remark?, finding?, dueAmount?, dueReason? }
