@@ -22,8 +22,8 @@ import { useApiData } from '../../../hooks/useApiData.js'
 const OFFICER_STATUS_LABELS = {
   pending: 'Pending Review',
   'head-pending': 'Awaiting Head Approval',
-  'no-due': 'Approved — No Due',
-  due: 'Due Recorded — Awaiting Head Review',
+  'no-due': 'Approved',
+  due: 'Awaiting Head Review',
   'edit-requested': 'Returned to Student',
   'head-rejected': 'Returned for Review',
   rejected: 'Rejected',
@@ -34,7 +34,7 @@ const HEAD_STATUS_LABELS = {
   ...OFFICER_STATUS_LABELS,
   pending: 'Waiting for the Officer',
   'head-pending': 'Awaiting Your Approval',
-  due: 'Awaiting Your Decision — Due Recorded',
+  due: 'Pending Review',
   'head-rejected': 'Sent Back to the Officer',
 }
 
@@ -43,24 +43,41 @@ function formatStageStatus(status, isHead) {
   return labels[status] || 'Pending Review'
 }
 
-// What the officer found: No Due, or Due with an amount and a reason.
-function FindingBlock({ unit, title }) {
+
+function FindingBlock({ unit, title, showForwardedMessage = false }) {
   const isDue = unit.finding === 'DUE'
   const date = formatDate(unit.officerActedAt)
+
   return (
     <div className="mt-5 rounded-xl border border-[#E3EAF4] bg-[#FAFCFF] p-4 text-sm">
-      <p className="text-xs font-bold uppercase tracking-wide text-muted">
-        {title}
-        {date && ` • ${date}`}
-      </p>
+      {title && (
+  <p className="text-xs font-bold uppercase tracking-wide text-muted">
+    {title}
+    {date && ` • ${date}`}
+  </p>
+)}
+
       <p className="mt-2 font-black text-ink">
         {isDue ? `Due recorded: ${formatMoney(unit.dueAmount)}` : 'No outstanding due'}
       </p>
-      {isDue && unit.dueReason && <p className="mt-1 leading-6 text-ink">{unit.dueReason}</p>}
-      {unit.officerRemark && <p className="mt-1 leading-6 text-muted">Note: {unit.officerRemark}</p>}
+
+      {isDue && unit.dueReason && (
+        <p className="mt-1 leading-6 text-ink">{unit.dueReason}</p>
+      )}
+
+      {unit.officerRemark && (
+        <p className="mt-1 leading-6 text-muted">Note: {unit.officerRemark}</p>
+      )}
+
+      {showForwardedMessage && (
+        <p className="mt-3 text-sm font-semibold text-muted">
+          The application is now forwarded to the office head.
+        </p>
+      )}
     </div>
   )
 }
+
 
 function OwnOfficeReview({ unit, office, officeLabel, isHead }) {
   return (
@@ -81,14 +98,11 @@ function OwnOfficeReview({ unit, office, officeLabel, isHead }) {
 
       {unit?.officerActedAt && (
         <FindingBlock
-          unit={unit}
-          title={
-            isHead
-              ? `Recorded by ${unit.officerName || `${office?.officerDesignation || 'Clearance'} Officer`}`
-              : 'Your Recorded Finding'
-          }
-        />
-      )}
+            unit={unit}
+           title={isHead ? '' : 'Recorded Finding'}
+             showForwardedMessage={!isHead && unit.status === 'HEAD_PENDING'}
+         />
+        )}
     </div>
   )
 }
@@ -106,6 +120,15 @@ export default function ClearanceRequestDetails() {
     myOffice?.key === 'department' && detail
       ? `${detail.student.departmentCode || 'Department'} Department`
       : null
+      const stageStatus = unit ? uiStatus(unit) : ''
+
+
+const hideActionPanel =
+  stageStatus === 'edit-requested' ||
+  (!isHead && stageStatus === 'head-pending') ||
+  (isHead && unit?.status === 'SENT_BACK') ||
+  (isHead && ['no-due', 'rejected'].includes(stageStatus))
+
 
   // The activity log component wants the older request-like shape.
   const activityRequest = useMemo(
@@ -202,14 +225,20 @@ export default function ClearanceRequestDetails() {
             </section>
           )}
 
-          {viewer?.taskId && (
-            <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
-              <h2 className="text-lg font-black text-ink">{myOffice?.designation || 'Clearance Office'}</h2>
-              <div className="mt-5">
-                <ClearanceActionPanel viewer={viewer} onAction={handleAction} />
-              </div>
-            </section>
-          )}
+          
+
+{viewer?.taskId && !hideActionPanel && (
+  <section className="rounded-2xl border border-[#DDE6F2] bg-white p-6">
+    <h2 className="text-lg font-black text-ink">
+      {myOffice?.designation || 'Clearance Office'}
+    </h2>
+    <div className="mt-5">
+      <ClearanceActionPanel viewer={viewer} onAction={handleAction} />
+    </div>
+  </section>
+)}
+
+
         </div>
 
         {/* Right column: request summary and academic information */}

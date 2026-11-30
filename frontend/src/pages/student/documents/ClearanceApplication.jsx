@@ -29,14 +29,13 @@ export default function ClearanceApplication() {
   if (submitted) {
     return (
       <StudentPageShell
-        eyebrow="Document Applications"
-        title="Clearance Application Submitted"
-        description="Your clearance request has been recorded successfully."
-      >
+  title="Apply for Clearance"
+  description="Provide the information required to initiate your clearance request."
+>
         <section className="max-w-[760px] rounded-[20px] border border-[#DCE8E2] bg-white p-6 sm:p-8">
           <h2 className="text-2xl font-black text-ink">Application submitted successfully</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Your clearance request is now in the administrative workflow. You can follow its progress in My Requests. After approval, you can apply for certificates without repeating clearance.
+            Your clearance request is now in the administrative workflow. You can follow its progress in My Requests.
           </p>
           <div className="mt-6 rounded-2xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A96A5]">Request ID</p>
@@ -56,7 +55,6 @@ export default function ClearanceApplication() {
 
   const shell = (children) => (
     <StudentPageShell
-      eyebrow="Document Applications"
       title="Apply for Clearance"
       description="Provide the information required to initiate your clearance request."
     >

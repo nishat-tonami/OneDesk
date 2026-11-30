@@ -32,9 +32,11 @@ export default function ActionRequired() {
     <StudentPageShell title="Action Required">
       <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
         <div className="p-6 border-b border-[#EDF1F6]">
-          <h2 className="text-xl font-black text-ink">Applications Requiring Your Action</h2>
-          <p className="mt-1 text-sm text-muted">These applications were returned by officers for correction.</p>
-        </div>
+  <h2 className="text-xl font-black text-ink">Returned Applications</h2>
+  <p className="mt-1 text-sm text-muted">
+    Review the officer's feedback and make the requested changes before resubmitting.
+  </p>
+</div>
 
         {requests.length === 0 ? (
           <div className="py-16 text-center">

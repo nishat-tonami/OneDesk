@@ -11,12 +11,6 @@ const DEPT_DUE_CATEGORIES = [
   'Resource Fee',
 ]
 
-const MODE_HELP = {
-  reject: 'Rejects the clearance application. The student will have to apply again.',
-  sendBack: 'Sends the application back to the Clearance Officer to check again.',
-  editRequest: 'Returns the application to the student, who must correct it and resubmit.',
-}
-
 export default function ClearanceActionPanel({ viewer, onAction }) {
   const [mode, setMode] = useState('')
   const [note, setNote] = useState('')
@@ -144,7 +138,9 @@ export default function ClearanceActionPanel({ viewer, onAction }) {
       </div>
 
       {isHead && !canApprove && viewer.reason && (
-        <p className="mt-3 text-xs font-bold leading-5 text-[#A26613]">{viewer.reason}</p>
+        <p className="mt-2 text-xs font-medium text-[#A26613]">
+          A due has been recorded. Approval is unavailable.
+        </p>
       )}
 
       {mode && (
@@ -170,9 +166,18 @@ export default function ClearanceActionPanel({ viewer, onAction }) {
             <>
               {mode === 'due' && (
                 <div className="mb-4">
-                  <label className="text-sm font-extrabold text-ink">
-                    Amount Due (৳) <span className="text-red-500">*</span>
-                  </label>
+                  
+<label className="text-sm font-extrabold text-ink">
+  {mode === 'reject'
+    ? 'Reason for rejection'
+    : mode === 'sendBack'
+      ? 'Reason for return'
+      : mode === 'editRequest'
+        ? 'Correction details'
+        : 'Reason'}
+  <span className="text-red-500"> *</span>
+</label>
+
                   <input
                     type="number"
                     min="0"
@@ -186,9 +191,8 @@ export default function ClearanceActionPanel({ viewer, onAction }) {
               )}
 
               <label className="text-sm font-extrabold text-ink">
-                {mode === 'due' ? 'Record Due: reason' : 'Reason'} <span className="text-red-500">*</span>
+                {mode === 'due' ? 'Record Due Reason:' : 'Reason'} <span className="text-red-500">*</span>
               </label>
-              {MODE_HELP[mode] && <p className="mt-1 text-xs text-muted">{MODE_HELP[mode]}</p>}
 
               {mode === 'due' && isDeptOffice && (
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -212,11 +216,19 @@ export default function ClearanceActionPanel({ viewer, onAction }) {
               <textarea
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={
-                  mode === 'due'
-                    ? 'Provide specific details regarding the outstanding due...'
-                    : 'Enter reason for this action...'
-                }
+                
+placeholder={
+  mode === 'reject'
+    ? 'Briefly explain the reason for rejection...'
+    : mode === 'sendBack'
+      ? 'Explain what the officer needs to review...'
+      : mode === 'editRequest'
+        ? 'Explain what the student needs to correct...'
+        : mode === 'due'
+          ? 'Provide details of the outstanding due...'
+          : 'Enter reason for this action...'
+}
+
                 className="mt-3 w-full rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2D68C4]/20"
                 rows="3"
               />
@@ -230,15 +242,17 @@ export default function ClearanceActionPanel({ viewer, onAction }) {
                     isSubmitDisabled ? 'cursor-not-allowed bg-gray-300' : 'bg-[#2D68C4] hover:bg-[#245AA9]'
                   }`}
                 >
-                  {busy
-                    ? 'Saving...'
-                    : mode === 'due'
-                      ? 'Confirm Due'
-                      : mode === 'reject'
-                        ? 'Reject'
-                        : mode === 'sendBack'
-                          ? 'Send Back'
-                          : 'Send Edit Request'}
+                  
+{busy
+  ? 'Saving...'
+  : mode === 'due'
+    ? 'Confirm Due'
+    : mode === 'reject'
+      ? 'Confirm Rejection'
+      : mode === 'sendBack'
+        ? 'Return to Officer'
+        : 'Send Correction Request'}
+
                 </button>
                 <button type="button" onClick={closeAction} className="rounded-lg border px-4 py-2 text-sm font-bold">
                   Cancel

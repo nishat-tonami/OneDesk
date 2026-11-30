@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, CheckCircle2, Clock3, Lock, ShieldCheck, XCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock3, Lock, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
@@ -114,7 +114,6 @@ export default function StudentClearanceDetails() {
       <section className="rounded-[16px] border border-[#E2EAF5] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <ShieldCheck size={22} className="text-primary" />
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#8A96A5]">University Clearance</p>
               <h2 className="text-lg font-black text-ink">{detail.clearanceNo}</h2>
@@ -138,16 +137,20 @@ export default function StudentClearanceDetails() {
 
       {detail.viewer.actions.includes('RESUBMIT') && (
         <section className="rounded-[16px] border border-[#E5C98A] bg-[#FFFBF2] p-5 sm:p-6">
-          <h2 className="text-lg font-black text-ink">Action required</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">
-            {returned.length === 1 ? 'One office has' : `${returned.length} offices have`} returned your application.
-            Resolve {returned.length === 1 ? 'it' : 'them'} (for example, pay the outstanding due), then resubmit.
-          </p>
+          
+<h2 className="text-lg font-black text-ink">Please take action</h2>
+<p className="mt-1 text-sm leading-6 text-muted">
+  {returned.length === 1
+    ? 'One office has sent your application back.'
+    : `${returned.length} offices have sent your application back.`}
+  {' '}Please check the note below and make the necessary changes before submitting again.
+</p>
+
           <textarea
             value={remark}
             onChange={(event) => setRemark(event.target.value)}
             rows="3"
-            placeholder="Optional note for the office (for example, payment details)"
+            placeholder="Add a note for the office (optional)"
             className="mt-4 w-full rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2D68C4]/20"
           />
           {actionError && <p className="mt-2 text-sm font-bold text-red-600">{actionError}</p>}
@@ -175,10 +178,9 @@ export default function StudentClearanceDetails() {
           {department ? (
             <OfficeRow task={department} />
           ) : (
-            <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#D9E3F0] bg-[#FAFCFF] p-4 text-sm text-muted">
-              <Lock size={18} />
-              Locked. Your department reviews your clearance after all central offices have cleared it.
-            </div>
+            <div className="rounded-xl border border-dashed border-[#D9E3F0] bg-[#FAFCFF] p-4 text-sm text-muted">
+  Currently unavailable. Department review will occur after all central offices have cleared it.
+</div>
           )}
         </div>
       </section>
