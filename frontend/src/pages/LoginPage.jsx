@@ -19,7 +19,6 @@ export default function LoginPage() {
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -117,9 +116,6 @@ export default function LoginPage() {
 
             {/* PAGE HEADING */}
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#2D68C4]">
-                STUDENT PORTAL
-              </p>
 
               <h2 className="mt-3 text-[34px] sm:text-[38px] leading-tight font-bold tracking-[-0.035em] text-[#142B49]">
                 Sign in
@@ -235,29 +231,15 @@ export default function LoginPage() {
               )}
 
 
-              {/* REMEMBER / FORGOT */}
-              <div className="flex items-center justify-between gap-4">
-
-                <label className="inline-flex items-center gap-2 text-sm text-[#657890] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(event) =>
-                      setRememberMe(event.target.checked)
-                    }
-                    className="h-4 w-4 accent-[#2D68C4]"
-                  />
-
-                  <span>Remember me</span>
-                </label>
-
-                <button
-                  type="button"
-                  className="text-sm font-medium text-[#2D68C4] hover:underline"
-                >
-                  Forgot password?
-                </button>
-              </div>
+               {/* FORGOT PASSWORD */}
+                    <div className="flex justify-end">
+                    <button
+                       type="button"
+                      className="text-sm font-medium text-[#2D68C4] hover:underline"
+                    >
+                       Forgot password?
+                    </button>
+                  </div>
 
 
               {/* LOGIN BUTTON */}
@@ -270,14 +252,6 @@ export default function LoginPage() {
               </button>
 
             </form>
-
-
-            {/* FOOTER */}
-            <div className="mt-8 pt-6 border-t border-[#DDE6F3]">
-              <p className="text-xs text-[#71839A]">
-                SUST OneDesk — University document requisition and student service portal.
-              </p>
-            </div>
 
           </div>
         </section>

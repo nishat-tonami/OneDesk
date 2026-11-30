@@ -1,47 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import ClearanceRequestTable from '../../../components/staff/clearance/ClearanceRequestTable.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
-import {
-  getClearanceOfficeSummary,
-  getClearanceRequests,
-  updateClearanceRequest,
-} from '../../../services/clearanceRequestStore.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
-
-function isPendingForCurrentClearanceRole(request) {
-  const summary = getClearanceOfficeSummary(request)
-  const status = summary.unit?.status
-
-  if (summary.office?.level === 'head') return status === 'head-pending'
-  return status === 'pending'
-}
+import { errorMessage, getClearanceQueue, toRow } from '../../../services/clearanceApi.js'
+import { useApiData } from '../../../hooks/useApiData.js'
 
 export default function ClearanceDashboard() {
-  const [requests, setRequests] = useState([])
+  const { data, error } = useApiData(getClearanceQueue, [])
   const staffUser = getCurrentStaffUser()
   const office = getClearanceOfficeByRole(staffUser?.role)
   const isOfficeHead = office?.level === 'head'
 
-  function refresh() {
-    setRequests(getClearanceRequests())
-  }
-
-  useEffect(() => {
-    refresh()
-  }, [])
-
-  function handleAction(requestId, action, note) {
-    const result = updateClearanceRequest(requestId, action, note)
-    refresh()
-    return result
-  }
-
-  const pendingRequests = useMemo(
-    () => requests.filter(isPendingForCurrentClearanceRole),
-    [requests],
+  const latest = useMemo(
+    () =>
+      (data || [])
+        .filter((item) => (isOfficeHead ? item.status === 'HEAD_PENDING' : item.status === 'PENDING'))
+        .slice(0, 5)
+        .map(toRow),
+    [data, isOfficeHead],
   )
-  const latest = pendingRequests.slice(0, 5)
+
   const isDepartmentRole = office?.key === 'department'
   const hideDepartmentColumn =
     office?.key === 'do' ||
@@ -62,8 +41,8 @@ export default function ClearanceDashboard() {
       description={
         isDepartmentRole
           ? isOfficeHead
-            ? 'Review No Due recommendations forwarded by the Departmental Clearance Officer and Accept or Reject the final departmental clearance.'
-            : 'Review departmental clearance applications after all six initial office heads have approved them.'
+            ? 'Review the findings recorded by the Departmental Clearance Officer and make the final departmental decision.'
+            : 'Review departmental clearance applications after all central offices have cleared them.'
           : ''
       }
     >
@@ -73,18 +52,16 @@ export default function ClearanceDashboard() {
             <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#2D68C4]">
               Latest Applications
             </p>
-            <h2 className="mt-1 text-lg font-black text-ink">
-              Recent pending clearance submissions
-            </h2>
+            <h2 className="mt-1 text-lg font-black text-ink">Recent pending clearance submissions</h2>
           </div>
           <p className="text-xs font-bold text-muted">Showing latest {latest.length}</p>
         </div>
 
-        <ClearanceRequestTable
-          requests={latest}
-          onAction={handleAction}
-          showDepartment={!hideDepartmentColumn}
-        />
+        {error && (
+          <p className="mb-3 text-sm font-bold text-red-600">{errorMessage(error, 'Could not load the applications.')}</p>
+        )}
+
+        <ClearanceRequestTable rows={latest} showDepartment={!hideDepartmentColumn} />
       </section>
     </StaffLayout>
   )

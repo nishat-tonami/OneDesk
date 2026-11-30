@@ -2,13 +2,24 @@ import { AlertCircle, ArrowLeft, Clock3 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
-import { mockStudent } from '../../../data/mockData.js'
-import { getCertificateClearanceStatus } from '../../../services/clearanceEligibility.js'
+import { useClearanceStatus } from '../../../hooks/useClearanceStatus.js'
 import ClearanceApplication from './ClearanceApplication.jsx'
 
 export default function ClearanceRequired() {
   const navigate = useNavigate()
-  const clearance = getCertificateClearanceStatus(mockStudent.id)
+  const clearance = useClearanceStatus()
+
+  if (clearance.loading) {
+    return (
+      <StudentPageShell
+        eyebrow="Document Applications"
+        title="Certificate"
+        description="Checking your clearance..."
+      >
+        <p className="text-sm font-bold text-muted">Loading...</p>
+      </StudentPageShell>
+    )
+  }
 
   if (clearance.eligible) {
     return <NavigateToCertificateForm />
@@ -17,7 +28,7 @@ export default function ClearanceRequired() {
   const pending = clearance.state === 'pending'
 
   if (!pending) {
-    return <ClearanceApplication embedded />
+    return <ClearanceApplication />
   }
 
   return (
@@ -38,14 +49,15 @@ export default function ClearanceRequired() {
                   : 'You must complete the university clearance process before you can open and submit a Certificate application.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                
                 {pending && (
                   <button
                     type="button"
-                    onClick={() => navigate('/student/requests')}
+                    onClick={() =>
+                      navigate(clearance.active?.status === 'EDIT_REQUESTED' ? '/student/action-required' : '/student/requests')
+                    }
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-extrabold hover:bg-primary-dark transition-colors"
                   >
-                    View My Requests
+                    {clearance.active?.status === 'EDIT_REQUESTED' ? 'Go to Action Required' : 'View My Requests'}
                   </button>
                 )}
                 <button

@@ -1,13 +1,23 @@
+// backend/src/db/seed.js
 // Demo data for development. Safe to run more than once: every insert is an
 // upsert on a UNIQUE key (User.loginId, Department.code, Semester.level,
 // student+semester, student_semester+course, clearance_no, ...).
-// Run with:  npm run seed  
+// Run with:  npm run seed      (or  npm run db:reset  for schema + seed)
+//
+// Rules from the task division:
+//   * every seeded account shares ONE demo password (written in the README)
+//   * all demo data is fake: no real people, no real university data
+// Enum values (roles, clearance offices) are the exact strings in
+// docs/backend/enums.md. Do not invent new ones here.
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
 
 const DEMO_PASSWORD = 'demo123';
 
+// ---------------------------------------------------------------------
+// Departments (SUST departments; SWE and CSE have demo staff and students)
+// ---------------------------------------------------------------------
 const DEPARTMENTS = [
   ['ANP', 'Anthropology'], ['ARC', 'Architecture'],
   ['BMB', 'Biochemistry and Molecular Biology'], ['BNG', 'Bangla'],
@@ -30,6 +40,12 @@ const SEMESTERS = [
   [5, '5th Semester'], [6, '6th Semester'], [7, '7th Semester'], [8, '8th Semester'],
 ];
 
+// ---------------------------------------------------------------------
+// Staff: one account per Role, a second Dept Head + Dept Clearance Officer for
+// CSE (so both demo departments can be processed), and one officer + one head
+// for each of the six central clearance offices.
+// [login_id, role, name, designation, department_code, clearance_office]
+// ---------------------------------------------------------------------
 const STAFF = [
   ['SA001', 'SUPER_ADMIN', 'Demo Super Administrator', 'Super Administrator', null, null],
   ['CTRL001', 'SCRUTINY_OFFICER', 'Demo Scrutiny Officer', 'Section Officer / Dealing Assistant', null, null],
@@ -56,6 +72,14 @@ const STAFF = [
   ['STOREH001', 'CLEARANCE_HEAD', 'Demo Proctor Office Head', 'Clearance Head, Proctor Office', null, 'PROCTOR'],
 ];
 
+// ---------------------------------------------------------------------
+// Students: 4 fake students in 2 departments, 2 residential and 2 not (is_residential is profile
+// information only: every student needs all six central clearance offices, hall seat or not).
+//   A (SWE, residential)     has a pre-approved clearance -> can request a Certificate now
+//   B (CSE, non-residential) no clearance -> Certificate is blocked
+//   C (CSE, residential)     no clearance; semester 6 result NOT finalized (Central Audit demo)
+//   D (SWE, non-residential) no clearance
+// ---------------------------------------------------------------------
 const STUDENTS = [
   { login_id: '2022831101', name: 'Demo Student A', dept: 'SWE', residential: 1, clearance: 'CLEARED', unfinalized: [] },
   { login_id: '2022831102', name: 'Demo Student B', dept: 'CSE', residential: 0, clearance: null, unfinalized: [] },
@@ -219,7 +243,7 @@ async function main() {
       );
       const [[ca]] = await conn.query('SELECT id FROM clearance_applications WHERE clearance_no = ?', [clearanceNo]);
 
-      const offices = s.residential ? PHASE1_OFFICES : PHASE1_OFFICES.filter((o) => o !== 'PROVOST_HALL');
+      const offices = PHASE1_OFFICES; // all six, for every student
       const deptOfficerLogin = `DO-${s.dept}-01`;
       const deptHeadLogin = `DH-${s.dept}-01`;
       const taskPlan = [
