@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { FileText, ExternalLink, User, Hash, GraduationCap } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import DeptHeadActionPanel from './DeptHeadActionPanel.jsx'
+import StageActionPanel from '../../../components/staff/StageActionPanel.jsx'
 import ApplicationTimeline from '../../../components/staff/ApplicationTimeline.jsx'
 import client from '../../../services/api/client.js'
 import { label, tierLabel, formatDate } from '../../../utils/applicationLabels.js'
@@ -109,7 +109,18 @@ export default function DeptHeadRequestDetails() {
 
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-8 items-start">
                 <div>
-                    <DeptHeadActionPanel request={request} onAction={handleAction} />
+                    <StageActionPanel
+                        request={request}
+                        onAction={handleAction}
+                        overrides={{
+                            APPROVE: {
+                                label: 'Approve Application',
+                                header: 'APPROVE APPLICATION',
+                                description: 'Confirm the student, standing and requested scope are valid, and forward to Central Audit.',
+                            },
+                            REJECT: { description: 'Reject at Department Review. This ends processing for this request.' },
+                        }}
+                    />
                 </div>
 
                 <div className="space-y-6">

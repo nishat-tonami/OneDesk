@@ -1,17 +1,26 @@
-import { CheckCircle2, PencilLine, XCircle } from 'lucide-react'
+import { CheckCircle2, PencilLine, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { label } from '../../../utils/applicationLabels.js'
+import { label } from '../../utils/applicationLabels.js'
 
-// Keys are the API action names. Dept Head has no SEND_BACK in stageRules.js.
-const actionConfig = {
+// Keys are the API action names (same as stageRules.js).
+const DEFAULT_CONFIG = {
     APPROVE: {
-        label: 'Approve Application',
-        header: 'APPROVE APPLICATION',
-        description: 'Confirm the student, standing and requested scope are valid, and forward to Central Audit.',
+        label: 'Approve & Advance',
+        header: 'APPROVE & ADVANCE',
+        description: 'Approve this stage and forward the application to the next one.',
         icon: CheckCircle2,
         buttonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         needsNote: false,
+    },
+    SEND_BACK: {
+        label: 'Send Back',
+        header: 'SEND BACK',
+        description: 'Return this application to the previous internal stage. The student does not see this remark.',
+        icon: Undo2,
+        buttonClass: 'border border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416] hover:bg-[#FFF2D6]',
+        confirmButtonClass: 'bg-[#8A6416] text-white hover:bg-[#6F5112]',
+        needsNote: true,
     },
     EDIT_REQUEST: {
         label: 'Request Correction',
@@ -25,7 +34,7 @@ const actionConfig = {
     REJECT: {
         label: 'Reject Application',
         header: 'REJECT APPLICATION',
-        description: 'Reject at Department Review. This ends processing for this request.',
+        description: 'Reject this application. This ends processing for this request.',
         icon: XCircle,
         buttonClass: 'border border-[#E7BABA] bg-white text-[#B23D3D] hover:bg-[#FFF4F4]',
         confirmButtonClass: 'bg-[#B23D3D] text-white hover:bg-[#9A3232]',
@@ -33,22 +42,29 @@ const actionConfig = {
     },
 }
 
-export default function DeptHeadActionPanel({ request, onAction }) {
+const ACTION_ORDER = ['APPROVE', 'SEND_BACK', 'EDIT_REQUEST', 'REJECT']
+
+// request.allowedActions comes from the server. An empty list means nothing can be done.
+// overrides: optional per-stage text, e.g. { APPROVE: { label: 'Sign & Approve', description: '...' } }
+export default function StageActionPanel({ request, onAction, overrides = {} }) {
     const [activeAction, setActiveAction] = useState(null)
     const [note, setNote] = useState('')
     const [showConfirmModal, setShowConfirmModal] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [submitError, setSubmitError] = useState('')
 
-    // Same rule the server enforces: only an IN_PROGRESS application at DEPT_HEAD can be acted on.
-    const canAct = request.currentStage === 'DEPT_HEAD' && request.status === 'IN_PROGRESS'
+    const allowed = request.allowedActions ?? []
+    const actionConfig = {}
+    for (const key of ACTION_ORDER) {
+        if (allowed.includes(key)) actionConfig[key] = { ...DEFAULT_CONFIG[key], ...overrides[key] }
+    }
 
-    if (!canAct) {
+    if (Object.keys(actionConfig).length === 0) {
         return (
             <div className="rounded-2xl border border-[#E2EAF5] bg-white p-6">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-muted">No Action Available</p>
                 <p className="mt-3 text-sm text-muted leading-6">
-                    This application is no longer waiting at Department Review. Current stage:{' '}
+                    This application is not waiting for your action. Current stage:{' '}
                     <span className="font-bold text-ink">{label(request.currentStage)}</span> · Status:{' '}
                     <span className="font-bold text-ink">{label(request.status)}</span>
                 </p>
@@ -60,12 +76,12 @@ export default function DeptHeadActionPanel({ request, onAction }) {
         setActiveAction(actionKey)
         setNote('')
         setShowConfirmModal(false)
+        setSubmitError('')
     }
 
     function handleInitialSubmit() {
         if (!activeAction) return
-        const config = actionConfig[activeAction]
-        if (config.needsNote && !note.trim()) return
+        if (actionConfig[activeAction].needsNote && !note.trim()) return
         setShowConfirmModal(true)
     }
 
@@ -116,7 +132,7 @@ export default function DeptHeadActionPanel({ request, onAction }) {
                                         value={note}
                                         onChange={(event) => setNote(event.target.value)}
                                         rows={3}
-                                        placeholder={config.needsNote ? "Enter required remarks..." : "Enter optional remarks..."}
+                                        placeholder={config.needsNote ? 'Enter required remarks...' : 'Enter optional remarks...'}
                                         className="w-full rounded-xl border border-[#DDE6F3] bg-[#F7F9FC] px-4 py-3 text-sm outline-none focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
                                     />
                                     <div className="flex gap-2">
@@ -143,15 +159,14 @@ export default function DeptHeadActionPanel({ request, onAction }) {
                 })}
             </div>
 
-            {/* Confirmation Modal Popup */}
             {showConfirmModal && activeAction && (
                 <div className="fixed inset-0 z-50 bg-[#0F2747]/35 p-5 flex items-center justify-center">
                     <div className="w-full max-w-[480px] rounded-2xl bg-white border border-[#DFE7F2] shadow-xl p-5 sm:p-6">
-                        <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">
-                            Confirm Decision
-                        </p>
+                        <p className="text-xs font-black uppercase tracking-[0.14em] text-primary">Confirm Decision</p>
                         <h3 className="mt-1 text-xl font-black text-ink">{actionConfig[activeAction].label}</h3>
-                        <p className="mt-1 text-sm text-muted">Application ID: <span className="font-bold text-ink">{request.applicationNo}</span></p>
+                        <p className="mt-1 text-sm text-muted">
+                            Application ID: <span className="font-bold text-ink">{request.applicationNo}</span>
+                        </p>
 
                         <div className="mt-4 rounded-xl bg-[#F7F9FC] border border-[#E2EAF5] p-3.5">
                             <p className="text-xs font-bold text-muted uppercase tracking-wide">Remarks Note:</p>
