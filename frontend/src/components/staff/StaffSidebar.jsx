@@ -40,7 +40,6 @@ const ROLE_CONFIG = {
             { label: 'Transcript Requests', icon: FileText, to: '/staff/dept-head/transcripts' },
             { label: 'Certificate Requests', icon: FileCheck2, to: '/staff/dept-head/certificates' },
             { label: 'Grade Sheet Requests', icon: ClipboardList, to: '/staff/dept-head/grade-sheets' },
-            { label: 'Action Required', icon: Bell, to: '/staff/dept-head/action-required' },
         ],
         profileTo: '/staff/dept-head/profile',
     },

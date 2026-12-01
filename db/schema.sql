@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS attachments;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS applications;
+DROP TABLE IF EXISTS application_semesters;
 DROP TABLE IF EXISTS results;
 DROP TABLE IF EXISTS student_semesters;
 DROP TABLE IF EXISTS semesters;
@@ -169,7 +170,8 @@ CREATE TABLE applications (
                          'DOC_VERIFICATION','SIGNING','COUNTER_DELIVERY') NOT NULL,
   scope_from_level  INT NULL,
   scope_to_level    INT NULL,
-  form_data         JSON NULL,                     -- extras only, e.g. nominee fields
+  form_data         JSON NULL,        -- -- extras only, e.g. nominee fields
+  expected_delivery_date DATE NULL,   -- Gradesheet only             
   submitted_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -212,6 +214,8 @@ CREATE TABLE attachments (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   application_id  BIGINT UNSIGNED NOT NULL,
   label           VARCHAR(100) NOT NULL,           -- free text, e.g. 'Payment receipt'
+  kind ENUM('PHOTO','SIGNATURE','CERTIFICATE_SCAN','GRADESHEET_SCAN',
+          'NOMINEE_PHOTO','NOMINEE_ID','PAYMENT_RECEIPT') NOT NULL,
   file_name       VARCHAR(255) NOT NULL,
   storage_path    VARCHAR(500) NOT NULL,
   mime_type       VARCHAR(100) NOT NULL,
@@ -222,6 +226,16 @@ CREATE TABLE attachments (
     REFERENCES applications (id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
 
+CREATE TABLE application_semesters (
+  application_id BIGINT UNSIGNED NOT NULL,
+  semester_id    INT UNSIGNED NOT NULL,
+  PRIMARY KEY (application_id, semester_id),
+  KEY idx_as_semester (semester_id),
+  CONSTRAINT fk_as_application FOREIGN KEY (application_id)
+    REFERENCES applications (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_as_semester FOREIGN KEY (semester_id)
+    REFERENCES semesters (id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB;
 
 
 CREATE TABLE clearance_applications (

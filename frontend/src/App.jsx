@@ -70,7 +70,6 @@ import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
 import DeptHeadDashboard from './pages/staff/deptHead/DeptHeadDashboard.jsx'
 import DeptHeadRequestList from './pages/staff/deptHead/DeptHeadRequestList.jsx'
 import DeptHeadRequestDetails from './pages/staff/deptHead/DeptHeadRequestDetails.jsx'
-import DeptHeadActionRequired from './pages/staff/deptHead/DeptHeadActionRequired.jsx'
 import DeptHeadProfile from './pages/staff/deptHead/DeptHeadProfile.jsx'
 import { CLEARANCE_ROLES } from './services/clearanceConfig.js'
 
@@ -567,15 +566,6 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['dept-head']}>
             <DeptHeadRequestDetails />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/dept-head/action-required"
-        element={
-          <ProtectedStaffRoute allowedRoles={['dept-head']}>
-            <DeptHeadActionRequired />
           </ProtectedStaffRoute>
         }
       />
