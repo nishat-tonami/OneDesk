@@ -1,35 +1,28 @@
-import { CheckCircle2, CornerUpLeft, PencilLine, XCircle } from 'lucide-react'
+import { CheckCircle2, PencilLine, XCircle } from 'lucide-react'
 import { useState } from 'react'
+import { label } from '../../../utils/applicationLabels.js'
 
+// Keys are the API action names. Dept Head has no SEND_BACK in stageRules.js.
 const actionConfig = {
-    approve: {
+    APPROVE: {
         label: 'Approve Application',
         header: 'APPROVE APPLICATION',
-        description: 'Confirm departmental dues are cleared and forward to the Controller of Examinations Office.',
+        description: 'Confirm the student, standing and requested scope are valid, and forward to Central Audit.',
         icon: CheckCircle2,
         buttonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         needsNote: false,
     },
-    sendBack: {
-        label: 'Send Back',
-        header: 'SEND BACK',
-        description: 'Return to Application Verification for a basic detail mismatch.',
-        icon: CornerUpLeft,
-        buttonClass: 'border border-[#D8E0EB] bg-white text-[#526070] hover:bg-[#F7F9FC]',
-        confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
-        needsNote: true,
-    },
-    requestCorrection: {
+    EDIT_REQUEST: {
         label: 'Request Correction',
         header: 'REQUEST CORRECTION',
-        description: 'Ask the student to correct or resubmit departmental fee documents.',
+        description: 'Ask the student to correct their application and resubmit.',
         icon: PencilLine,
         buttonClass: 'border border-[#BFD1EF] bg-[#F3F7FE] text-[#2D68C4] hover:bg-[#EAF2FD]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         needsNote: true,
     },
-    reject: {
+    REJECT: {
         label: 'Reject Application',
         header: 'REJECT APPLICATION',
         description: 'Reject at Department Review. This ends processing for this request.',
@@ -40,41 +33,25 @@ const actionConfig = {
     },
 }
 
-const terminalStatusConfig = {
-    Approved: { label: 'Approved', className: 'border-[#BFE7CD] bg-[#EAF8EF] text-[#257A45]' },
-    Rejected: { label: 'Rejected', className: 'border-[#F3C6C6] bg-[#FFF0F0] text-[#B13A3A]' },
-    'Correction Requested': { label: 'Correction Requested', className: 'border-[#C8D9F5] bg-[#EEF4FF] text-[#2D68C4]' },
-    'Sent Back': { label: 'Sent Back', className: 'border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416]' },
-}
-
-function resolveTerminalStatus(request) {
-    if (!request) return null
-    if (terminalStatusConfig[request.deptHeadStatus]) return request.deptHeadStatus
-    if (request.returnInfo?.fromStage === 'dept-head' && request.returnInfo?.toStage === 'intake') {
-        return 'Sent Back'
-    }
-    return null
-}
-
 export default function DeptHeadActionPanel({ request, onAction }) {
     const [activeAction, setActiveAction] = useState(null)
     const [note, setNote] = useState('')
     const [showConfirmModal, setShowConfirmModal] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
+    const [submitError, setSubmitError] = useState('')
 
-    const terminalStatus = terminalStatusConfig[resolveTerminalStatus(request)]
+    // Same rule the server enforces: only an IN_PROGRESS application at DEPT_HEAD can be acted on.
+    const canAct = request.currentStage === 'DEPT_HEAD' && request.status === 'IN_PROGRESS'
 
-    if (terminalStatus) {
+    if (!canAct) {
         return (
             <div className="rounded-2xl border border-[#E2EAF5] bg-white p-6">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-muted">Decision Recorded</p>
-                <span
-                    className={`mt-3 inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-extrabold ${terminalStatus.className}`}
-                >
-                    {terminalStatus.label}
-                </span>
-                {request.deptHeadRemarks && (
-                    <p className="mt-3 text-sm text-muted leading-6">{request.deptHeadRemarks}</p>
-                )}
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-muted">No Action Available</p>
+                <p className="mt-3 text-sm text-muted leading-6">
+                    This application is no longer waiting at Department Review. Current stage:{' '}
+                    <span className="font-bold text-ink">{label(request.currentStage)}</span> · Status:{' '}
+                    <span className="font-bold text-ink">{label(request.status)}</span>
+                </p>
             </div>
         )
     }
@@ -92,12 +69,20 @@ export default function DeptHeadActionPanel({ request, onAction }) {
         setShowConfirmModal(true)
     }
 
-    function submitFinal() {
-        if (!activeAction) return
-        onAction(activeAction, note.trim())
-        setActiveAction(null)
-        setNote('')
-        setShowConfirmModal(false)
+    async function submitFinal() {
+        if (!activeAction || submitting) return   // blocks a double click from sending two actions
+        setSubmitting(true)
+        setSubmitError('')
+        try {
+            await onAction(activeAction, note.trim())
+            setActiveAction(null)
+            setNote('')
+            setShowConfirmModal(false)
+        } catch (err) {
+            setSubmitError(err.response?.data?.message ?? 'Action failed. Please try again.')
+        } finally {
+            setSubmitting(false)
+        }
     }
 
     return (
@@ -166,7 +151,7 @@ export default function DeptHeadActionPanel({ request, onAction }) {
                             Confirm Decision
                         </p>
                         <h3 className="mt-1 text-xl font-black text-ink">{actionConfig[activeAction].label}</h3>
-                        <p className="mt-1 text-sm text-muted">Application ID: <span className="font-bold text-ink">{request.id}</span></p>
+                        <p className="mt-1 text-sm text-muted">Application ID: <span className="font-bold text-ink">{request.applicationNo}</span></p>
 
                         <div className="mt-4 rounded-xl bg-[#F7F9FC] border border-[#E2EAF5] p-3.5">
                             <p className="text-xs font-bold text-muted uppercase tracking-wide">Remarks Note:</p>
@@ -176,23 +161,31 @@ export default function DeptHeadActionPanel({ request, onAction }) {
                         </div>
 
                         <p className="mt-4 text-xs font-semibold text-muted leading-5">
-                            Are you sure you want to finalize this action? This will update the status and notify relevant parties.
+                            Are you sure you want to finalize this action? It will be recorded in the application's activity history.
                         </p>
+
+                        {submitError && (
+                            <p className="mt-3 rounded-lg border border-[#F3C6C6] bg-[#FFF0F0] px-3 py-2 text-xs font-bold text-[#B13A3A]">
+                                {submitError}
+                            </p>
+                        )}
 
                         <div className="mt-6 flex justify-end gap-2">
                             <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={() => setShowConfirmModal(false)}
-                                className="rounded-xl border border-[#DDE6F3] bg-white px-4 py-2.5 text-sm font-bold text-muted hover:bg-[#F7F9FC]"
+                                className="rounded-xl border border-[#DDE6F3] bg-white px-4 py-2.5 text-sm font-bold text-muted hover:bg-[#F7F9FC] disabled:opacity-50"
                             >
                                 Back to Edit
                             </button>
                             <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={submitFinal}
-                                className={`rounded-xl px-4 py-2.5 text-sm font-extrabold ${actionConfig[activeAction].confirmButtonClass}`}
+                                className={`rounded-xl px-4 py-2.5 text-sm font-extrabold disabled:opacity-50 ${actionConfig[activeAction].confirmButtonClass}`}
                             >
-                                Confirm & Submit
+                                {submitting ? 'Submitting…' : 'Confirm & Submit'}
                             </button>
                         </div>
                     </div>

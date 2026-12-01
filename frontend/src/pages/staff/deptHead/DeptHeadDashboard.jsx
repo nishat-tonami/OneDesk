@@ -1,18 +1,15 @@
-import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import { getDeptHeadRequests } from '../../../services/deptHeadRequestStore.js'
+import useStageQueue from '../../../hooks/useStageQueue.js'
+import { label, tierLabel, formatDateTime } from '../../../utils/applicationLabels.js'
 
 export default function DeptHeadDashboard() {
-    const [requests, setRequests] = useState([])
+    const { applications, loading, error } = useStageQueue()
 
-    useEffect(() => {
-        const data = getDeptHeadRequests()
-        setRequests(data)
-    }, [])
-
-    // Display latest 5 requests
-    const latestRequests = requests.slice(0, 5)
+    // The queue is urgent-first; the dashboard wants the 5 newest submissions.
+    const latestRequests = [...applications]
+        .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
+        .slice(0, 5)
 
     return (
         <StaffLayout
@@ -36,7 +33,7 @@ export default function DeptHeadDashboard() {
                                 <th className="py-3.5 px-4">Request ID</th>
                                 <th className="py-3.5 px-4">Student</th>
                                 <th className="py-3.5 px-4">Reg ID</th>
-                                <th className="py-3.5 px-4">Session</th>
+                                <th className="py-3.5 px-4">Delivery</th>
                                 <th className="py-3.5 px-4">Document</th>
                                 <th className="py-3.5 px-4">Submitted At</th>
                                 <th className="py-3.5 px-4">Status</th>
@@ -44,42 +41,36 @@ export default function DeptHeadDashboard() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#F0F4F9]">
-                            {latestRequests.length > 0 ? (
-                                latestRequests.map((req) => {
-                                    // Safely pull session from applicationData or root object
-                                    const session = req.applicationData?.session || req.session || '—'
-                                    const regId = req.applicationData?.registrationNumber || req.studentId || '—'
-
-                                    return (
-                                        <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
-                                            <td className="py-3.5 px-4 font-black text-ink">{req.id}</td>
-                                            <td className="py-3.5 px-4 font-bold text-ink">{req.studentName}</td>
-                                            <td className="py-3.5 px-4 text-muted font-medium">{regId}</td>
-                                            <td className="py-3.5 px-4 text-muted font-medium">{session}</td>
-                                            <td className="py-3.5 px-4 font-bold text-ink">{req.documentType}</td>
-                                            <td className="py-3.5 px-4 text-muted">{req.submittedAt}</td>
-                                            <td className="py-3.5 px-4">
-                                                <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-bold text-[#D97706]">
-                                                    • {req.deptHeadStatus || 'Pending'}
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-4 text-center">
-                                                <Link
-                                                    to={`/staff/dept-head/requests/${req.id}`}
-                                                    className="inline-flex items-center rounded-lg border border-[#C8D9F5] bg-[#F3F7FE] px-3 py-1.5 text-xs font-extrabold text-[#2D68C4] hover:bg-[#E4EEFE]"
-                                                >
-                                                    Review
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    )
-                                })
-                            ) : (
+                            {loading || error || latestRequests.length === 0 ? (
                                 <tr>
                                     <td colSpan={8} className="py-8 text-center text-sm text-muted">
-                                        No pending applications found.
+                                        {loading ? 'Loading…' : error || 'No pending applications found.'}
                                     </td>
                                 </tr>
+                            ) : (
+                                latestRequests.map((req) => (
+                                    <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
+                                        <td className="py-3.5 px-4 font-black text-ink">{req.applicationNo}</td>
+                                        <td className="py-3.5 px-4 font-bold text-ink">{req.studentName}</td>
+                                        <td className="py-3.5 px-4 text-muted font-medium">{req.registrationNo}</td>
+                                        <td className="py-3.5 px-4 text-muted font-medium">{tierLabel(req.serviceTier)}</td>
+                                        <td className="py-3.5 px-4 font-bold text-ink">{label(req.documentType)}</td>
+                                        <td className="py-3.5 px-4 text-muted">{formatDateTime(req.submittedAt)}</td>
+                                        <td className="py-3.5 px-4">
+                                            <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-bold text-[#D97706]">
+                                                • Pending
+                                            </span>
+                                        </td>
+                                        <td className="py-3.5 px-4 text-center">
+                                            <Link
+                                                to={`/staff/dept-head/requests/${req.id}`}
+                                                className="inline-flex items-center rounded-lg border border-[#C8D9F5] bg-[#F3F7FE] px-3 py-1.5 text-xs font-extrabold text-[#2D68C4] hover:bg-[#E4EEFE]"
+                                            >
+                                                Review
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))
                             )}
                         </tbody>
                     </table>
