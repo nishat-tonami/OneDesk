@@ -4,9 +4,11 @@ import {
   Megaphone,
 } from 'lucide-react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
-import { notices } from '../../data/mockData.js'
+import { useNotices } from '../../hooks/useNotices.js'
 
 export default function Notices() {
+  const { notices, loading, error } = useNotices()
+
   return (
     <StudentPageShell
 
@@ -20,7 +22,7 @@ export default function Notices() {
               All Notices
             </p>
             <p className="mt-1 text-xs text-muted">
-              {notices.length} notice{notices.length === 1 ? '' : 's'} shown
+              {loading ? 'Loading notices...' : error ? 'Could not load notices' : `${notices.length} notice${notices.length === 1 ? '' : 's'} shown`}
             </p>
           </div>
 

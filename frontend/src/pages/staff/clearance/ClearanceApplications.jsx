@@ -1,30 +1,23 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import ClearanceRequestTable from '../../../components/staff/clearance/ClearanceRequestTable.jsx'
 import AdminSearchFilterBar from '../../../components/staff/AdminSearchFilterBar.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
-import {
-  getClearanceRequests,
-  updateClearanceRequest,
-} from '../../../services/clearanceRequestStore.js'
+import { errorMessage, getClearanceQueue, toRow } from '../../../services/clearanceApi.js'
+import { useApiData } from '../../../hooks/useApiData.js'
 
-// The live queue is a pending-only inbox for every role now — items
-// already actioned, returned, or due live in History / Action Required
-// instead. This applies to officers and heads alike.
-function isActionablePending(request, office) {
-  const unit = request.clearanceUnits?.find((item) => item.key === office?.key)
-  if (!unit) return false
-  return office?.level === 'head' ? unit.status === 'head-pending' : unit.status === 'pending'
-}
-
+// The inbox only shows work that is waiting for this person right now:
+// officers see applications waiting for their Due / Not Due finding,
+// heads see applications whose finding is waiting for their decision.
+// Applications sent back to an officer live in Action Required instead.
 export default function ClearanceApplications() {
-  const [requests, setRequests] = useState([])
   const [query, setQuery] = useState('')
-  const [departmentFilter, setDepartmentFilter] = useState('all')
+  const { data, loading, error } = useApiData(getClearanceQueue, [])
 
   const staffUser = getCurrentStaffUser()
   const currentOffice = getClearanceOfficeByRole(staffUser?.role)
+  const isOfficeHead = currentOffice?.level === 'head'
   const isDepartmentRole = currentOffice?.key === 'department'
 
   const hideDepartmentColumn =
@@ -33,39 +26,18 @@ export default function ClearanceApplications() {
     staffUser?.role?.toLowerCase().includes('do') ||
     staffUser?.role?.toLowerCase().includes('dept')
 
-  function refresh() {
-    setRequests(getClearanceRequests())
-  }
-
-  useEffect(() => {
-    refresh()
-  }, [])
-
-  function handleAction(requestId, action, note) {
-    const result = updateClearanceRequest(requestId, action, note)
-    refresh()
-    return result
-  }
-
   const filtered = useMemo(() => {
     const value = query.trim().toLowerCase()
-
-    return requests.filter((request) => {
-      if (!isActionablePending(request, currentOffice)) return false
-
-      const matchesDepartment =
-        !isDepartmentRole ||
-        departmentFilter === 'all' ||
-        String(request.departmentCode || '').toUpperCase() === departmentFilter
-
-      if (!matchesDepartment) return false
-      if (!value) return true
-
-      return `${request.id} ${request.studentName} ${request.studentId} ${request.departmentCode} ${request.department} ${request.status}`
-        .toLowerCase()
-        .includes(value)
-    })
-  }, [currentOffice, departmentFilter, isDepartmentRole, query, requests])
+    return (data || [])
+      .filter((item) => (isOfficeHead ? item.status === 'HEAD_PENDING' : item.status === 'PENDING'))
+      .map(toRow)
+      .filter((row) => {
+        if (!value) return true
+        return `${row.clearanceNo} ${row.studentName} ${row.studentId} ${row.departmentCode}`
+          .toLowerCase()
+          .includes(value)
+      })
+  }, [data, isOfficeHead, query])
 
   return (
     <StaffLayout
@@ -73,10 +45,10 @@ export default function ClearanceApplications() {
       description={
         isDepartmentRole
           ? isOfficeHead
-            ? 'Review No Due recommendations forwarded by the Departmental Clearance Officer. Use the department filter to locate the relevant applications.'
-            : 'Applications appear here after all six initial office heads approve. Record the departmental decision and forward No Due recommendations to the Department Head.'
+            ? 'Review the findings recorded by the Departmental Clearance Officer and make the final departmental decision.'
+            : 'Applications appear here after all the central offices have cleared them. Record Due or Not Due for each student.'
           : isOfficeHead
-            ? ''
+            ? 'Review the findings recorded by your Clearance Officer: approve, reject, send back or request an edit.'
             : ''
       }
     >
@@ -88,16 +60,16 @@ export default function ClearanceApplications() {
         />
 
         <p className="self-end text-xs font-bold text-muted">
-          {filtered.length} application{filtered.length === 1 ? '' : 's'}
+          {loading ? 'Loading...' : `${filtered.length} application${filtered.length === 1 ? '' : 's'}`}
         </p>
       </div>
 
+      {error && (
+        <p className="mt-4 text-sm font-bold text-red-600">{errorMessage(error, 'Could not load the applications.')}</p>
+      )}
+
       <section className="mt-5">
-        <ClearanceRequestTable
-          requests={filtered}
-          onAction={handleAction}
-          showDepartment={!hideDepartmentColumn}
-        />
+        <ClearanceRequestTable rows={filtered} showDepartment={!hideDepartmentColumn} />
       </section>
     </StaffLayout>
   )

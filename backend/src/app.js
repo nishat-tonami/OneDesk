@@ -3,7 +3,10 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { pool } from './config/db.js';
 import authRoutes from './routes/auth.js';
+import profileRoutes from './routes/profile.js'
+import noticeRoutes from './routes/notices.js'
 import applicationsRouter from './routes/applications.js';
+import clearanceRouter from './routes/clearance.js';
 
 const app = express();
 app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
@@ -11,7 +14,12 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use('/api/auth', authRoutes);
-app.use('/api/applications', applicationsRouter)
+app.use('/api/applications', applicationsRouter);
+
+app.use('/api/profile', profileRoutes);
+app.use('/api/notices', noticeRoutes);
+
+app.use('/api/clearance', clearanceRouter);
 
 app.get('/api/health', async (_req, res, next) => {
   try {

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
 import { mockStudent } from '../../../data/mockData.js'
 import { createMockRequest } from '../../../services/mockRequestStore.js'
-import { hasCompletedCertificateClearance } from '../../../services/clearanceEligibility.js'
+import { useClearanceStatus } from '../../../hooks/useClearanceStatus.js'
 import ClearanceRequired from './ClearanceRequired.jsx'
 
 const certificateBaseRates = {
@@ -28,7 +28,17 @@ const initialFiles = {
 }
 
 export default function CertificateApplicationForm() {
-  if (!hasCompletedCertificateClearance(mockStudent.id)) {
+  const clearance = useClearanceStatus()
+
+  if (clearance.loading) {
+    return (
+      <StudentPageShell eyebrow="Document Applications" title="Certificate" description="Checking your clearance...">
+        <p className="text-sm font-bold text-muted">Loading...</p>
+      </StudentPageShell>
+    )
+  }
+
+  if (!clearance.eligible) {
     return <ClearanceRequired />
   }
 
