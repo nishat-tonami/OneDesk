@@ -155,7 +155,15 @@ export async function listMine(userId) {
         semesters: byApp.get(a.id) ?? [],
     }));
 }
-
+// Same rules the workflow engine enforces. An empty list means "no action available".
+function getAllowedActions(user, app) {
+    const rule = STAGE_RULES[app.current_stage];
+    if (!rule) return [];
+    if (user.role !== rule.role) return [];
+    if (app.status !== rule.requiredStatus) return [];
+    if (rule.scope === 'DEPARTMENT' && app.studentDepartmentId !== user.department_id) return [];
+    return rule.actions;
+}
 // ---------- one application: details + timeline (+ result records for audit stages) ----------
 export async function getApplicationDetail(user, id) {
     const app = await loadViewable(user, id);
@@ -227,6 +235,7 @@ export async function getApplicationDetail(user, id) {
         copies: app.copies,
         status: app.status,
         currentStage: app.current_stage,
+        allowedActions: getAllowedActions(user, app),
         submittedAt: app.submitted_at,
         expectedDeliveryDate: app.expected_delivery_date,
         student: {
