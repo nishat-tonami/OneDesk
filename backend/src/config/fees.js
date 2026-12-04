@@ -15,8 +15,11 @@ export const FEE_UNIT = {
     CERTIFICATE: 'COPIES',
 };
 
-// Calendar days from submission to the tentative delivery date (Gradesheet only).
-export const DELIVERY_DAYS = { REGULAR: 39, URGENT: 7 };
+// Calendar days from submission to the tentative delivery date. Certificate has none yet.
+export const DELIVERY_DAYS = {
+    GRADE_SHEET: { REGULAR: 39, URGENT: 7 },
+    TRANSCRIPT: { REGULAR: 40, URGENT: 11 },
+};
 
 // Sanity cap so a huge copies value can't overflow payments.amount DECIMAL(10,2).
 export const MAX_COPIES = 10;   // PLACEHOLDER, real limit not known

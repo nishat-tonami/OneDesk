@@ -1,5 +1,5 @@
 import { pool } from '../config/db.js';
-import { FEE_RATES, FEE_UNIT, DELIVERY_DAYS, MAX_COPIES } from '../config/fees.js';
+import { FEE_RATES, FEE_UNIT, DELIVERY_DAYS, MAX_COPIES, calculateFee } from '../config/fees.js';
 import { getClearanceState } from './clearanceGate.js';
 import { ACTIVE_STATUSES } from './submission.js';
 import { STAGE_RULES } from '../config/stageRules.js';
@@ -123,7 +123,7 @@ export async function getFormInit(user, documentType) {
             unit: FEE_UNIT[documentType],
             rates: FEE_RATES[documentType],
             maxCopies: MAX_COPIES,
-            deliveryDays: documentType === 'GRADE_SHEET' ? DELIVERY_DAYS : null,
+            deliveryDays: DELIVERY_DAYS[documentType] ?? null,
         },
     };
 }
@@ -163,6 +163,16 @@ function getAllowedActions(user, app) {
     if (app.status !== rule.requiredStatus) return [];
     if (rule.scope === 'DEPARTMENT' && app.studentDepartmentId !== user.department_id) return [];
     return rule.actions;
+}
+function expectedFeeOf(app, semesterCount) {
+    try {
+        return calculateFee({
+            documentType: app.document_type, serviceTier: app.service_tier,
+            copies: app.copies, semesterCount,
+        }).amount;
+    } catch {
+        return null;   // a bad row must not break the whole detail page
+    }
 }
 // ---------- one application: details + timeline (+ result records for audit stages) ----------
 export async function getApplicationDetail(user, id) {
@@ -233,6 +243,7 @@ export async function getApplicationDetail(user, id) {
         documentType: app.document_type,
         serviceTier: app.service_tier,
         copies: app.copies,
+        expectedFee: expectedFeeOf(app, semesters.length),
         status: app.status,
         currentStage: app.current_stage,
         allowedActions: getAllowedActions(user, app),

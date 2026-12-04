@@ -2,7 +2,7 @@ import { isClearanceRole } from './clearanceConfig.js'
 
 const SIMPLE_ROLE = {
     SUPER_ADMIN: 'super-admin',
-    SCRUTINY_OFFICER: 'controller',
+    SCRUTINY_OFFICER: 'intake',
     DOC_GENERATION_OFFICER: 'generator',
     DOC_VERIFICATION_OFFICER: 'verifier',
     SIGNING_OFFICER: 'signing',
@@ -81,7 +81,7 @@ export function logoutMockUser() { if (logoutHandler) logoutHandler() }
 export function getStaffHomePath(staffUser) {
     const role = staffUser?.role
     if (role === 'super-admin') return '/staff/super-admin/dashboard'
-    if (role === 'controller') return '/staff/controller/dashboard'
+    if (role === 'intake') return '/staff/application-verification/dashboard'
     if (role === 'generator') return '/staff/document-generation'
     if (role === 'verifier') return '/staff/document-verification/dashboard'
     if (role === 'signing') return '/staff/document-signing'

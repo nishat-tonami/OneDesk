@@ -248,7 +248,7 @@ export async function submitApplication(user, body, files) {
             }
         }
 
-        if (documentType === 'CERTIFICATE') {   
+        if (documentType === 'CERTIFICATE') {
             const { state, clearanceNo } = await getClearanceState(conn, user.id);
             if (state !== 'CLEARED') {
                 const MESSAGES = {
@@ -268,9 +268,9 @@ export async function submitApplication(user, body, files) {
         const stage = FIRST_STAGE;
 
         let expectedDate = null;
-        if (documentType === 'GRADE_SHEET') {
-            const [[row]] = await conn.query('SELECT DATE_ADD(CURDATE(), INTERVAL ? DAY) AS d',
-                [DELIVERY_DAYS[serviceTier]]);
+        const deliveryDays = DELIVERY_DAYS[documentType]?.[serviceTier];
+        if (deliveryDays) {
+            const [[row]] = await conn.query('SELECT DATE_ADD(CURDATE(), INTERVAL ? DAY) AS d', [deliveryDays]);
             expectedDate = row.d;
         }
 
