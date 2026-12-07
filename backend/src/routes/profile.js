@@ -6,6 +6,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import path from 'node:path';
+import { UPLOAD_DIR } from '../middleware/upload.js';
 
 const router = Router();
 
@@ -18,7 +20,7 @@ async function loadProfile(db, userId) {
             COALESCE(s.department_id, u.department_id) AS department_id,
             d.code AS department_code, d.name AS department_name, d.school,
             s.father_name, s.mother_name, s.session_year, s.current_semester, s.degree,
-            s.phone, s.nationality, s.present_address, s.permanent_address, s.is_residential
+            s.phone, s.nationality, s.present_address, s.permanent_address, s.is_residential, s.photo_path, s.signature_path
        FROM users u
        LEFT JOIN students s ON s.user_id = u.id
        LEFT JOIN departments d ON d.id = COALESCE(s.department_id, u.department_id)
@@ -54,6 +56,8 @@ async function loadProfile(db, userId) {
       presentAddress: u.present_address,
       permanentAddress: u.permanent_address,
       isResidential: Boolean(u.is_residential),
+      hasPhoto: Boolean(u.photo_path),
+      hasSignature: Boolean(u.signature_path),
     });
   }
   return profile;
@@ -109,5 +113,30 @@ router.patch('/', requireAuth, requireRole('STUDENT'), async (req, res, next) =>
     conn.release();
   }
 });
+
+// The student's own photo/signature. No id in the URL: the owner is always req.user.
+const PROFILE_FILE_COLUMNS = {
+  photo: { path: 'photo_path', mime: 'photo_mime' },
+  signature: { path: 'signature_path', mime: 'signature_mime' },
+};
+
+for (const [kind, col] of Object.entries(PROFILE_FILE_COLUMNS)) {
+  router.get(`/${kind}`, requireAuth, requireRole('STUDENT'), async (req, res, next) => {
+    try {
+      const [rows] = await pool.execute(
+        `SELECT ${col.path} AS file_path, ${col.mime} AS mime_type FROM students WHERE user_id = ?`,
+        [req.user.id],
+      );
+      if (!rows[0]?.file_path) return res.status(404).json({ message: 'File not found' });
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.type(rows[0].mime_type);
+      res.sendFile(path.join(UPLOAD_DIR, path.basename(rows[0].file_path)), (err) => {
+        if (err && !res.headersSent) res.status(404).json({ message: 'File not found' });
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+}
 
 export default router;

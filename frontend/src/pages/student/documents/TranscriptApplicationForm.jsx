@@ -1,21 +1,21 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileText, Send } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
-import {
-  AttachmentField,
-  Field,
-  SectionDivider,
-  SectionTitle,
-  SummaryItem,
-  ToggleButton,
-} from '../../../components/student/applicationFormParts.jsx'
 import client from '../../../services/api/client.js'
+import {
+  AttachmentField, Field, SectionDivider, SectionTitle, ToggleButton,
+  DeliveryNoticeModal, DeliveryNoticeBox, PaymentMethodModal,
+  InfoCard, InfoGrid, RouteCard, AttachmentsCard, PreviewLayout,
+  ProfileImagesCard, FIELD_KIND, loadDraft, saveDraft, clearDraft,
+} from '../../../components/student/applicationFormParts.jsx'
 
 const TIER_LABEL = { REGULAR: 'Normal', URGENT: 'Express' }
 const IMAGE_TYPES = 'image/jpeg,image/png'
 const PDF_TYPES = 'application/pdf'
 const ID_TYPES = 'image/jpeg,image/png,application/pdf'
+// Testing only. Leave VITE_DEMO_PAYMENT unset on the customer deployment.
+const DEMO_PAYMENT = import.meta.env.VITE_DEMO_PAYMENT === 'true'
 
 function formatFuture(days) {
   const date = new Date()
@@ -60,9 +60,13 @@ export default function TranscriptApplicationForm() {
 
 function TranscriptForm({ init }) {
   const navigate = useNavigate()
-  const { profile, previous, pricing } = init
+  const { profile, previous: initPrevious, pricing } = init
 
-  const [form, setForm] = useState({
+  // One draft per student and document type, so another student on the same browser never sees it.
+  const draftKey = `onedesk:draft:TRANSCRIPT:${profile.registrationNo}`
+  const [draft] = useState(() => loadDraft(draftKey))
+
+  const [form, setForm] = useState(() => ({
     email: profile.email ?? '',
     phone: profile.phone ?? '',
     nationality: profile.nationality ?? '',
@@ -76,13 +80,25 @@ function TranscriptForm({ init }) {
     nomineePhone: '',
     nomineeEmail: '',
     nomineeIdType: 'Student ID',
-  })
+    ...(draft?.form ?? {}),
+  }))
   const [files, setFiles] = useState({})   // field name -> File. No entry means "use previous" if one exists.
   const [previewing, setPreviewing] = useState(false)
-  const [transactionId, setTransactionId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [submitted, setSubmitted] = useState(null)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [pendingTier, setPendingTier] = useState('')
+  const [noticeAccepted, setNoticeAccepted] = useState(draft?.noticeAccepted ?? false)
+  const [payOpen, setPayOpen] = useState(false)
+  const [demoOutcome, setDemoOutcome] = useState('DEMO')
+
+  const [picked, setPicked] = useState(draft?.picked ?? {})   // field -> { id, fileName } chosen from the picker
+  const previous = { ...initPrevious, ...picked }             // everything below keeps using previous unchanged
+
+  useEffect(() => {
+    saveDraft(draftKey, { form, noticeAccepted, picked })
+  }, [draftKey, form, noticeAccepted, picked])
 
   const copiesNumber = Number(form.copies)
   const copiesValid = Number.isInteger(copiesNumber) && copiesNumber >= 1 && copiesNumber <= pricing.maxCopies
@@ -95,14 +111,40 @@ function TranscriptForm({ init }) {
     setForm((current) => ({ ...current, [key]: value }))
   }
 
-  function updateFile(field, file) {
+  function updateFile(field, file, item) {
     setFiles((current) => ({ ...current, [field]: file }))
+    if (item) setPicked((current) => ({ ...current, [field]: item }))
   }
 
-  function attachmentName(field) {
-    if (files[field]) return files[field].name
-    if (previous[field]) return `${previous[field].fileName} (previously submitted)`
-    return '—'
+  function handleTierChange(value) {
+    if (value && !noticeAccepted) {
+      setPendingTier(value)
+      setNoticeOpen(true)      // do NOT set the tier yet
+      return
+    }
+    updateField('serviceTier', value)
+  }
+
+  function acceptNotice() {
+    updateField('serviceTier', pendingTier)
+    setNoticeAccepted(true)
+    setNoticeOpen(false)
+  }
+
+  function cancelNotice() {
+    setPendingTier('')
+    setNoticeOpen(false)       // the select is controlled, so it stays on its old value
+  }
+
+  function attachmentItem(field, label) {
+    const file = files[field]
+    const prev = previous[field]
+    return {
+      label, field, kind: FIELD_KIND[field], file,
+      id: file ? null : prev?.id ?? null,
+      reused: !file && !!prev,
+      name: file?.name ?? prev?.fileName ?? '—',
+    }
   }
 
   function handlePreview(event) {
@@ -114,10 +156,6 @@ function TranscriptForm({ init }) {
 
   async function handleFinalSubmit() {
     if (submitting) return   // blocks a double click from sending two applications
-    if (!transactionId.trim()) {
-      setSubmitError('Enter the bKash transaction ID before submitting.')
-      return
-    }
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -136,10 +174,11 @@ function TranscriptForm({ init }) {
         body.append('nomineeIdType', form.nomineeIdType)
       }
       body.append('paymentMethod', 'MFS')
-      body.append('txnId', transactionId.trim())
+      body.append('txnId', `${demoOutcome}-${Date.now()}`)
 
+      // Photo and signature are NOT sent: the server attaches them from the student's profile.
       const fields = [
-        'photo', 'signature', 'certificateScan', 'gradesheetScan',
+        'certificateScan', 'gradesheetScan',
         ...(form.hasNominee ? ['nomineePhoto', 'nomineeId'] : []),
       ]
       for (const field of fields) {
@@ -148,6 +187,7 @@ function TranscriptForm({ init }) {
       }
 
       const { data } = await client.post('/applications', body)
+      clearDraft(draftKey)
       setSubmitted(data)
       setPreviewing(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -195,100 +235,98 @@ function TranscriptForm({ init }) {
   }
 
   if (previewing) {
+    // Only these are uploads now. Photo and signature come from the profile.
+    const attachmentItems = [
+      attachmentItem('certificateScan', 'Certificate Scan Copy'),
+      attachmentItem('gradesheetScan', 'Gradesheet Scan Copy'),
+      ...(form.hasNominee
+        ? [attachmentItem('nomineePhoto', 'Nominee Photo'), attachmentItem('nomineeId', 'Nominee ID')]
+        : []),
+    ]
+
     return (
       <StudentPageShell
         eyebrow="Document Applications"
-        title="Preview Transcript Application"
-        description="Review the information below before submitting your application."
+        title="Transcript Application"
+        description="Review everything below, then pay and submit."
       >
-        <section className="rounded-[16px] border border-[#DDE6F3] bg-white p-5 sm:p-7 shadow-sm">
-          <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#E4EAF3]">
-            <div>
-              <h2 className="text-xl font-black text-ink">Application Summary</h2>
-              <p className="mt-1 text-sm text-muted">Make sure all details and attachments are correct.</p>
-            </div>
-            <span className="rounded-full bg-primary-soft px-3 py-1.5 text-xs font-extrabold text-primary">Transcript</span>
-          </div>
+        <PreviewLayout
+          feeRows={[
+            ['Rate', `৳${rate} per copy`],
+            ['Copies', copiesNumber],
+            ['Delivery type', TIER_LABEL[form.serviceTier]],
+          ]}
+          payable={payableAmount}
+          expectedDelivery={expectedDeliveryDate}
+          error={submitError}
+          submitting={submitting}
+          onEdit={() => setPreviewing(false)}
+          onSubmit={() => setPayOpen(true)}
+        >
+          <InfoCard title="Application Summary">
+            <InfoGrid items={[
+              ['Document', 'Transcript'],
+              ['Delivery Type', TIER_LABEL[form.serviceTier]],
+              ['Copies', copiesNumber],
+              ['Expected Delivery', expectedDeliveryDate],
+            ]} />
+            <DeliveryNoticeBox />
+          </InfoCard>
 
-          <div className="mt-6 grid md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-5">
-            <SummaryItem label="Name" value={profile.name} />
-            <SummaryItem label="Registration Number" value={profile.registrationNo} />
-            <SummaryItem label="Department" value={profile.departmentCode} />
-            <SummaryItem label="Delivery Type" value={TIER_LABEL[form.serviceTier]} />
-            <SummaryItem label="Copies" value={copiesNumber} />
-            <SummaryItem label="Payable Amount" value={`৳${payableAmount}`} />
-            <SummaryItem label="Expected Delivery Date" value={expectedDeliveryDate} />
-            <SummaryItem label="Email" value={form.email} />
-            <SummaryItem label="Phone" value={form.phone} />
-            <SummaryItem label="Nominee" value={form.hasNominee ? form.nomineeName || 'Yes' : 'No nominee'} />
-          </div>
+          <RouteCard />
 
-          <div className="mt-7 rounded-xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
-            <p className="text-sm font-extrabold text-ink">Attachments</p>
-            <div className="mt-3 grid sm:grid-cols-2 gap-2 text-sm text-muted">
-              <span>Photo: <strong className="text-ink">{attachmentName('photo')}</strong></span>
-              <span>Signature: <strong className="text-ink">{attachmentName('signature')}</strong></span>
-              <span>Certificate: <strong className="text-ink">{attachmentName('certificateScan')}</strong></span>
-              <span>Grade sheets: <strong className="text-ink">{attachmentName('gradesheetScan')}</strong></span>
-              {form.hasNominee && <span>Nominee photo: <strong className="text-ink">{attachmentName('nomineePhoto')}</strong></span>}
-              {form.hasNominee && <span>Nominee ID: <strong className="text-ink">{attachmentName('nomineeId')}</strong></span>}
-            </div>
-          </div>
+          <InfoCard title="Academic Information">
+            <InfoGrid items={[
+              ['Registration Number', profile.registrationNo],
+              ['Session', profile.sessionYear],
+              ['Degree', profile.degree],
+              ['School', profile.school],
+              ['Department Code', profile.departmentCode],
+            ]} />
+          </InfoCard>
 
-          <div className="mt-5 rounded-xl bg-[#F7F9FC] border border-[#E4EAF3] p-5">
-            <p className="text-sm font-extrabold text-ink">Payment Method</p>
-            <p className="mt-1 text-sm text-muted">Demo payment gateway for presentation purposes.</p>
+          <InfoCard title="Personal Information">
+            <InfoGrid items={[
+              ['Name', profile.name],
+              ["Father's Name", profile.fatherName],
+              ["Mother's Name", profile.motherName],
+              ['Email', form.email],
+              ['Phone', form.phone],
+              ['Nationality', form.nationality],
+              ['Present Address', form.presentAddress],
+              ['Permanent Address', form.permanentAddress],
+            ]} />
+          </InfoCard>
 
-            <div className="mt-4 rounded-xl border border-[#E4EAF3] bg-white p-4">
-              <p className="text-sm font-bold text-ink">bKash</p>
-              <div className="mt-3 grid sm:grid-cols-2 gap-3 text-sm">
-                <div>
-                  <p className="text-xs font-bold uppercase text-[#8A96A5]">Payment Number</p>
-                  <p className="mt-1 font-bold text-ink">01XXXXXXXXX</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold uppercase text-[#8A96A5]">Payment Amount</p>
-                  <p className="mt-1 font-bold text-ink">৳{payableAmount}</p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <label className="text-xs font-bold uppercase text-[#8A96A5]">Transaction ID</label>
-                <input
-                  type="text"
-                  placeholder="Enter demo bKash transaction ID"
-                  value={transactionId}
-                  onChange={(event) => setTransactionId(event.target.value)}
-                  className="mt-2 w-full rounded-lg border border-[#DCE5F0] px-3 py-2 text-sm outline-none focus:border-primary"
-                />
-              </div>
-            </div>
-          </div>
+          <ProfileImagesCard />
 
-          {submitError && (
-            <p className="mt-5 rounded-lg border border-[#F3C6C6] bg-[#FFF0F0] px-4 py-3 text-sm font-bold text-[#B13A3A]">
-              {submitError}
-            </p>
-          )}
+          <InfoCard title="Nominee Information">
+            {form.hasNominee ? (
+              <InfoGrid items={[
+                ['Name', form.nomineeName],
+                ['Phone', form.nomineePhone],
+                ['Email', form.nomineeEmail],
+                ['ID Document Type', form.nomineeIdType],
+              ]} />
+            ) : (
+              <p className="text-sm text-muted">No nominee added.</p>
+            )}
+          </InfoCard>
 
-          <div className="mt-7 flex flex-wrap justify-end gap-3">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => setPreviewing(false)}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-primary/30 bg-white text-primary text-sm font-extrabold hover:bg-primary-soft transition-colors disabled:opacity-50"
-            >
-              <ArrowLeft size={16} /> Edit Application
-            </button>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleFinalSubmit}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-extrabold hover:bg-primary-dark transition-colors disabled:opacity-50"
-            >
-              <Send size={16} /> {submitting ? 'Submitting…' : 'Submit Application'}
-            </button>
-          </div>
-        </section>
+          <AttachmentsCard
+            items={attachmentItems}
+            disabled={payOpen}
+            onPick={(field, item) => updateFile(field, null, item)} />
+        </PreviewLayout>
+
+        <PaymentMethodModal
+          open={payOpen}
+          amount={payableAmount}
+          demoOutcome={demoOutcome}
+          onDemoOutcomeChange={DEMO_PAYMENT ? setDemoOutcome : undefined}
+          onClose={() => setPayOpen(false)}
+          onPickBkash={() => { setPayOpen(false); handleFinalSubmit() }}
+        />
       </StudentPageShell>
     )
   }
@@ -299,6 +337,7 @@ function TranscriptForm({ init }) {
       title="Apply for Transcript"
       description="Complete the transcript application form after agreeing to the application terms and conditions."
     >
+      <DeliveryNoticeModal open={noticeOpen} onCancel={cancelNotice} onAccept={acceptNotice} />
       <form onSubmit={handlePreview} className="rounded-[16px] border border-[#DDE6F3] bg-white p-5 sm:p-7 shadow-sm">
         <SectionTitle>Personal Information</SectionTitle>
         <div className="mt-5 grid md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-5">
@@ -328,6 +367,10 @@ function TranscriptForm({ init }) {
           </Field>
         </div>
 
+        <div className="mt-6">
+          <ProfileImagesCard />
+        </div>
+
         <SectionDivider />
         <SectionTitle>Academic Information</SectionTitle>
         <div className="mt-5 grid md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-5">
@@ -352,7 +395,7 @@ function TranscriptForm({ init }) {
         <SectionTitle>Document Information</SectionTitle>
         <div className="mt-5 grid md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-5">
           <Field label="Delivery Type" required>
-            <select value={form.serviceTier} onChange={(e) => updateField('serviceTier', e.target.value)} required className="form-input">
+            <select value={form.serviceTier} onChange={(e) => handleTierChange(e.target.value)} required className="form-input">
               <option value="">Select delivery type</option>
               <option value="REGULAR">Normal (৳{pricing.rates.REGULAR})</option>
               <option value="URGENT">Express (৳{pricing.rates.URGENT})</option>
@@ -380,19 +423,9 @@ function TranscriptForm({ init }) {
             <input value={expectedDeliveryDate} readOnly className="form-input bg-[#F3F6FA] cursor-not-allowed" />
           </Field>
         </div>
-        {expectedDeliveryDate && (
-          <div className="mt-5 rounded-xl border border-[#F3A4B4] bg-[#FFF1F4] px-4 py-3 text-[#D92D4B]">
-            <div className="flex items-start gap-3">
-              <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm font-extrabold">Important information about delivery date</p>
-                <p className="mt-1 text-xs sm:text-sm leading-5">
-                  This is an estimated delivery date. The final date will be confirmed after your department head approves the application. Please note that the authority may adjust the delivery date if any issues are found with your application details.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+
+        {expectedDeliveryDate && <DeliveryNoticeBox />}
+
         <SectionDivider />
         <SectionTitle>Additional Details</SectionTitle>
         <div className="mt-5">
@@ -416,8 +449,9 @@ function TranscriptForm({ init }) {
             accept={PDF_TYPES}
             previous={previous.certificateScan}
             file={files.certificateScan}
-            onChange={(file) => updateFile('certificateScan', file)}
-            note="Upload a scanned copy of your Provisional/Original Certificate. Scan both sides, merge them into a single PDF and upload it. PDF only, max 10 MB."
+            kind="CERTIFICATE_SCAN"
+            onChange={(file, item) => updateFile('certificateScan', file, item)}
+            note="Please upload a scanned copy of your Provisional/Original Certificate. Make sure to scan both the front and back sides, merge them into a single PDF file, and upload it."
           />
           <AttachmentField
             label="Gradesheet Scan Copy"
@@ -425,26 +459,9 @@ function TranscriptForm({ init }) {
             accept={PDF_TYPES}
             previous={previous.gradesheetScan}
             file={files.gradesheetScan}
-            onChange={(file) => updateFile('gradesheetScan', file)}
-            note="Merge all of your grade sheets into a single PDF and upload it. PDF only, max 10 MB."
-          />
-          <AttachmentField
-            label="Photo"
-            required
-            accept={IMAGE_TYPES}
-            previous={previous.photo}
-            file={files.photo}
-            onChange={(file) => updateFile('photo', file)}
-            note="JPG or PNG, max 10 MB."
-          />
-          <AttachmentField
-            label="Signature"
-            required
-            accept={IMAGE_TYPES}
-            previous={previous.signature}
-            file={files.signature}
-            onChange={(file) => updateFile('signature', file)}
-            note="JPG or PNG, max 10 MB."
+            kind="GRADESHEET_SCAN"
+            onChange={(file, item) => updateFile('gradesheetScan', file, item)}
+            note="Please merge all of your grade sheets into a single PDF file and upload it."
           />
         </div>
 
@@ -480,8 +497,8 @@ function TranscriptForm({ init }) {
               accept={IMAGE_TYPES}
               previous={previous.nomineePhoto}
               file={files.nomineePhoto}
-              onChange={(file) => updateFile('nomineePhoto', file)}
-              note="JPG or PNG, max 10 MB."
+              kind="NOMINEE_PHOTO"
+              onChange={(file, item) => updateFile('nomineePhoto', file, item)}
             />
 
             <div className="max-w-[460px]">
@@ -499,8 +516,8 @@ function TranscriptForm({ init }) {
               accept={ID_TYPES}
               previous={previous.nomineeId}
               file={files.nomineeId}
-              onChange={(file) => updateFile('nomineeId', file)}
-              note="JPG, PNG or PDF, max 10 MB."
+              kind="NOMINEE_ID"
+              onChange={(file, item) => updateFile('nomineeId', file, item)}
             />
           </div>
         )}

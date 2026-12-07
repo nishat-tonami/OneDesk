@@ -1,7 +1,14 @@
-import { ArrowLeft, ExternalLink, Upload } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, ExternalLink, Upload, CheckCircle2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
+import {
+  ProfileImagesCard,
+  PaymentMethodModal,
+  loadDraft,
+  saveDraft,
+  clearDraft,
+} from '../../components/student/applicationFormParts.jsx'
 import client from '../../services/api/client.js'
 import { useApiData } from '../../hooks/useApiData.js'
 import { label, toMoney } from '../../utils/applicationLabels.js'
@@ -10,27 +17,66 @@ const IMAGE_TYPES = 'image/jpeg,image/png'
 const PDF_TYPES = 'application/pdf'
 const ID_TYPES = 'image/jpeg,image/png,application/pdf'
 
+// Testing only. Leave VITE_DEMO_PAYMENT unset on the customer deployment.
+const DEMO_PAYMENT = import.meta.env.VITE_DEMO_PAYMENT === 'true'
+
 // Field name = multipart field the backend expects. kind = attachments.kind in the database.
+// Photo and signature are not here: they come from the student's profile and cannot be replaced.
 const FIELD = {
-  photo: { kind: 'PHOTO', label: 'Photo', accept: IMAGE_TYPES, note: 'JPG or PNG, max 10 MB.' },
-  signature: { kind: 'SIGNATURE', label: 'Signature', accept: IMAGE_TYPES, note: 'JPG or PNG, max 10 MB.' },
-  certificateScan: { kind: 'CERTIFICATE_SCAN', label: 'Certificate Scan Copy', accept: PDF_TYPES, note: 'PDF only, max 10 MB.' },
-  gradesheetScan: { kind: 'GRADESHEET_SCAN', label: 'Gradesheet Scan Copy', accept: PDF_TYPES, note: 'PDF only, max 10 MB.' },
-  nomineePhoto: { kind: 'NOMINEE_PHOTO', label: 'Nominee Photo', accept: IMAGE_TYPES, note: 'JPG or PNG, max 10 MB.' },
-  nomineeId: { kind: 'NOMINEE_ID', label: 'ID document file', accept: ID_TYPES, note: 'JPG, PNG or PDF, max 10 MB.' },
+  certificateScan: {
+    kind: 'CERTIFICATE_SCAN',
+    label: 'Certificate Scan Copy',
+    accept: PDF_TYPES,
+    note: 'PDF only, max 10 MB.',
+  },
+  gradesheetScan: {
+    kind: 'GRADESHEET_SCAN',
+    label: 'Gradesheet Scan Copy',
+    accept: PDF_TYPES,
+    note: 'PDF only, max 10 MB.',
+  },
+  nomineePhoto: {
+    kind: 'NOMINEE_PHOTO',
+    label: 'Nominee Photo',
+    accept: IMAGE_TYPES,
+    note: 'JPG or PNG, max 10 MB.',
+  },
+  nomineeId: {
+    kind: 'NOMINEE_ID',
+    label: 'ID document file',
+    accept: ID_TYPES,
+    note: 'JPG, PNG or PDF, max 10 MB.',
+  },
 }
+
 const NOMINEE_FIELDS = ['nomineePhoto', 'nomineeId']
 
-// Mirrors REQUIRED_FIELDS in services/submission.js. If one changes, change the other.
-const FIELDS_BY_TYPE = {
-  GRADE_SHEET: ['photo', 'signature'],
-  TRANSCRIPT: ['photo', 'signature', 'certificateScan', 'gradesheetScan'],
-  CERTIFICATE: ['photo', 'signature'],
+// Mirrors requiredFieldsFor in services/submission.js. If one changes, change the other.
+function uploadFieldsFor(request) {
+  if (request.documentType === 'TRANSCRIPT') return ['certificateScan', 'gradesheetScan']
+  if (request.documentType === 'CERTIFICATE' && request.certificateType === 'ORIGINAL') {
+    return ['certificateScan']
+  }
+  return []
+}
+
+// For a Certificate the scan is the Provisional Certificate, and photos are accepted too.
+function fieldConfig(field, request) {
+  if (field === 'certificateScan' && request.documentType === 'CERTIFICATE') {
+    return {
+      ...FIELD.certificateScan,
+      label: 'Provisional Certificate scan',
+      accept: 'application/pdf,image/jpeg,image/png',
+      note: 'PDF, JPG or PNG, max 10 MB.',
+    }
+  }
+  return FIELD[field]
 }
 
 export default function DocumentEditRequest() {
   const navigate = useNavigate()
   const { requestId } = useParams()
+
   const { data: request, loading, error } = useApiData(
     () => client.get(`/applications/${requestId}`).then((res) => res.data),
     [requestId],
@@ -42,9 +88,12 @@ export default function DocumentEditRequest() {
         {!loading && (
           <>
             <p className="mb-5 text-sm text-muted">
-              {error?.response?.data?.message ?? 'The request you are trying to edit could not be found.'}
+              {error?.response?.data?.message ??
+                'The request you are trying to edit could not be found.'}
             </p>
-            <BackButton onClick={() => navigate('/student/requests')}>Back to My Requests</BackButton>
+            <BackButton onClick={() => navigate('/student/requests')}>
+              Back to My Requests
+            </BackButton>
           </>
         )}
       </StudentPageShell>
@@ -54,8 +103,12 @@ export default function DocumentEditRequest() {
   if (request.status !== 'EDIT_REQUESTED') {
     return (
       <StudentPageShell title="Edit Application">
-        <p className="mb-5 text-sm text-muted">This application has no pending correction request.</p>
-        <BackButton onClick={() => navigate(`/student/requests/${request.id}`)}>Back to Request Details</BackButton>
+        <p className="mb-5 text-sm text-muted">
+          This application has no pending correction request.
+        </p>
+        <BackButton onClick={() => navigate(`/student/requests/${request.id}`)}>
+          Back to Request Details
+        </BackButton>
       </StudentPageShell>
     )
   }
@@ -68,7 +121,11 @@ function EditForm({ request }) {
   const contact = request.formData?.contact ?? {}
   const nominee = request.formData?.nominee ?? null
 
-  const [form, setForm] = useState({
+  // One draft per application, so typed text survives a reload or leaving the page.
+  const draftKey = `onedesk:draft:EDIT:${request.id}`
+  const [draft] = useState(() => loadDraft(draftKey))
+
+  const [form, setForm] = useState(() => ({
     email: contact.email ?? '',
     phone: contact.phone ?? '',
     nationality: contact.nationality ?? '',
@@ -80,16 +137,38 @@ function EditForm({ request }) {
     nomineePhone: nominee?.phone ?? '',
     nomineeEmail: nominee?.email ?? '',
     nomineeIdType: nominee?.idDocumentType ?? 'Student ID',
-  })
-  const [files, setFiles] = useState({})   // field name -> File. A missing entry means "keep the current file".
-  const [remark, setRemark] = useState('')
-  const [txnId, setTxnId] = useState('')
+    ...(draft?.form ?? {}),
+  }))
+
+  const [files, setFiles] = useState({})
+  // A missing entry means "keep the current file".
+
+  const [remark, setRemark] = useState(draft?.remark ?? '')
+  const [repay, setRepay] = useState(null)
+  // { txnId } once the student chose to pay again.
+
+  const [payOpen, setPayOpen] = useState(false)
+  const [demoOutcome, setDemoOutcome] = useState('DEMO')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
-  const lastEditRequest = [...request.timeline].reverse().find((entry) => entry.type === 'EDIT_REQUEST')
+  // Payment choice is intentionally not saved in the draft.
+  // After a reload, the student must explicitly choose to pay again.
+  useEffect(() => {
+    saveDraft(draftKey, { form, remark })
+  }, [draftKey, form, remark])
+
+  const lastEditRequest = [...request.timeline]
+    .reverse()
+    .find((entry) => entry.type === 'EDIT_REQUEST')
+
   const lastPayment = request.payments.at(-1)
-  const existing = (field) => request.attachments.find((a) => a.kind === FIELD[field].kind)
+  const uploadFields = uploadFieldsFor(request)
+  // Only a failed or timed-out payment can be paid again. The server enforces this too.
+  const needsPayment = ['MISMATCH', 'TIMEOUT'].includes(lastPayment?.verificationStatus)
+
+  const existing = (field) =>
+    request.attachments.find((a) => a.kind === FIELD[field].kind)
 
   function updateField(key, value) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -101,36 +180,61 @@ function EditForm({ request }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (submitting) return   // blocks a double click from sending two resubmits
+
+    if (submitting) return
+
     setSubmitting(true)
     setSubmitError('')
+
     try {
       const body = new FormData()
-      for (const key of ['email', 'phone', 'nationality', 'presentAddress', 'permanentAddress', 'additionalDetails']) {
+
+      for (const key of [
+        'email',
+        'phone',
+        'nationality',
+        'presentAddress',
+        'permanentAddress',
+        'additionalDetails',
+      ]) {
         body.append(key, form[key] ?? '')
       }
+
       body.append('hasNominee', String(form.hasNominee))
+
       if (form.hasNominee) {
         body.append('nomineeName', form.nomineeName)
         body.append('nomineePhone', form.nomineePhone)
         body.append('nomineeEmail', form.nomineeEmail)
         body.append('nomineeIdType', form.nomineeIdType)
       }
-      if (remark.trim()) body.append('remark', remark.trim())
-      if (txnId.trim()) {
-        body.append('paymentMethod', 'MFS')
-        body.append('txnId', txnId.trim())
+
+      if (remark.trim()) {
+        body.append('remark', remark.trim())
       }
+
+      // Include payment details only if the student explicitly chose "Pay again".
+      if (repay) {
+        body.append('paymentMethod', 'MFS')
+        body.append('txnId', repay.txnId)
+      }
+
       for (const [field, file] of Object.entries(files)) {
         if (!file) continue
         if (NOMINEE_FIELDS.includes(field) && !form.hasNominee) continue
+
         body.append(field, file)
       }
 
       await client.post(`/applications/${request.id}/resubmit`, body)
+
+      clearDraft(draftKey)
       navigate(`/student/requests/${request.id}`)
     } catch (err) {
-      setSubmitError(err.response?.data?.message ?? 'Resubmission failed. Please try again.')
+      setSubmitError(
+        err.response?.data?.message ??
+        'Resubmission failed. Please try again.',
+      )
     } finally {
       setSubmitting(false)
     }
@@ -139,11 +243,14 @@ function EditForm({ request }) {
   return (
     <StudentPageShell title="Edit Application">
       <form onSubmit={handleSubmit} className="space-y-6">
-        <BackButton onClick={() => navigate(`/student/requests/${request.id}`)}>Back</BackButton>
+        <BackButton onClick={() => navigate(`/student/requests/${request.id}`)}>
+          Back
+        </BackButton>
 
         <Section title="Officer's Reason">
           <div className="md:col-span-3 rounded-xl bg-[#FFF8EC] border border-[#F2DFC1] p-4 text-sm font-medium text-[#7C6849]">
-            {lastEditRequest?.remark || 'An officer has requested corrections in this application.'}
+            {lastEditRequest?.remark ||
+              'An officer has requested corrections in this application.'}
           </div>
         </Section>
 
@@ -155,75 +262,158 @@ function EditForm({ request }) {
           <ReadOnly label="Department Code" value={request.student.departmentCode} />
           <ReadOnly label="Session" value={request.student.sessionYear} />
           <ReadOnly label="Degree" value={request.student.degree} />
+
           {request.semesters.length > 0 && (
-            <ReadOnly label="Semesters" value={request.semesters.map((s) => s.name).join(', ')} />
+            <ReadOnly
+              label="Semesters"
+              value={request.semesters.map((s) => s.name).join(', ')}
+            />
           )}
         </Section>
 
+        <ProfileImagesCard />
+        <p className="-mt-3 text-xs italic text-[#65758B]">
+          Your photo and signature come from your university profile and cannot be changed here.
+          If the officer flagged one of them, contact the Exam Office.
+        </p>
+
         <Section title="Contact Information">
           <Field label="Email" required>
-            <input type="email" required value={form.email} onChange={(e) => updateField('email', e.target.value)} className="form-input" />
+            <input
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => updateField('email', e.target.value)}
+              className="form-input"
+            />
           </Field>
+
           <Field label="Phone" required>
-            <input required value={form.phone} onChange={(e) => updateField('phone', e.target.value)} className="form-input" />
+            <input
+              required
+              value={form.phone}
+              onChange={(e) => updateField('phone', e.target.value)}
+              className="form-input"
+            />
           </Field>
+
           <Field label="Nationality">
-            <input value={form.nationality} onChange={(e) => updateField('nationality', e.target.value)} className="form-input" />
+            <input
+              value={form.nationality}
+              onChange={(e) => updateField('nationality', e.target.value)}
+              className="form-input"
+            />
           </Field>
+
           <Field label="Present Address">
-            <textarea rows="3" value={form.presentAddress} onChange={(e) => updateField('presentAddress', e.target.value)} className="form-input resize-none" />
+            <textarea
+              rows="3"
+              value={form.presentAddress}
+              onChange={(e) => updateField('presentAddress', e.target.value)}
+              className="form-input resize-none"
+            />
           </Field>
+
           <Field label="Permanent Address">
-            <textarea rows="3" value={form.permanentAddress} readOnly className="form-input resize-none bg-[#F3F6FA] cursor-not-allowed" />
+            <textarea
+              rows="3"
+              value={form.permanentAddress}
+              readOnly
+              className="form-input resize-none bg-[#F3F6FA] cursor-not-allowed"
+            />
           </Field>
+
           <Field label="Additional Details">
-            <textarea rows="3" value={form.additionalDetails} onChange={(e) => updateField('additionalDetails', e.target.value)} className="form-input resize-none" />
+            <textarea
+              rows="3"
+              value={form.additionalDetails}
+              onChange={(e) => updateField('additionalDetails', e.target.value)}
+              className="form-input resize-none"
+            />
           </Field>
         </Section>
 
-        <Section title="Required Attachments">
-          {FIELDS_BY_TYPE[request.documentType].map((field) => (
-            <AttachmentField
-              key={field}
-              config={FIELD[field]}
-              applicationId={request.id}
-              existing={existing(field)}
-              file={files[field]}
-              onChange={(file) => updateFile(field, file)}
-            />
-          ))}
-        </Section>
+        {uploadFields.length > 0 && (
+          <Section title="Required Attachments">
+            {uploadFields.map((field) => (
+              <AttachmentField
+                key={field}
+                config={fieldConfig(field, request)}
+                applicationId={request.id}
+                existing={existing(field)}
+                file={files[field]}
+                onChange={(file) => updateFile(field, file)}
+              />
+            ))}
+          </Section>
+        )}
 
         <section className="rounded-2xl border bg-white p-6">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <h2 className="text-xl font-black">Nominee Information</h2>
+
             <div className="inline-flex rounded-xl border border-[#DDE6F3] bg-[#F7F9FC] p-1 self-start">
-              <ToggleButton selected={form.hasNominee} onClick={() => updateField('hasNominee', true)}>Yes</ToggleButton>
-              <ToggleButton selected={!form.hasNominee} onClick={() => updateField('hasNominee', false)}>No</ToggleButton>
+              <ToggleButton
+                selected={form.hasNominee}
+                onClick={() => updateField('hasNominee', true)}
+              >
+                Yes
+              </ToggleButton>
+
+              <ToggleButton
+                selected={!form.hasNominee}
+                onClick={() => updateField('hasNominee', false)}
+              >
+                No
+              </ToggleButton>
             </div>
           </div>
 
           {form.hasNominee && (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-5">
               <Field label="Nominee Name" required>
-                <input required value={form.nomineeName} onChange={(e) => updateField('nomineeName', e.target.value)} className="form-input" />
+                <input
+                  required
+                  value={form.nomineeName}
+                  onChange={(e) => updateField('nomineeName', e.target.value)}
+                  className="form-input"
+                />
               </Field>
+
               <Field label="Nominee Phone" required>
-                <input required value={form.nomineePhone} onChange={(e) => updateField('nomineePhone', e.target.value)} className="form-input" />
+                <input
+                  required
+                  value={form.nomineePhone}
+                  onChange={(e) => updateField('nomineePhone', e.target.value)}
+                  className="form-input"
+                />
               </Field>
+
               <Field label="Nominee Email" required>
-                <input type="email" required value={form.nomineeEmail} onChange={(e) => updateField('nomineeEmail', e.target.value)} className="form-input" />
+                <input
+                  type="email"
+                  required
+                  value={form.nomineeEmail}
+                  onChange={(e) => updateField('nomineeEmail', e.target.value)}
+                  className="form-input"
+                />
               </Field>
+
               <Field label="ID document type" required>
-                <select value={form.nomineeIdType} onChange={(e) => updateField('nomineeIdType', e.target.value)} className="form-input">
+                <select
+                  value={form.nomineeIdType}
+                  onChange={(e) => updateField('nomineeIdType', e.target.value)}
+                  className="form-input"
+                >
                   <option value="Student ID">Student ID</option>
                   <option value="NID">NID</option>
                 </select>
               </Field>
+
               {NOMINEE_FIELDS.map((field) => (
                 <AttachmentField
                   key={field}
-                  config={FIELD[field]}
+                  config={fieldConfig(field, request)}
                   applicationId={request.id}
                   existing={existing(field)}
                   file={files[field]}
@@ -234,21 +424,95 @@ function EditForm({ request }) {
           )}
         </section>
 
-        <Section title="Payment (only if needed)">
+        <Section title="Payment">
           {lastPayment && (
             <ReadOnly
               label="Last payment"
               value={`${toMoney(lastPayment.amount)} · ${label(lastPayment.method)} · ${label(lastPayment.verificationStatus)}`}
             />
           )}
-          <Field label="New bKash Transaction ID">
-            <input value={txnId} onChange={(e) => setTxnId(e.target.value)} className="form-input" placeholder="Leave empty to keep your current payment" />
-          </Field>
+
+          {needsPayment ? (
+            <div className="md:col-span-2">
+              <span className="block font-bold mb-2">Pay again</span>
+
+              {repay ? (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#BFE3EE] bg-[#E8F6FA] px-4 py-3 text-sm text-[#0E6F8A]">
+                  <span className="font-bold">
+                    New bKash payment of{' '}
+                    {toMoney(request.expectedFee ?? lastPayment?.amount)} will be made when you submit.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRepay(null)}
+                    className="text-xs font-extrabold underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPayOpen(true)}
+                    className="rounded-xl border border-primary/30 bg-white px-5 py-3 text-sm font-extrabold text-primary hover:bg-primary-soft"
+                  >
+                    Pay again
+                  </button>
+                  <p className="mt-2 text-xs italic text-[#65758B]">
+                    Your last payment could not be verified, so a new payment is needed.
+                  </p>
+                </>
+              )}
+            </div>
+          ) : lastPayment?.verificationStatus === 'VERIFIED' ? (
+            <div className="md:col-span-2 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <CheckCircle2 size={22} />
+              </div>
+
+              <div>
+                <p className="font-bold text-emerald-800">
+                  Payment Verified
+                </p>
+                <p className="text-sm text-emerald-700">
+                  Your payment has been successfully verified. No further payment is required.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="font-bold text-amber-800">
+                Payment Under Review
+              </p>
+              <p className="text-sm text-amber-700">
+                An officer is checking your payment. You do not need to pay again.
+              </p>
+            </div>
+          )}
         </Section>
+
+        <PaymentMethodModal
+          open={payOpen}
+          amount={request.expectedFee ?? lastPayment?.amount ?? 0}
+          demoOutcome={demoOutcome}
+          onDemoOutcomeChange={DEMO_PAYMENT ? setDemoOutcome : undefined}
+          onClose={() => setPayOpen(false)}
+          onPickBkash={() => {
+            setRepay({ txnId: `${demoOutcome}-${Date.now()}` })
+            setPayOpen(false)
+          }}
+        />
 
         <Section title="Note to the Officer (optional)">
           <div className="md:col-span-3">
-            <textarea rows="3" value={remark} onChange={(e) => setRemark(e.target.value)} className="form-input resize-none" placeholder="Explain what you corrected" />
+            <textarea
+              rows="3"
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+              className="form-input resize-none"
+              placeholder="Explain what you corrected"
+            />
           </div>
         </Section>
 
@@ -272,7 +536,11 @@ function EditForm({ request }) {
 
 function BackButton({ onClick, children }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-2 text-sm font-extrabold text-primary">
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-2 text-sm font-extrabold text-primary"
+    >
       <ArrowLeft size={16} />
       {children}
     </button>
@@ -303,7 +571,11 @@ function ReadOnly({ label: text, value }) {
   return (
     <div>
       <span className="block font-bold mb-2">{text}</span>
-      <input className="w-full rounded-xl border px-4 py-3 bg-gray-50" value={value ?? ''} readOnly />
+      <input
+        className="w-full rounded-xl border px-4 py-3 bg-gray-50"
+        value={value ?? ''}
+        readOnly
+      />
     </div>
   )
 }
@@ -313,7 +585,9 @@ function ToggleButton({ selected, onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className={`min-w-[76px] px-4 py-2 rounded-lg text-xs font-extrabold transition-colors ${selected ? 'bg-primary text-white shadow-sm' : 'bg-transparent text-[#607089] hover:text-primary'
+      className={`min-w-[76px] px-4 py-2 rounded-lg text-xs font-extrabold transition-colors ${selected
+        ? 'bg-primary text-white shadow-sm'
+        : 'bg-transparent text-[#607089] hover:text-primary'
         }`}
     >
       {children}
@@ -330,14 +604,17 @@ function AttachmentField({ config, applicationId, existing, file, onChange }) {
       <span className="block font-bold mb-2">
         {config.label} <span className="text-[#E32643]">*</span>
       </span>
+
       <div className="rounded-xl border border-dashed border-[#CAD6E5] bg-white px-4 py-3 flex items-center gap-3">
         <span className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
           <Upload size={17} />
         </span>
+
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-[#607089]">
             {file ? `New: ${file.name}` : existing ? existing.fileName : 'No file yet'}
           </p>
+
           {!file && existing && (
             <a
               href={`/api/applications/${applicationId}/attachments/${existing.id}/file`}
@@ -349,14 +626,24 @@ function AttachmentField({ config, applicationId, existing, file, onChange }) {
             </a>
           )}
         </div>
-        <label htmlFor={inputId} className="shrink-0 cursor-pointer text-xs font-extrabold text-primary hover:underline">
+
+        <label
+          htmlFor={inputId}
+          className="shrink-0 cursor-pointer text-xs font-extrabold text-primary hover:underline"
+        >
           {file || existing ? 'Replace' : 'Choose file'}
         </label>
+
         {file && (
-          <button type="button" onClick={() => onChange(null)} className="shrink-0 text-xs font-extrabold text-muted hover:underline">
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="shrink-0 text-xs font-extrabold text-muted hover:underline"
+          >
             Undo
           </button>
         )}
+
         <input
           id={inputId}
           type="file"
@@ -364,12 +651,16 @@ function AttachmentField({ config, applicationId, existing, file, onChange }) {
           required={!existing && !file}
           onChange={(event) => {
             onChange(event.target.files?.[0] ?? null)
-            event.target.value = ''   // lets the same file be picked again after Undo
+            event.target.value = ''
+            // Lets the same file be picked again after Undo.
           }}
           className="sr-only"
         />
       </div>
-      <p className="mt-2 text-xs italic text-[#65758B]">Note: {config.note}</p>
+
+      <p className="mt-2 text-xs italic text-[#65758B]">
+        Note: {config.note}
+      </p>
     </div>
   )
 }

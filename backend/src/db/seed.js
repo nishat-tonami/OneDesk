@@ -12,6 +12,13 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { UPLOAD_DIR } from '../middleware/upload.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const ASSET_DIR = path.join(here, 'demo-assets');
 
 const DEMO_PASSWORD = 'demo123';
 
@@ -86,6 +93,7 @@ const STUDENTS = [
   { login_id: '2022831103', name: 'Demo Student C', dept: 'CSE', residential: 1, clearance: null, unfinalized: [6] },
   { login_id: '2022831104', name: 'Demo Student D', dept: 'SWE', residential: 0, clearance: null, unfinalized: [] },
 ];
+
 const SESSION = '2022-23';
 const DEGREE = 'Bachelor of Science (Engineering)';
 const CURRENT_SEMESTER = '7th Semester';
@@ -100,6 +108,7 @@ const COURSE_TITLES = {
   5: ['Software Design', 'Compilers', 'Theory of Computation', 'Human Computer Interaction', 'Project Management'],
   6: ['Software Testing', 'Distributed Systems', 'Machine Learning', 'Mobile Application Development', 'Information Security'],
 };
+
 const CREDITS = [3, 3, 3, 3, 1.5];
 const GRADES = [ // [letter, grade point]
   ['A+', 4.0], ['A', 3.75], ['A-', 3.5], ['A', 3.75], ['B+', 3.25],
@@ -123,6 +132,7 @@ const addMinutes = (base, m) => new Date(base.getTime() + m * 60000).toISOString
 
 async function main() {
   const conn = await pool.getConnection();
+
   try {
     await conn.beginTransaction();
     const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -130,12 +140,14 @@ async function main() {
     // Departments
     for (const [code, name] of DEPARTMENTS) {
       const school = code === 'SWE' ? 'Institute of Information and Communication Technology' : null;
+
       await conn.query(
         `INSERT INTO departments (code, name, school) VALUES (?, ?, ?)
          ON DUPLICATE KEY UPDATE name = VALUES(name), school = VALUES(school)`,
         [code, name, school],
       );
     }
+
     const [deptRows] = await conn.query('SELECT id, code FROM departments');
     const deptId = Object.fromEntries(deptRows.map((d) => [d.code, d.id]));
 
@@ -146,6 +158,7 @@ async function main() {
         [level, name],
       );
     }
+
     const [semRows] = await conn.query('SELECT id, level FROM semesters');
     const semId = Object.fromEntries(semRows.map((s) => [s.level, s.id]));
 
@@ -160,13 +173,16 @@ async function main() {
         [loginId, name, hash, role, deptCode ? deptId[deptCode] : null, office, designation],
       );
     }
+
     const [staffRows] = await conn.query('SELECT id, login_id, role, department_id, clearance_office FROM users WHERE role <> "STUDENT"');
     const staffByLogin = Object.fromEntries(staffRows.map((u) => [u.login_id, u]));
 
     // Students, semester rows, results
     const studentUserId = {};
+
     for (const [si, s] of STUDENTS.entries()) {
       const email = `${s.login_id}@demo.example`;
+
       await conn.query(
         `INSERT INTO users (login_id, name, email, password_hash, role, department_id, designation)
          VALUES (?, ?, ?, ?, 'STUDENT', ?, 'Student')
@@ -174,35 +190,71 @@ async function main() {
            password_hash = VALUES(password_hash), department_id = VALUES(department_id)`,
         [s.login_id, s.name, email, hash, deptId[s.dept]],
       );
+
       const [[user]] = await conn.query('SELECT id FROM users WHERE login_id = ?', [s.login_id]);
       studentUserId[s.login_id] = user.id;
+
+      const photoFile = `profile-${s.login_id}-photo.png`;
+      const signatureFile = `profile-${s.login_id}-signature.png`;
+
+      await mkdir(UPLOAD_DIR, { recursive: true });
+
+      await copyFile(
+        path.join(ASSET_DIR, 'demo-photo.png'),
+        path.join(UPLOAD_DIR, photoFile),
+      );
+
+      await copyFile(
+        path.join(ASSET_DIR, 'demo-signature.png'),
+        path.join(UPLOAD_DIR, signatureFile),
+      );
+
 
       await conn.query(
         `INSERT INTO students
            (user_id, father_name, mother_name, department_id, session_year, current_semester,
-            degree, phone, nationality, present_address, permanent_address, is_residential)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Bangladeshi', ?, ?, ?)
+            degree, phone, nationality, present_address, permanent_address, is_residential,
+            photo_path, photo_mime, signature_path, signature_mime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Bangladeshi', ?, ?, ?, ?, 'image/png', ?, 'image/png')
          ON DUPLICATE KEY UPDATE father_name = VALUES(father_name), mother_name = VALUES(mother_name),
            department_id = VALUES(department_id), session_year = VALUES(session_year),
            current_semester = VALUES(current_semester), degree = VALUES(degree), phone = VALUES(phone),
            present_address = VALUES(present_address), permanent_address = VALUES(permanent_address),
-           is_residential = VALUES(is_residential)`,
-        [user.id, `Demo Father ${s.name.slice(-1)}`, `Demo Mother ${s.name.slice(-1)}`, deptId[s.dept],
-          SESSION, CURRENT_SEMESTER, DEGREE, `+880 1700000${100 + si}`,
-          s.residential ? 'Demo Hall, Demo University, Demo City' : 'Demo Address, Demo City',
-          'Demo Permanent Address, Bangladesh', s.residential],
+           is_residential = VALUES(is_residential), photo_path = VALUES(photo_path),
+           photo_mime = VALUES(photo_mime), signature_path = VALUES(signature_path),
+           signature_mime = VALUES(signature_mime)`,
+        [
+          user.id,
+          `Demo Father ${s.name.slice(-1)}`,
+          `Demo Mother ${s.name.slice(-1)}`,
+          deptId[s.dept],
+          SESSION,
+          CURRENT_SEMESTER,
+          DEGREE,
+          `+880 1700000${100 + si}`,
+          s.residential
+            ? 'Demo Hall, Demo University, Demo City'
+            : 'Demo Address, Demo City',
+          'Demo Permanent Address, Bangladesh',
+          s.residential,
+          photoFile,
+          signatureFile,
+        ],
       );
 
       for (const [level] of SEMESTERS) {
         const hasResults = level <= RESULTS_THROUGH_LEVEL && !s.unfinalized.includes(level);
+
         // Build fake course results first so the GPA matches them.
         const courses = hasResults
           ? COURSE_TITLES[level].map((title, ci) => {
-              const [letter, gp] = GRADES[(si * 7 + level * 3 + ci * 5) % GRADES.length];
-              return { code: `DEMO-${level}0${ci + 1}`, title, credits: CREDITS[ci], letter, gp };
-            })
+            const [letter, gp] = GRADES[(si * 7 + level * 3 + ci * 5) % GRADES.length];
+            return { code: `DEMO-${level}0${ci + 1}`, title, credits: CREDITS[ci], letter, gp };
+          })
           : [];
+
         const totalCr = courses.reduce((a, c) => a + c.credits, 0);
+
         const gpa = hasResults
           ? Math.round((courses.reduce((a, c) => a + c.gp * c.credits, 0) / totalCr) * 100) / 100
           : null;
@@ -213,10 +265,12 @@ async function main() {
            ON DUPLICATE KEY UPDATE gpa = VALUES(gpa), is_result_finalized = VALUES(is_result_finalized)`,
           [user.id, semId[level], gpa, hasResults ? 1 : 0],
         );
+
         const [[ss]] = await conn.query(
           'SELECT id FROM student_semesters WHERE student_id = ? AND semester_id = ?',
           [user.id, semId[level]],
         );
+
         for (const c of courses) {
           await conn.query(
             `INSERT INTO results (student_semester_id, course_code, course_title, credits, grade, grade_point)
@@ -241,11 +295,13 @@ async function main() {
          ON DUPLICATE KEY UPDATE status = 'CLEARED'`,
         [clearanceNo, studentId, addMinutes(base, 0)],
       );
+
       const [[ca]] = await conn.query('SELECT id FROM clearance_applications WHERE clearance_no = ?', [clearanceNo]);
 
       const offices = PHASE1_OFFICES; // all six, for every student
       const deptOfficerLogin = `DO-${s.dept}-01`;
       const deptHeadLogin = `DH-${s.dept}-01`;
+
       const taskPlan = [
         ...offices.map((office) => {
           const officer = staffRows.find((u) => u.role === 'CLEARANCE_OFFICER' && u.clearance_office === office);
@@ -257,6 +313,7 @@ async function main() {
 
       let minute = 10;
       const taskIds = {};
+
       for (const t of taskPlan) {
         await conn.query(
           `INSERT INTO clearance_tasks
@@ -266,10 +323,12 @@ async function main() {
            ON DUPLICATE KEY UPDATE status = 'CLEARED', finding = 'NO_DUE'`,
           [ca.id, t.office, t.officer.id, addMinutes(base, minute), t.head.id, addMinutes(base, minute + 5)],
         );
+
         const [[task]] = await conn.query(
           'SELECT id FROM clearance_tasks WHERE clearance_application_id = ? AND office = ?',
           [ca.id, t.office],
         );
+
         taskIds[t.office] = task.id;
         minute += 10;
       }
@@ -278,17 +337,22 @@ async function main() {
       const [[{ n }]] = await conn.query(
         'SELECT COUNT(*) AS n FROM activity_logs WHERE clearance_application_id = ?', [ca.id],
       );
+
       if (n === 0) {
         const logRows = [[ca.id, null, studentId, 'SUBMIT', null, addMinutes(base, 0)]];
         let m = 10;
+
         for (const t of taskPlan) {
           logRows.push([ca.id, taskIds[t.office], t.officer.id, 'FINDING_RECORDED', 'NO_DUE', addMinutes(base, m)]);
           logRows.push([ca.id, taskIds[t.office], t.head.id, 'APPROVE', 'Approved.', addMinutes(base, m + 5)]);
+
           if (t.office === 'PROCTOR') { // last Phase 1 office: Phase 2 unlocks
             logRows.push([ca.id, taskIds.DEPARTMENT, t.head.id, 'STAGE_CHANGED', 'Phase 2 unlocked', addMinutes(base, m + 6)]);
           }
+
           m += 10;
         }
+
         for (const [clrId, taskId, actorId, type, remark, at] of logRows) {
           await conn.query(
             `INSERT INTO activity_logs (clearance_application_id, clearance_task_id, actor_id, type, remark, created_at)
@@ -301,13 +365,18 @@ async function main() {
 
     // Notices (no natural unique key: seed only into an empty table)
     const [[{ nn }]] = await conn.query('SELECT COUNT(*) AS nn FROM notices');
+
     if (nn === 0) {
       for (const [title, message, publishedAt] of NOTICES) {
-        await conn.query('INSERT INTO notices (title, message, published_at) VALUES (?, ?, ?)', [title, message, publishedAt]);
+        await conn.query(
+          'INSERT INTO notices (title, message, published_at) VALUES (?, ?, ?)',
+          [title, message, publishedAt],
+        );
       }
     }
 
     await conn.commit();
+
     console.log('Seed complete.');
     console.log(`  Demo password for every account: ${DEMO_PASSWORD}`);
     console.log(`  Students: ${STUDENTS.map((s) => s.login_id).join(', ')}`);

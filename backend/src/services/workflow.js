@@ -86,6 +86,28 @@ export async function transition(applicationId, user, { type, remark } = {}) {
             [newStatus, toStage, applicationId]
         );
 
+        // Approving at the Front Queue means the officer accepted the payment.
+        // Record it, so the student no longer sees Timeout / Mismatch / Manual Review.
+        if (type === 'APPROVE' && fromStage === 'SCRUTINY_FRONT') {
+            const [pay] = await conn.execute(
+                `SELECT id, verification_status FROM payments
+                 WHERE application_id = ? ORDER BY id DESC LIMIT 1`,
+                [applicationId]
+            );
+            if (pay[0] && pay[0].verification_status !== 'VERIFIED') {
+                await conn.execute(
+                    `UPDATE payments SET verification_status = 'VERIFIED', verified_at = NOW() WHERE id = ?`,
+                    [pay[0].id]
+                );
+                await logActivity(conn, {
+                    applicationId,
+                    actorId: user.id,
+                    type: 'PAYMENT_VERIFIED',
+                    remark: `Payment confirmed manually by Scrutiny (was ${pay[0].verification_status})`,
+                });
+            }
+        }
+
         await logActivity(conn, {
             applicationId,
             actorId: user.id,

@@ -90,6 +90,10 @@ CREATE TABLE students (
   present_address    VARCHAR(255) NULL,
   permanent_address  VARCHAR(255) NULL,
   is_residential     TINYINT(1)   NOT NULL DEFAULT 0,   -- 0 = Provost clearance is skipped
+  photo_path         VARCHAR(255) NULL,
+  photo_mime         VARCHAR(100) NULL,
+  signature_path     VARCHAR(255) NULL,
+  signature_mime     VARCHAR(100) NULL,
   PRIMARY KEY (user_id),
   CONSTRAINT fk_students_user FOREIGN KEY (user_id)
     REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -162,6 +166,7 @@ CREATE TABLE applications (
   application_no    VARCHAR(20)  NOT NULL,
   student_id        INT UNSIGNED NOT NULL,
   document_type     ENUM('TRANSCRIPT','CERTIFICATE','GRADE_SHEET') NOT NULL,
+    certificate_type  ENUM('PROVISIONAL','ORIGINAL','DUPLICATE') NULL,
   service_tier      ENUM('REGULAR','URGENT') NOT NULL DEFAULT 'REGULAR',
   copies            INT NOT NULL DEFAULT 1,
   status            ENUM('IN_PROGRESS','EDIT_REQUESTED','READY_FOR_COLLECTION',
@@ -179,6 +184,9 @@ CREATE TABLE applications (
   KEY idx_applications_queue (current_stage, status),
   KEY idx_applications_student (student_id, document_type, status),
   CONSTRAINT chk_applications_copies CHECK (copies >= 1),
+    CONSTRAINT chk_applications_cert_type CHECK (
+    (document_type = 'CERTIFICATE') = (certificate_type IS NOT NULL)
+  ),
   CONSTRAINT chk_applications_scope CHECK (
     (scope_from_level IS NULL AND scope_to_level IS NULL)
     OR (scope_from_level BETWEEN 1 AND 8 AND scope_to_level BETWEEN 1 AND 8
