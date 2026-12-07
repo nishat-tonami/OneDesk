@@ -7,7 +7,7 @@ import { getClearanceState } from '../services/clearanceGate.js';
 import { handleApplicationUpload, UPLOAD_DIR } from '../middleware/upload.js';
 import path from 'node:path';
 import {
-    getFormInit, listMine, listQueue, getApplicationDetail, loadViewable,
+    getFormInit, listMine, listQueue, getApplicationDetail, loadViewable, listMyAttachments,
 } from '../services/applicationQueries.js';
 import { STAGE_RULES } from '../config/stageRules.js';
 
@@ -65,6 +65,33 @@ router.get('/queue', requireAuth, requireRole(...STAFF_ROLES), async (req, res) 
             stage: req.query.stage ? String(req.query.stage) : undefined,
             documentType: req.query.documentType ? String(req.query.documentType) : undefined,
         }));
+    } catch (err) { handleError(res, err); }
+});
+
+// Student's own earlier uploads of one kind, for the "choose from previous submissions" picker.
+router.get('/my-attachments', requireAuth, requireRole('STUDENT'), async (req, res) => {
+    try {
+        res.json(await listMyAttachments(req.user.id, String(req.query.kind ?? '')));
+    } catch (err) { handleError(res, err); }
+});
+
+// Opens one of the student's own earlier files. Ownership is checked in the query itself.
+router.get('/my-attachments/:attachmentId/file', requireAuth, requireRole('STUDENT'), async (req, res) => {
+    const attachmentId = toId(req.params.attachmentId);
+    if (!attachmentId) return res.status(400).json({ message: 'Invalid id' });
+    try {
+        const [rows] = await pool.execute(
+            `SELECT att.storage_path, att.mime_type
+             FROM attachments att JOIN applications a ON a.id = att.application_id
+             WHERE att.id = ? AND a.student_id = ?`,
+            [attachmentId, req.user.id]);
+        if (!rows[0]) return res.status(404).json({ message: 'File not found' });
+        const filePath = path.join(UPLOAD_DIR, path.basename(rows[0].storage_path));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.type(rows[0].mime_type);
+        res.sendFile(filePath, (err) => {
+            if (err && !res.headersSent) res.status(404).json({ message: 'File not found' });
+        });
     } catch (err) { handleError(res, err); }
 });
 

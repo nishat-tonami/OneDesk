@@ -3,16 +3,9 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import StatusBadge from '../../components/student/StatusBadge.jsx'
-import { getCurrentUser } from '../../services/session.js'
-import { getMockRequests } from '../../services/mockRequestStore.js'
 import { clearanceToRequestRow, getMyClearances } from '../../services/clearanceApi.js'
+import { applicationToRequestRow, getMyApplications } from '../../services/documentApplications.js'
 import { useApiData } from '../../hooks/useApiData.js'
-
-function displayApplicationType(request) {
-  return request.documentType === 'Clearance'
-    ? 'Clearance'
-    : request.documentType
-}
 
 function displayExpectedDelivery(request) {
   if (request.documentType === 'Clearance') return '—'
@@ -23,36 +16,26 @@ function displayExpectedDelivery(request) {
 export default function MyRequests() {
   const navigate = useNavigate()
   const [applicationType, setApplicationType] = useState('All')
-  const currentUser = getCurrentUser()
 
-  // Clearance applications come from the API; the other applications are still the older mock data.
-  const { data: clearances, error: clearanceError } = useApiData(getMyClearances, [])
+  const { data: clearances, loading: clearancesLoading, error: clearanceError } = useApiData(getMyClearances, [])
+  const { data: applications, loading: applicationsLoading, error: applicationError } = useApiData(getMyApplications, [])
+  const loading = clearancesLoading || applicationsLoading
 
-  const allRequests = useMemo(() => {
-    const documentRequests = getMockRequests().filter((request) => {
-      const requestStudentId =
-        request.studentId || request.applicationData?.registrationNumber || ''
+  const allRequests = useMemo(
+    () => [
+      ...(clearances || []).map(clearanceToRequestRow),
+      ...(applications || []).map(applicationToRequestRow),
+    ],
+    [clearances, applications],
+  )
 
-      return (
-        request.documentType !== 'Clearance' &&
-        String(requestStudentId) === String(currentUser?.id || '')
-      )
-    })
-    return [...(clearances || []).map(clearanceToRequestRow), ...documentRequests]
-  }, [clearances, currentUser?.id])
-
-  const filteredRequests = useMemo(() => {
-    return allRequests.filter(
-      (request) => applicationType === 'All' || request.documentType === applicationType,
-    )
-  }, [applicationType, allRequests])
+  const filteredRequests = useMemo(
+    () => allRequests.filter((request) => applicationType === 'All' || request.documentType === applicationType),
+    [applicationType, allRequests],
+  )
 
   return (
-    <StudentPageShell
-
-      title="My Requests"
-
-    >
+    <StudentPageShell title="My Requests">
       <section className="rounded-[24px] border border-[#E2EAF5] bg-white overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-[#EDF1F6]">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -63,6 +46,9 @@ export default function MyRequests() {
               </p>
               {clearanceError && (
                 <p className="mt-1 text-xs font-bold text-red-600">Could not load your clearance applications.</p>
+              )}
+              {applicationError && (
+                <p className="mt-1 text-xs font-bold text-red-600">Could not load your document applications.</p>
               )}
             </div>
 
@@ -88,8 +74,8 @@ export default function MyRequests() {
             <div className="mx-auto w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center">
               <FileText size={22} />
             </div>
-            <p className="mt-4 font-extrabold text-ink">No requests found</p>
-            <p className="mt-1 text-sm text-muted">Try another application type.</p>
+            <p className="mt-4 font-extrabold text-ink">{loading ? 'Loading…' : 'No requests found'}</p>
+            {!loading && <p className="mt-1 text-sm text-muted">Try another application type.</p>}
           </div>
         ) : (
           <div className="w-full">
@@ -117,15 +103,11 @@ export default function MyRequests() {
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-ink truncate">
-                        {displayApplicationType(request)}
-                      </p>
+                      <p className="text-sm font-extrabold text-ink truncate">{request.documentType}</p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#5F6E82] whitespace-nowrap">
-                        {request.submittedAt}
-                      </p>
+                      <p className="text-xs font-semibold text-[#5F6E82] whitespace-nowrap">{request.submittedAt}</p>
                     </div>
 
                     <div className="min-w-0">
@@ -139,10 +121,10 @@ export default function MyRequests() {
                     </div>
 
                     <div className="min-w-0">
-                      <p className={`text-xs font-bold ${request.expectedDeliveryDate && !isClearance
-                          ? 'text-ink'
-                          : 'text-[#8793A3]'
-                        }`}>
+                      <p
+                        className={`text-xs font-bold ${request.expectedDeliveryDate && !isClearance ? 'text-ink' : 'text-[#8793A3]'
+                          }`}
+                      >
                         {displayExpectedDelivery(request)}
                       </p>
                     </div>
