@@ -122,7 +122,7 @@ export default function StaffSidebar({ onLogout }) {
     const config = ROLE_CONFIG[role]
 
     return (
-        <aside className="hidden lg:flex w-[250px] shrink-0 min-h-screen bg-[#1F477F] text-white px-5 py-6 flex-col">
+        <aside className="hidden lg:flex w-[250px] shrink-0 sticky top-0 h-screen self-start bg-[#1F477F] text-white px-5 py-6 flex-col">
             <Logo light />
 
             <nav className="mt-10 space-y-1.5 flex-1 overflow-y-auto">
