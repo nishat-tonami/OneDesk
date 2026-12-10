@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
 import client from '../../../services/api/client.js'
+import MockPaymentModal from '../../../components/student/MockPaymentModal.jsx'
 import {
   AttachmentField, Field, SectionDivider, SectionTitle, ToggleButton,
   DeliveryNoticeModal, DeliveryNoticeBox, PaymentMethodModal,
@@ -13,8 +14,6 @@ import {
 const TIER_LABEL = { REGULAR: 'Normal', URGENT: 'Express' }
 const IMAGE_TYPES = 'image/jpeg,image/png'
 const ID_TYPES = 'image/jpeg,image/png,application/pdf'
-// Testing only. Leave VITE_DEMO_PAYMENT unset on the customer deployment.
-const DEMO_PAYMENT = import.meta.env.VITE_DEMO_PAYMENT === 'true'
 
 function formatFuture(days) {
   const date = new Date()
@@ -62,7 +61,7 @@ function GradeSheetForm({ init }) {
   const { profile, semesters, previous: initPrevious, pricing } = init
 
   // One draft per student and document type, so another student on the same browser never sees it.
-  const draftKey = `onedesk:draft:GRADE_SHEET:${profile.registrationNo}`
+  const draftKey = `onedesk: draft: GRADE_SHEET:${ profile.registrationNo } `
   const [draft] = useState(() => loadDraft(draftKey))
 
   const [form, setForm] = useState(() => {
@@ -95,10 +94,10 @@ function GradeSheetForm({ init }) {
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [pendingTier, setPendingTier] = useState('')
   const [noticeAccepted, setNoticeAccepted] = useState(draft?.noticeAccepted ?? false)
-  const [payOpen, setPayOpen] = useState(false)
-  const [demoOutcome, setDemoOutcome] = useState('DEMO')
+  const [payStep, setPayStep] = useState(null)
+  const [paidAttempt, setPaidAttempt] = useState(null)
 
-  const [picked, setPicked] = useState(draft?.picked ?? {})                 // field -> { id, fileName } chosen from the picker           
+  const [picked, setPicked] = useState(draft?.picked ?? {})                 // field -> { id, fileName } chosen from the picker
   const previous = { ...initPrevious, ...picked }          // everything below keeps using previous unchanged
   useEffect(() => {
     saveDraft(draftKey, { form, noticeAccepted, picked })
@@ -108,6 +107,7 @@ function GradeSheetForm({ init }) {
   const payableAmount = useMemo(() => rate * form.selectedSemesterIds.length, [rate, form.selectedSemesterIds.length])
   const days = pricing.deliveryDays?.[form.serviceTier]
   const expectedDeliveryDate = days ? formatFuture(days) : ''
+  const feeFp = `${ form.serviceTier }| ${ [...form.selectedSemesterIds].sort((a, b) => a - b).join(',') } `
 
   function updateField(key, value) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -174,7 +174,15 @@ function GradeSheetForm({ init }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function handleFinalSubmit() {
+  function startPayment() {
+    if (paidAttempt && paidAttempt.fp === feeFp) {
+      handleFinalSubmit(paidAttempt.id)
+      return
+    }
+    setPayStep('method')
+  }
+
+  async function handleFinalSubmit(attemptId) {
     if (submitting) return   // blocks a double click from sending two applications
     setSubmitting(true)
     setSubmitError('')
@@ -194,13 +202,13 @@ function GradeSheetForm({ init }) {
         body.append('nomineeIdType', form.nomineeIdType)
       }
       body.append('paymentMethod', 'MFS')
-      body.append('txnId', `${demoOutcome}-${Date.now()}`)
+      body.append('attemptId', String(attemptId))
 
       // Photo and signature are NOT sent: the server attaches them from the student's profile.
       const fields = form.hasNominee ? ['nomineePhoto', 'nomineeId'] : []
       for (const field of fields) {
         if (files[field]) body.append(field, files[field])
-        else if (previous[field]) body.append(`${field}From`, String(previous[field].id))
+        else if (previous[field]) body.append(`${ field } From`, String(previous[field].id))
       }
 
       const { data } = await client.post('/applications', body)
@@ -209,7 +217,9 @@ function GradeSheetForm({ init }) {
       setPreviewing(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
-      setSubmitError(err.response?.data?.message ?? 'Submission failed. Please try again.')
+      const msg = err.response?.data?.message ?? 'Submission failed. Please try again.'
+      if (/payment/i.test(msg)) setPaidAttempt(null)
+      setSubmitError(msg)
     } finally {
       setSubmitting(false)
     }
@@ -267,7 +277,7 @@ function GradeSheetForm({ init }) {
       >
         <PreviewLayout
           feeRows={[
-            ['Rate', `৳${rate} per semester`],
+            ['Rate', `৳${ rate } per semester`],
             ['Semesters', form.selectedSemesterIds.length],
             ['Delivery type', TIER_LABEL[form.serviceTier]],
           ]}
@@ -276,7 +286,7 @@ function GradeSheetForm({ init }) {
           error={submitError}
           submitting={submitting}
           onEdit={() => setPreviewing(false)}
-          onSubmit={() => setPayOpen(true)}
+          onSubmit={startPayment}
         >
           <InfoCard title="Application Summary">
             <InfoGrid items={[
@@ -337,20 +347,35 @@ function GradeSheetForm({ init }) {
           {attachmentItems.length > 0 && (
             <AttachmentsCard
               items={attachmentItems}
-              disabled={payOpen}
+              disabled={payStep !== null}
               onPick={(field, item) => updateFile(field, null, item)}
             />
           )}
         </PreviewLayout>
 
         <PaymentMethodModal
-          open={payOpen}
+          open={payStep === 'method'}
           amount={payableAmount}
-          demoOutcome={demoOutcome}
-          onDemoOutcomeChange={DEMO_PAYMENT ? setDemoOutcome : undefined}
-          onClose={() => setPayOpen(false)}
-          onPickBkash={() => { setPayOpen(false); handleFinalSubmit() }}
+          onClose={() => setPayStep(null)}
+          onPickBkash={() => setPayStep('mock')}
         />
+
+        {payStep === 'mock' && (
+          <MockPaymentModal
+            method="MFS"
+            attemptRequest={{
+              documentType: 'GRADE_SHEET',
+              serviceTier: form.serviceTier,
+              semesterIds: form.selectedSemesterIds,
+            }}
+            onCancel={() => setPayStep(null)}
+            onComplete={({ attemptId }) => {
+              setPaidAttempt({ id: attemptId, fp: feeFp })
+              setPayStep(null)
+              handleFinalSubmit(attemptId)
+            }}
+          />
+        )}
       </StudentPageShell>
     )
   }
@@ -442,7 +467,7 @@ function GradeSheetForm({ init }) {
                 {semesters.map((semester) => {
                   const selected = form.selectedSemesterIds.includes(semester.id)
                   return (
-                    <tr key={semester.id} className={`border-t border-[#E4EAF3] ${semester.taken || !semester.finalized ? 'bg-[#F7F9FC]' : 'bg-white hover:bg-[#FAFCFF]'}`}>
+                    <tr key={semester.id} className={`border - t border - [#E4EAF3] ${ semester.taken || !semester.finalized ? 'bg-[#F7F9FC]' : 'bg-white hover:bg-[#FAFCFF]' } `}>
                       <td className="px-4 py-3">
                         <input
                           type="checkbox"
@@ -450,7 +475,7 @@ function GradeSheetForm({ init }) {
                           disabled={semester.taken || !semester.finalized}
                           onChange={() => toggleSemester(semester.id)}
                           className="h-4 w-4 accent-[#2D68C4] cursor-pointer disabled:cursor-not-allowed"
-                          aria-label={`Select ${semester.name}`}
+                          aria-label={`Select ${ semester.name } `}
                         />
                       </td>
                       <td className="px-4 py-3 font-medium text-ink">

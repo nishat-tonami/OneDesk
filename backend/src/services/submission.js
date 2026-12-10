@@ -12,6 +12,7 @@ import {
 import { logActivity } from './activityLog.js';
 import { removeFiles } from '../middleware/upload.js';
 import { getClearanceState } from './clearanceGate.js';
+import { consumeAttempt, fingerprintOf } from './paymentAttempts.js';
 
 export class SubmissionError extends Error {
     constructor(message, httpStatus = 400) {
@@ -86,7 +87,7 @@ function optional(value, label, max) {
     return value || null;
 }
 
-export function parseSubmission(body, { paymentOptional = false } = {}) {
+export function parseFeeInput(body) {
     const documentType = str(body.documentType);
     if (!DOCUMENT_TYPES.includes(documentType)) throw bad('Invalid document type');
 
@@ -96,7 +97,9 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
     let certificateType = null;
     if (documentType === 'CERTIFICATE') {
         certificateType = str(body.certificateType);
-        if (!CERTIFICATE_TYPES.includes(certificateType)) throw bad('Select a certificate type');
+        if (!CERTIFICATE_TYPES.includes(certificateType)) {
+            throw bad('Select a certificate type');
+        }
     }
 
     let copies = 1;
@@ -118,6 +121,18 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
             throw bad(`Copies must be a whole number from 1 to ${MAX_COPIES}`);
         }
     }
+
+    return { documentType, certificateType, serviceTier, copies, semesterIds };
+}
+
+export function parseSubmission(body, { paymentOptional = false } = {}) {
+    const {
+        documentType,
+        certificateType,
+        serviceTier,
+        copies,
+        semesterIds,
+    } = parseFeeInput(body);
 
     const email = required(str(body.email), 'Email', 150);
     if (!isEmail(email)) throw bad('Enter a valid email address');
@@ -141,6 +156,7 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
 
     if (hasNominee) {
         const nomineeEmail = required(str(body.nomineeEmail), 'Nominee email', 150);
+
         if (!isEmail(nomineeEmail)) {
             throw bad('Enter a valid nominee email address');
         }
@@ -165,7 +181,7 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
 
         payment = {
             method,
-            txnId: optional(str(body.txnId), 'Transaction ID', 80),
+            attemptId: null,
             challanBranch: null,
             challanScrollNo: null,
             challanDepositDate: null,
@@ -191,8 +207,12 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
             }
 
             payment.challanDepositDate = d;
-        } else if (!payment.txnId) {
-            throw bad('Transaction ID is required');
+        } else {
+            payment.attemptId = Number(body.attemptId);
+
+            if (!Number.isInteger(payment.attemptId) || payment.attemptId < 1) {
+                throw bad('Complete the payment first');
+            }
         }
     }
 
@@ -222,20 +242,6 @@ export function parseSubmission(body, { paymentOptional = false } = {}) {
             ]),
         ),
     };
-}
-
-// ---------- payment stub (real gateway/MFS API comes later) ----------
-
-// Demo hook: a txnId starting with FAIL or TIMEOUT forces that outcome.
-function verifyPaymentStub({ method, txnId }) {
-    if (method === 'SONALI_CHALLAN') return 'MANUAL_REVIEW';
-
-    const t = (txnId ?? '').toUpperCase();
-
-    if (t.startsWith('FAIL')) return 'MISMATCH';
-    if (t.startsWith('TIMEOUT')) return 'TIMEOUT';
-
-    return 'VERIFIED';
 }
 
 // Every application starts in the Scrutiny Front Queue. The officer checks the photo,
@@ -489,7 +495,23 @@ export async function submitApplication(user, body, files) {
             semesterCount: semesterIds.length,
         });
 
-        const paymentStatus = verifyPaymentStub(input.payment);
+        let paymentStatus = 'MANUAL_REVIEW';
+        let txnId = null;
+        let attemptId = null;
+
+        if (input.payment.method !== 'SONALI_CHALLAN') {
+            const a = await consumeAttempt(conn, {
+                attemptId: input.payment.attemptId,
+                userId: user.id,
+                method: input.payment.method,
+                fingerprint: fingerprintOf(input),
+                expectedAmount: fee.amount,
+            });
+
+            paymentStatus = a.paymentStatus;
+            txnId = a.gatewayRef;
+            attemptId = a.attemptId;
+        }
 
         const skipFront = documentType === 'GRADE_SHEET'
             && paymentStatus === 'VERIFIED'
@@ -581,13 +603,13 @@ export async function submitApplication(user, body, files) {
         await conn.execute(
             `INSERT INTO payments
              (application_id, method, amount, txn_id, verification_status, verified_at,
-              gateway_response, challan_branch, challan_scroll_no, challan_deposit_date)
-             VALUES (?, ?, ?, ?, ?, IF(? = 'VERIFIED', NOW(), NULL), ?, ?, ?, ?)`,
+              gateway_response, challan_branch, challan_scroll_no, challan_deposit_date, attempt_id)
+             VALUES (?, ?, ?, ?, ?, IF(? = 'VERIFIED', NOW(), NULL), ?, ?, ?, ?, ?)`,
             [
                 applicationId,
                 p.method,
                 fee.amount,
-                p.txnId,
+                txnId,
                 paymentStatus,
                 paymentStatus,
                 p.method === 'SONALI_CHALLAN'
@@ -596,6 +618,7 @@ export async function submitApplication(user, body, files) {
                 p.challanBranch,
                 p.challanScrollNo,
                 p.challanDepositDate,
+                attemptId,
             ],
         );
 
@@ -767,14 +790,22 @@ export async function resubmitApplication(user, id, body, files) {
         let paymentStatus = null;
 
         if (input.payment) {
-
             const [[last]] = await conn.execute(
-                'SELECT verification_status AS status FROM payments WHERE application_id = ? ORDER BY id DESC LIMIT 1',
-                [id]);
+                `SELECT verification_status AS status
+                 FROM payments
+                 WHERE application_id = ?
+                 ORDER BY id DESC
+                 LIMIT 1`,
+                [id],
+            );
+
             if (!['MISMATCH', 'TIMEOUT'].includes(last?.status)) {
-                throw new SubmissionError('A new payment is not needed for this application.', 409);
+                throw new SubmissionError(
+                    'A new payment is not needed for this application.',
+                    409,
+                );
             }
-            
+
             const p = input.payment;
 
             const fee = calculateFee({
@@ -785,18 +816,41 @@ export async function resubmitApplication(user, id, body, files) {
                 semesterCount: semesterIds.length,
             });
 
-            paymentStatus = verifyPaymentStub(p);
+            paymentStatus = 'MANUAL_REVIEW';
+            let txnId = null;
+            let attemptId = null;
+
+            if (p.method !== 'SONALI_CHALLAN') {
+                const a = await consumeAttempt(conn, {
+                    attemptId: p.attemptId,
+                    userId: user.id,
+                    applicationId: id,
+                    method: p.method,
+                    fingerprint: fingerprintOf({
+                        documentType: app.document_type,
+                        certificateType: app.certificate_type,
+                        serviceTier: app.service_tier,
+                        copies: app.copies,
+                        semesterIds,
+                    }),
+                    expectedAmount: fee.amount,
+                });
+
+                paymentStatus = a.paymentStatus;
+                txnId = a.gatewayRef;
+                attemptId = a.attemptId;
+            }
 
             await conn.execute(
                 `INSERT INTO payments
                  (application_id, method, amount, txn_id, verification_status, verified_at,
-                  gateway_response, challan_branch, challan_scroll_no, challan_deposit_date)
-                 VALUES (?, ?, ?, ?, ?, IF(? = 'VERIFIED', NOW(), NULL), ?, ?, ?, ?)`,
+                  gateway_response, challan_branch, challan_scroll_no, challan_deposit_date, attempt_id)
+                 VALUES (?, ?, ?, ?, ?, IF(? = 'VERIFIED', NOW(), NULL), ?, ?, ?, ?, ?)`,
                 [
                     id,
                     p.method,
                     fee.amount,
-                    p.txnId,
+                    txnId,
                     paymentStatus,
                     paymentStatus,
                     p.method === 'SONALI_CHALLAN'
@@ -805,6 +859,7 @@ export async function resubmitApplication(user, id, body, files) {
                     p.challanBranch,
                     p.challanScrollNo,
                     p.challanDepositDate,
+                    attemptId,
                 ],
             );
         }

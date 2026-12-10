@@ -3,8 +3,12 @@ import { AlertTriangle, Send, ArrowLeft, Upload, X, CreditCard, Smartphone, File
 import client from '../../services/api/client.js'
 
 export const FIELD_KIND = {
-    photo: 'PHOTO', signature: 'SIGNATURE', certificateScan: 'CERTIFICATE_SCAN',
-    gradesheetScan: 'GRADESHEET_SCAN', nomineePhoto: 'NOMINEE_PHOTO', nomineeId: 'NOMINEE_ID',
+    photo: 'PHOTO',
+    signature: 'SIGNATURE',
+    certificateScan: 'CERTIFICATE_SCAN',
+    gradesheetScan: 'GRADESHEET_SCAN',
+    nomineePhoto: 'NOMINEE_PHOTO',
+    nomineeId: 'NOMINEE_ID',
 }
 
 // Opens a stored file in a new tab. The tab opens first, inside the click, so popup blockers allow it.
@@ -237,8 +241,7 @@ export function ToggleButton({ selected, onClick, children }) {
         <button
             type="button"
             onClick={onClick}
-            className={`min-w-[76px] px-4 py-2 rounded-lg text-xs font-extrabold transition-colors ${selected ? 'bg-primary text-white shadow-sm' : 'bg-transparent text-[#607089] hover:text-primary'
-                }`}
+            className={`min-w-[76px] px-4 py-2 rounded-lg text-xs font-extrabold transition-colors ${selected ? 'bg-primary text-white shadow-sm' : 'bg-transparent text-[#607089] hover:text-primary'}`}
         >
             {children}
         </button>
@@ -422,8 +425,8 @@ export function AttachmentsCard({ items, onPick, disabled }) {
 }
 
 // ---------- Payment method popup ----------
-// demoOutcome / onDemoOutcomeChange: testing only. Pass onDemoOutcomeChange as undefined to hide the dropdown.
-export function PaymentMethodModal({ open, amount, onClose, onPickBkash, demoOutcome, onDemoOutcomeChange }) {
+// Lets the student choose an available payment method before continuing to the mock payment flow.
+export function PaymentMethodModal({ open, amount, onClose, onPickBkash }) {
     if (!open) return null
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
@@ -436,18 +439,6 @@ export function PaymentMethodModal({ open, amount, onClose, onPickBkash, demoOut
                 </div>
                 <div className="space-y-3 p-5">
                     <p className="text-sm text-muted">Amount to pay: <strong className="text-ink">৳{amount}</strong></p>
-
-                    {onDemoOutcomeChange && (
-                        <label className="block rounded-xl border border-dashed border-[#CAD6E5] bg-[#F7F9FC] p-3 text-xs text-muted">
-                            Demo outcome (testing only)
-                            <select value={demoOutcome} onChange={(e) => onDemoOutcomeChange(e.target.value)}
-                                className="mt-1 w-full rounded-lg border border-[#DCE5F0] bg-white px-2 py-1.5 text-sm text-ink">
-                                <option value="DEMO">Verified</option>
-                                <option value="FAIL">Mismatch</option>
-                                <option value="TIMEOUT">Timeout</option>
-                            </select>
-                        </label>
-                    )}
 
                     <button type="button" onClick={onPickBkash}
                         className="flex w-full items-center gap-4 rounded-xl border border-[#DDE6F3] bg-white p-4 text-left hover:border-primary hover:bg-[#F7F9FC]">
@@ -539,6 +530,7 @@ export function PreviewLayout({
         </div>
     )
 }
+
 // ---------- Photo and signature from the student's profile (read-only) ----------
 function useProfileImage(kind) {
     const [state, setState] = useState({ src: '', failed: false })
@@ -590,6 +582,7 @@ export function ProfileImagesCard({ title = 'Photo and signature' }) {
         </InfoCard>
     )
 }
+
 // ---------- Keep half-filled forms across reloads and page changes ----------
 // sessionStorage: survives reload and navigation, cleared when the tab closes.
 export function loadDraft(key) {

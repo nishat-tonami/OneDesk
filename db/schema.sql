@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS issued_documents;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS attachments;
 DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS payment_attempts;
 DROP TABLE IF EXISTS applications;
 DROP TABLE IF EXISTS application_semesters;
 DROP TABLE IF EXISTS results;
@@ -211,11 +212,27 @@ CREATE TABLE payments (
   challan_branch       VARCHAR(120) NULL,
   challan_scroll_no    VARCHAR(60)  NULL,
   challan_deposit_date DATE NULL,
+  attempt_id           BIGINT UNSIGNED NULL UNIQUE,
   PRIMARY KEY (id),
   KEY idx_payments_application (application_id),
   CONSTRAINT chk_payments_amount CHECK (amount >= 0),
   CONSTRAINT fk_payments_application FOREIGN KEY (application_id)
     REFERENCES applications (id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE payment_attempts (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  student_id      BIGINT UNSIGNED NOT NULL,
+  application_id  BIGINT UNSIGNED NULL,      -- set only for "Pay again" on a resubmit
+  method          ENUM('ONLINE_GATEWAY','MFS') NOT NULL,
+  amount          DECIMAL(10,2) NOT NULL,
+  fee_fingerprint VARCHAR(255) NOT NULL,     -- type|certType|tier|copies|sorted semesterIds
+  status          ENUM('CREATED','SUCCESS','FAILED','TIMEOUT','MISMATCH') NOT NULL DEFAULT 'CREATED',
+  gateway_ref     VARCHAR(40) NULL UNIQUE,   -- becomes payments.txn_id
+  expires_at      DATETIME NOT NULL,
+  completed_at    DATETIME NULL,
+  PRIMARY KEY (id),
+  KEY idx_attempts_student (student_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE attachments (

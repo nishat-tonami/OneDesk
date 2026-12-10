@@ -2,6 +2,7 @@ import { ArrowLeft, ExternalLink, Upload, CheckCircle2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
+import MockPaymentModal from '../../components/student/MockPaymentModal.jsx'
 import {
   ProfileImagesCard,
   PaymentMethodModal,
@@ -16,9 +17,6 @@ import { label, toMoney } from '../../utils/applicationLabels.js'
 const IMAGE_TYPES = 'image/jpeg,image/png'
 const PDF_TYPES = 'application/pdf'
 const ID_TYPES = 'image/jpeg,image/png,application/pdf'
-
-// Testing only. Leave VITE_DEMO_PAYMENT unset on the customer deployment.
-const DEMO_PAYMENT = import.meta.env.VITE_DEMO_PAYMENT === 'true'
 
 // Field name = multipart field the backend expects. kind = attachments.kind in the database.
 // Photo and signature are not here: they come from the student's profile and cannot be replaced.
@@ -53,10 +51,17 @@ const NOMINEE_FIELDS = ['nomineePhoto', 'nomineeId']
 
 // Mirrors requiredFieldsFor in services/submission.js. If one changes, change the other.
 function uploadFieldsFor(request) {
-  if (request.documentType === 'TRANSCRIPT') return ['certificateScan', 'gradesheetScan']
-  if (request.documentType === 'CERTIFICATE' && request.certificateType === 'ORIGINAL') {
+  if (request.documentType === 'TRANSCRIPT') {
+    return ['certificateScan', 'gradesheetScan']
+  }
+
+  if (
+    request.documentType === 'CERTIFICATE' &&
+    request.certificateType === 'ORIGINAL'
+  ) {
     return ['certificateScan']
   }
+
   return []
 }
 
@@ -70,6 +75,7 @@ function fieldConfig(field, request) {
       note: 'PDF, JPG or PNG, max 10 MB.',
     }
   }
+
   return FIELD[field]
 }
 
@@ -91,6 +97,7 @@ export default function DocumentEditRequest() {
               {error?.response?.data?.message ??
                 'The request you are trying to edit could not be found.'}
             </p>
+
             <BackButton onClick={() => navigate('/student/requests')}>
               Back to My Requests
             </BackButton>
@@ -106,6 +113,7 @@ export default function DocumentEditRequest() {
         <p className="mb-5 text-sm text-muted">
           This application has no pending correction request.
         </p>
+
         <BackButton onClick={() => navigate(`/student/requests/${request.id}`)}>
           Back to Request Details
         </BackButton>
@@ -144,19 +152,19 @@ function EditForm({ request }) {
   // A missing entry means "keep the current file".
 
   const [remark, setRemark] = useState(draft?.remark ?? '')
-  const [repay, setRepay] = useState(null)
-  // { txnId } once the student chose to pay again.
+  const [repay, setRepay] = useState(draft?.repay ?? null)
+  // { attemptId, status } once paid.
 
-  const [payOpen, setPayOpen] = useState(false)
-  const [demoOutcome, setDemoOutcome] = useState('DEMO')
+  const [payStep, setPayStep] = useState(null)
+  // null | 'method' | 'mock'
+
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
-  // Payment choice is intentionally not saved in the draft.
-  // After a reload, the student must explicitly choose to pay again.
+  // Save the paid attempt so the student does not have to pay again after a reload.
   useEffect(() => {
-    saveDraft(draftKey, { form, remark })
-  }, [draftKey, form, remark])
+    saveDraft(draftKey, { form, remark, repay })
+  }, [draftKey, form, remark, repay])
 
   const lastEditRequest = [...request.timeline]
     .reverse()
@@ -164,8 +172,11 @@ function EditForm({ request }) {
 
   const lastPayment = request.payments.at(-1)
   const uploadFields = uploadFieldsFor(request)
+
   // Only a failed or timed-out payment can be paid again. The server enforces this too.
-  const needsPayment = ['MISMATCH', 'TIMEOUT'].includes(lastPayment?.verificationStatus)
+  const needsPayment = ['MISMATCH', 'TIMEOUT'].includes(
+    lastPayment?.verificationStatus,
+  )
 
   const existing = (field) =>
     request.attachments.find((a) => a.kind === FIELD[field].kind)
@@ -213,10 +224,10 @@ function EditForm({ request }) {
         body.append('remark', remark.trim())
       }
 
-      // Include payment details only if the student explicitly chose "Pay again".
+      // Include payment details only after the student has completed payment.
       if (repay) {
         body.append('paymentMethod', 'MFS')
-        body.append('txnId', repay.txnId)
+        body.append('attemptId', String(repay.attemptId))
       }
 
       for (const [field, file] of Object.entries(files)) {
@@ -231,10 +242,15 @@ function EditForm({ request }) {
       clearDraft(draftKey)
       navigate(`/student/requests/${request.id}`)
     } catch (err) {
-      setSubmitError(
+      const msg =
         err.response?.data?.message ??
-        'Resubmission failed. Please try again.',
-      )
+        'Resubmission failed. Please try again.'
+
+      if (/payment/i.test(msg)) {
+        setRepay(null)
+      }
+
+      setSubmitError(msg)
     } finally {
       setSubmitting(false)
     }
@@ -258,8 +274,14 @@ function EditForm({ request }) {
           <ReadOnly label="Application No" value={request.applicationNo} />
           <ReadOnly label="Document Type" value={label(request.documentType)} />
           <ReadOnly label="Name" value={request.student.name} />
-          <ReadOnly label="Registration Number" value={request.student.registrationNo} />
-          <ReadOnly label="Department Code" value={request.student.departmentCode} />
+          <ReadOnly
+            label="Registration Number"
+            value={request.student.registrationNo}
+          />
+          <ReadOnly
+            label="Department Code"
+            value={request.student.departmentCode}
+          />
           <ReadOnly label="Session" value={request.student.sessionYear} />
           <ReadOnly label="Degree" value={request.student.degree} />
 
@@ -272,9 +294,11 @@ function EditForm({ request }) {
         </Section>
 
         <ProfileImagesCard />
+
         <p className="-mt-3 text-xs italic text-[#65758B]">
-          Your photo and signature come from your university profile and cannot be changed here.
-          If the officer flagged one of them, contact the Exam Office.
+          Your photo and signature come from your university profile and cannot
+          be changed here. If the officer flagged one of them, contact the Exam
+          Office.
         </p>
 
         <Section title="Contact Information">
@@ -437,30 +461,26 @@ function EditForm({ request }) {
               <span className="block font-bold mb-2">Pay again</span>
 
               {repay ? (
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#BFE3EE] bg-[#E8F6FA] px-4 py-3 text-sm text-[#0E6F8A]">
+                <div className="rounded-xl border border-[#BFE3EE] bg-[#E8F6FA] px-4 py-3 text-sm text-[#0E6F8A]">
                   <span className="font-bold">
-                    New bKash payment of{' '}
-                    {toMoney(request.expectedFee ?? lastPayment?.amount)} will be made when you submit.
+                    {repay.status === 'SUCCESS'
+                      ? 'New payment confirmed. It will be sent with your correction.'
+                      : 'New payment could not be confirmed automatically. An officer will check it.'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setRepay(null)}
-                    className="text-xs font-extrabold underline"
-                  >
-                    Cancel
-                  </button>
                 </div>
               ) : (
                 <>
                   <button
                     type="button"
-                    onClick={() => setPayOpen(true)}
+                    onClick={() => setPayStep('method')}
                     className="rounded-xl border border-primary/30 bg-white px-5 py-3 text-sm font-extrabold text-primary hover:bg-primary-soft"
                   >
                     Pay again
                   </button>
+
                   <p className="mt-2 text-xs italic text-[#65758B]">
-                    Your last payment could not be verified, so a new payment is needed.
+                    Your last payment could not be verified, so a new payment
+                    is needed.
                   </p>
                 </>
               )}
@@ -476,7 +496,8 @@ function EditForm({ request }) {
                   Payment Verified
                 </p>
                 <p className="text-sm text-emerald-700">
-                  Your payment has been successfully verified. No further payment is required.
+                  Your payment has been successfully verified. No further
+                  payment is required.
                 </p>
               </div>
             </div>
@@ -486,23 +507,31 @@ function EditForm({ request }) {
                 Payment Under Review
               </p>
               <p className="text-sm text-amber-700">
-                An officer is checking your payment. You do not need to pay again.
+                An officer is checking your payment. You do not need to pay
+                again.
               </p>
             </div>
           )}
         </Section>
 
         <PaymentMethodModal
-          open={payOpen}
+          open={payStep === 'method'}
           amount={request.expectedFee ?? lastPayment?.amount ?? 0}
-          demoOutcome={demoOutcome}
-          onDemoOutcomeChange={DEMO_PAYMENT ? setDemoOutcome : undefined}
-          onClose={() => setPayOpen(false)}
-          onPickBkash={() => {
-            setRepay({ txnId: `${demoOutcome}-${Date.now()}` })
-            setPayOpen(false)
-          }}
+          onClose={() => setPayStep(null)}
+          onPickBkash={() => setPayStep('mock')}
         />
+
+        {payStep === 'mock' && (
+          <MockPaymentModal
+            method="MFS"
+            attemptRequest={{ applicationId: request.id }}
+            onCancel={() => setPayStep(null)}
+            onComplete={({ attemptId, status }) => {
+              setRepay({ attemptId, status })
+              setPayStep(null)
+            }}
+          />
+        )}
 
         <Section title="Note to the Officer (optional)">
           <div className="md:col-span-3">
@@ -602,7 +631,7 @@ function AttachmentField({ config, applicationId, existing, file, onChange }) {
   return (
     <div>
       <span className="block font-bold mb-2">
-        {config.label} <span className="text-[#E32643]">*</span>
+        {config.label} <span className="text-[#E32643">*</span>
       </span>
 
       <div className="rounded-xl border border-dashed border-[#CAD6E5] bg-white px-4 py-3 flex items-center gap-3">
@@ -612,7 +641,11 @@ function AttachmentField({ config, applicationId, existing, file, onChange }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-[#607089]">
-            {file ? `New: ${file.name}` : existing ? existing.fileName : 'No file yet'}
+            {file
+              ? `New: ${file.name}`
+              : existing
+                ? existing.fileName
+                : 'No file yet'}
           </p>
 
           {!file && existing && (
