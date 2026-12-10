@@ -32,10 +32,6 @@ import ApplicationVerificationRequestList from './pages/staff/applicationVerific
 import ApplicationVerificationRequest from './pages/staff/applicationVerification/ApplicationVerificationRequest.jsx'
 import AcceptedApplications from './pages/staff/applicationVerification/AcceptedApplications.jsx'
 import ApplicationVerificationProfile from './pages/staff/applicationVerification/ApplicationVerificationProfile.jsx'
-import ControllerDashboard from './pages/staff/controller/ControllerDashboard.jsx'
-import ControllerRequestList from './pages/staff/controller/ControllerRequestList.jsx'
-import ControllerRequestDetails from './pages/staff/controller/ControllerRequestDetails.jsx'
-import ControllerProfile from './pages/staff/controller/ControllerProfile.jsx'
 import DocumentGenerationDashboard from './pages/staff/documentGenerator/DocumentGenerationDashboard.jsx'
 import DocumentGenerationRequest from './pages/staff/documentGenerator/DocumentGenerationRequest.jsx'
 import DocumentGenerationPreview from './pages/staff/documentGenerator/DocumentGenerationPreview.jsx'
@@ -384,61 +380,6 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['intake']}>
             <ApplicationVerificationRequest />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      {/* Controller Office Portal */}
-      <Route
-        path="/staff/controller/dashboard"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerDashboard />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/controller/transcripts"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerRequestList documentType="Transcript" />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/controller/certificates"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerRequestList documentType="Certificate" />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/controller/grade-sheets"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerRequestList documentType="Grade Sheet" />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/controller/requests/:requestId"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerRequestDetails />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/controller/profile"
-        element={
-          <ProtectedStaffRoute allowedRoles={['controller']}>
-            <ControllerProfile />
           </ProtectedStaffRoute>
         }
       />
