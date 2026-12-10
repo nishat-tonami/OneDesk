@@ -30,7 +30,6 @@ import DocumentForm from './pages/student/documents/DocumentForm.jsx'
 import ApplicationVerificationDashboard from './pages/staff/applicationVerification/ApplicationVerificationDashboard.jsx'
 import ApplicationVerificationRequestList from './pages/staff/applicationVerification/ApplicationVerificationRequestList.jsx'
 import ApplicationVerificationRequest from './pages/staff/applicationVerification/ApplicationVerificationRequest.jsx'
-import AcceptedApplications from './pages/staff/applicationVerification/AcceptedApplications.jsx'
 import ApplicationVerificationProfile from './pages/staff/applicationVerification/ApplicationVerificationProfile.jsx'
 import DocumentGenerationDashboard from './pages/staff/documentGenerator/DocumentGenerationDashboard.jsx'
 import DocumentGenerationRequest from './pages/staff/documentGenerator/DocumentGenerationRequest.jsx'
@@ -353,15 +352,6 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['intake']}>
             <ApplicationVerificationRequestList documentType="Grade Sheet" />
-          </ProtectedStaffRoute>
-        }
-      />
-
-      <Route
-        path="/staff/application-verification/accepted"
-        element={
-          <ProtectedStaffRoute allowedRoles={['intake']}>
-            <AcceptedApplications />
           </ProtectedStaffRoute>
         }
       />
