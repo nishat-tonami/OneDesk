@@ -1,8 +1,10 @@
+
 import { ArrowLeft, CheckCircle2, FileText } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import StudentPageShell from '../../../components/student/StudentPageShell.jsx'
 import client from '../../../services/api/client.js'
+import MockPaymentModal from '../../../components/student/MockPaymentModal.jsx'
 import ClearanceRequired from './ClearanceRequired.jsx'
 import {
   AttachmentField, Field, SectionDivider, SectionTitle, ToggleButton,
@@ -25,8 +27,6 @@ const ATTACHMENT_LABEL = {
 const SCAN_TYPES = 'application/pdf,image/jpeg,image/png'
 const IMAGE_TYPES = 'image/jpeg,image/png'
 const ID_TYPES = 'image/jpeg,image/png,application/pdf'
-// Testing only. Leave VITE_DEMO_PAYMENT unset on the customer deployment.
-const DEMO_PAYMENT = import.meta.env.VITE_DEMO_PAYMENT === 'true'
 
 function formatDate(value) {
   if (!value) return ''
@@ -107,8 +107,8 @@ function CertificateForm({ init }) {
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [pendingTier, setPendingTier] = useState('')
   const [noticeAccepted, setNoticeAccepted] = useState(draft?.noticeAccepted ?? false)
-  const [payOpen, setPayOpen] = useState(false)
-  const [demoOutcome, setDemoOutcome] = useState('DEMO')
+  const [payStep, setPayStep] = useState(null)
+  const [paidAttempt, setPaidAttempt] = useState(null)
 
   const [picked, setPicked] = useState(draft?.picked ?? {})   // field -> { id, fileName } chosen from the picker
   const previous = { ...initPrevious, ...picked }
@@ -121,6 +121,7 @@ function CertificateForm({ init }) {
   const rate = pricing.rates[form.certificateType]?.[form.serviceTier] ?? 0
   const payableAmount = useMemo(() => rate * copies, [rate, copies])
   const expectedDeliveryDate = formatDate(pricing.deliveryDates?.[form.serviceTier])
+  const feeFp = `${form.certificateType}|${form.serviceTier}|${copies}`
 
   function updateField(key, value) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -175,7 +176,15 @@ function CertificateForm({ init }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function handleFinalSubmit() {
+  function startPayment() {
+    if (paidAttempt && paidAttempt.fp === feeFp) {
+      handleFinalSubmit(paidAttempt.id)
+      return
+    }
+    setPayStep('method')
+  }
+
+  async function handleFinalSubmit(attemptId) {
     if (submitting) return   // blocks a double click from sending two applications
     setSubmitting(true)
     setSubmitError('')
@@ -196,7 +205,7 @@ function CertificateForm({ init }) {
         body.append('nomineeIdType', form.nomineeIdType)
       }
       body.append('paymentMethod', 'MFS')
-      body.append('txnId', `${demoOutcome}-${Date.now()}`)
+      body.append('attemptId', String(attemptId))
 
       // Never sent: photo, signature, exam details, credits, CGPA. The server supplies them.
       for (const field of uploadFields) {
@@ -210,7 +219,9 @@ function CertificateForm({ init }) {
       setPreviewing(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
-      setSubmitError(err.response?.data?.message ?? 'Submission failed. Please try again.')
+      const msg = err.response?.data?.message ?? 'Submission failed. Please try again.'
+      if (/payment/i.test(msg)) setPaidAttempt(null)
+      setSubmitError(msg)
     } finally {
       setSubmitting(false)
     }
@@ -273,7 +284,7 @@ function CertificateForm({ init }) {
           error={submitError}
           submitting={submitting}
           onEdit={() => setPreviewing(false)}
-          onSubmit={() => setPayOpen(true)}
+          onSubmit={startPayment}
         >
           <InfoCard title="Application Summary">
             <InfoGrid items={[
@@ -332,20 +343,36 @@ function CertificateForm({ init }) {
           {attachmentItems.length > 0 && (
             <AttachmentsCard
               items={attachmentItems}
-              disabled={payOpen}
+              disabled={payStep !== null}
               onPick={(field, item) => updateFile(field, null, item)}
             />
           )}
         </PreviewLayout>
 
         <PaymentMethodModal
-          open={payOpen}
+          open={payStep === 'method'}
           amount={payableAmount}
-          demoOutcome={demoOutcome}
-          onDemoOutcomeChange={DEMO_PAYMENT ? setDemoOutcome : undefined}
-          onClose={() => setPayOpen(false)}
-          onPickBkash={() => { setPayOpen(false); handleFinalSubmit() }}
+          onClose={() => setPayStep(null)}
+          onPickBkash={() => setPayStep('mock')}
         />
+
+        {payStep === 'mock' && (
+          <MockPaymentModal
+            method="MFS"
+            attemptRequest={{
+              documentType: 'CERTIFICATE',
+              certificateType: form.certificateType,
+              serviceTier: form.serviceTier,
+              copies: String(copies),
+            }}
+            onCancel={() => setPayStep(null)}
+            onComplete={({ attemptId }) => {
+              setPaidAttempt({ id: attemptId, fp: feeFp })
+              setPayStep(null)
+              handleFinalSubmit(attemptId)
+            }}
+          />
+        )}
       </StudentPageShell>
     )
   }
