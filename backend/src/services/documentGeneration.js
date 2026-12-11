@@ -126,6 +126,7 @@ export async function generateDraft(applicationId, user) {
                 verified_by = NULL,
                 verified_at = NULL,
                 verification_notes = NULL,
+                verification_checks = NULL,
                 signed_by = NULL,
                 signed_at = NULL`,
             [applicationId, documentNo, content, user.id],

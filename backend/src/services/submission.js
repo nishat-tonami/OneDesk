@@ -10,6 +10,7 @@ import {
     toDateString,
 } from '../config/fees.js';
 import { logActivity } from './activityLog.js';
+import { getStageRule } from '../config/stageRules.js';
 import { removeFiles } from '../middleware/upload.js';
 import { getClearanceState } from './clearanceGate.js';
 import { consumeAttempt, fingerprintOf } from './paymentAttempts.js';
@@ -872,12 +873,22 @@ export async function resubmitApplication(user, id, body, files) {
             ...(app.form_data?.certificate ? { certificate: app.form_data.certificate } : {}),
         };
 
-        // Same stage as before (locked decision, Option A): only the status changes.
+        // Back to the stage that asked for the correction, unless its rule says otherwise:
+        // a correction asked at Verification or Signing invalidates the draft, so the
+        // application restarts at Generation.
+        const resumeStage = getStageRule(app.current_stage)?.resubmitTo ?? app.current_stage;
+
+        if (resumeStage !== app.current_stage) {
+            await conn.execute(
+                'UPDATE issued_documents SET generated_at = NULL, verified_by = NULL, verified_at = NULL, verification_notes = NULL, verification_checks = NULL, signed_by = NULL, signed_at = NULL WHERE application_id = ?',
+                [id],
+            );
+        }
         await conn.execute(
             `UPDATE applications
-             SET form_data = ?, status = 'IN_PROGRESS'
+             SET form_data = ?, status = 'IN_PROGRESS', current_stage = ?
              WHERE id = ?`,
-            [JSON.stringify(formData), id],
+            [JSON.stringify(formData), resumeStage, id],
         );
 
         await logActivity(conn, {
@@ -885,7 +896,7 @@ export async function resubmitApplication(user, id, body, files) {
             actorId: user.id,
             type: 'RESUBMIT',
             fromStage: app.current_stage,
-            toStage: app.current_stage,
+            toStage: resumeStage,
             remark: str(body.remark) || null,
         });
 
@@ -915,7 +926,7 @@ export async function resubmitApplication(user, id, body, files) {
         return {
             id,
             status: 'IN_PROGRESS',
-            currentStage: app.current_stage,
+            currentStage: resumeStage,
             paymentStatus,
         };
     } catch (err) {

@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
 import { getStageRule, REMARK_REQUIRED } from '../config/stageRules.js';
 import { logActivity } from './activityLog.js';
+import { normalizeChecks, withUnticked } from './verificationChecks.js';
 
 export class WorkflowError extends Error {
     constructor(httpStatus, message) {
@@ -19,6 +20,65 @@ function canActAt(user, rule, studentDepartmentId) {
     return true;
 }
 
+async function loadDraftContent(conn, applicationId) {
+    const [rows] = await conn.execute(
+        'SELECT content FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL',
+        [applicationId]
+    );
+
+    if (!rows[0]) return null;
+
+    return typeof rows[0].content === 'string' ? JSON.parse(rows[0].content) : rows[0].content;
+}
+
+// The officer's ticks, matched to the fields of the saved draft. null when none were sent.
+async function readChecks(conn, applicationId, checks) {
+    if (checks === undefined) return null;
+
+    const content = await loadDraftContent(conn, applicationId);
+
+    if (!content) return null;
+
+    const result = normalizeChecks(checks, content);
+
+    if (!result) throw new WorkflowError(400, 'Invalid checklist');
+
+    return result;
+}
+
+async function assertApproveRequirement(conn, applicationId, requirement, ticks) {
+    if (requirement === 'VERIFICATION_CHECKS') {
+        if (!ticks || ticks.unticked.length) {
+            throw new WorkflowError(409, 'Tick every field before approving');
+        }
+
+        return;
+    }
+
+    if (requirement === 'VERIFIED') {
+        const [rows] = await conn.execute(
+            'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL AND verified_at IS NOT NULL',
+            [applicationId]
+        );
+
+        if (!rows[0]) throw new WorkflowError(409, 'This document has not been verified');
+    }
+}
+
+async function stampIssued(conn, applicationId, stamp, userId, remark) {
+    if (stamp === 'VERIFIED') {
+        await conn.execute(
+            'UPDATE issued_documents SET verified_by = ?, verified_at = NOW(), verification_notes = ? WHERE application_id = ?',
+            [userId, remark || null, applicationId]
+        );
+    } else if (stamp === 'SIGNED') {
+        await conn.execute(
+            'UPDATE issued_documents SET signed_by = ?, signed_at = NOW() WHERE application_id = ?',
+            [userId, applicationId]
+        );
+    }
+}
+
 const OVERRIDE_LABEL = {
     APPROVE: 'Approved',
     REJECT: 'Rejected',
@@ -29,7 +89,7 @@ const OVERRIDE_LABEL = {
 // asAdmin = Super Admin override: skips the role and scope check, works at any stage that is not
 // final, may also REJECT anywhere, needs a remark for EVERY action and is logged as ADMIN_OVERRIDE.
 // Only the admin route passes it, and it is double-checked against the user's role here.
-export async function transition(applicationId, user, { type, remark } = {}, { asAdmin = false } = {}) {
+export async function transition(applicationId, user, { type, remark, checks } = {}, { asAdmin = false } = {}) {
     // Cheap checks first, before taking a connection.
     if (asAdmin && user.role !== 'SUPER_ADMIN') {
         throw new WorkflowError(403, 'Only a super admin can override');
@@ -104,6 +164,13 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             );
         }
 
+        // Verification ticks arrive with every action at a stage that sets collectsChecks.
+        const savedChecks = rule.collectsChecks ? await readChecks(conn, applicationId, checks) : null;
+
+        if (type === 'APPROVE' && !asAdmin && rule.approveRequires && rule.approveRequires !== 'ISSUED_DOCUMENT') {
+            await assertApproveRequirement(conn, applicationId, rule.approveRequires, savedChecks);
+        }
+
         if (type === 'APPROVE' && rule.approveRequires === 'ISSUED_DOCUMENT') {
             const [docs] = await conn.execute(
                 'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL',
@@ -139,6 +206,17 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             [newStatus, toStage, applicationId]
         );
 
+        if (savedChecks) {
+            await conn.execute(
+                'UPDATE issued_documents SET verification_checks = ? WHERE application_id = ?',
+                [JSON.stringify(savedChecks.values), applicationId]
+            );
+        }
+
+        if (type === 'APPROVE' && rule.approveStamp) {
+            await stampIssued(conn, applicationId, rule.approveStamp, user.id, cleanRemark);
+        }
+
         // A draft is valid for one pass through Generation only.
         if (
             (toStage === 'DOC_GENERATION' && fromStage !== toStage) ||
@@ -147,8 +225,16 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             await conn.execute(
                 `UPDATE issued_documents
                  SET generated_at = NULL, verified_by = NULL, verified_at = NULL,
-                     verification_notes = NULL, signed_by = NULL, signed_at = NULL
+                     verification_notes = NULL, verification_checks = NULL, signed_by = NULL, signed_at = NULL
                  WHERE application_id = ?`,
+                [applicationId]
+            );
+        }
+
+        // Back into Verification (from Signing): the check starts again from scratch.
+        if (toStage === 'DOC_VERIFICATION' && fromStage !== toStage) {
+            await conn.execute(
+                'UPDATE issued_documents SET verified_by = NULL, verified_at = NULL, verification_notes = NULL, verification_checks = NULL, signed_by = NULL, signed_at = NULL WHERE application_id = ?',
                 [applicationId]
             );
         }
@@ -187,7 +273,7 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             toStage,
             remark: asAdmin
                 ? `${OVERRIDE_LABEL[type]} (Super Admin override): ${cleanRemark}`
-                : cleanRemark || null,
+                : withUnticked(cleanRemark, type, savedChecks) || null,
         });
 
         await conn.commit();
