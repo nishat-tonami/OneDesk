@@ -1,9 +1,9 @@
 import ScrutinyQueuePage from '../../../components/staff/applicationVerification/ScrutinyQueuePage.jsx'
 
 const pageConfig = {
-    Transcript: { title: 'Transcript Requests', description: 'Transcript applications waiting for your review.' },
-    Certificate: { title: 'Certificate Requests', description: 'Certificate applications waiting for your review.' },
-    'Grade Sheet': { title: 'Grade Sheet Requests', description: 'Grade sheet applications waiting for your review.' },
+    Transcript: { title: 'Transcript Requests'},
+    Certificate: { title: 'Certificate Requests'},
+    'Grade Sheet': { title: 'Grade Sheet Requests'},
 }
 
 export default function ApplicationVerificationRequestList({ documentType }) {

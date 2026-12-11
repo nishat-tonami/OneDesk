@@ -7,7 +7,6 @@ const DEFAULT_CONFIG = {
     APPROVE: {
         label: 'Approve & Advance',
         header: 'APPROVE & ADVANCE',
-        description: 'Approve this stage and forward the application to the next one.',
         icon: CheckCircle2,
         buttonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
@@ -16,7 +15,6 @@ const DEFAULT_CONFIG = {
     SEND_BACK: {
         label: 'Send Back',
         header: 'SEND BACK',
-        description: 'Return this application to the previous internal stage. The student does not see this remark.',
         icon: Undo2,
         buttonClass: 'border border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416] hover:bg-[#FFF2D6]',
         confirmButtonClass: 'bg-[#8A6416] text-white hover:bg-[#6F5112]',
@@ -25,7 +23,6 @@ const DEFAULT_CONFIG = {
     EDIT_REQUEST: {
         label: 'Request Correction',
         header: 'REQUEST CORRECTION',
-        description: 'Ask the student to correct their application and resubmit.',
         icon: PencilLine,
         buttonClass: 'border border-[#BFD1EF] bg-[#F3F7FE] text-[#2D68C4] hover:bg-[#EAF2FD]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
@@ -34,7 +31,6 @@ const DEFAULT_CONFIG = {
     REJECT: {
         label: 'Reject Application',
         header: 'REJECT APPLICATION',
-        description: 'Reject this application. This ends processing for this request.',
         icon: XCircle,
         buttonClass: 'border border-[#E7BABA] bg-white text-[#B23D3D] hover:bg-[#FFF4F4]',
         confirmButtonClass: 'bg-[#B23D3D] text-white hover:bg-[#9A3232]',
@@ -113,7 +109,9 @@ export default function StageActionPanel({ request, onAction, overrides = {} }) 
                                 <Icon size={16} />
                                 {config.header}
                             </p>
-                            <p className="mt-2 text-sm text-muted leading-6">{config.description}</p>
+                            {config.description && (
+                                <p className="mt-2 text-sm text-muted leading-6">{config.description}</p>
+                            )}
 
                             {!isSelected ? (
                                 <button

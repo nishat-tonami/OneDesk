@@ -39,6 +39,7 @@ export const STAGE_RULES = {
         requiredStatus: 'IN_PROGRESS',
         actions: ['APPROVE', 'REJECT', 'SEND_BACK', 'EDIT_REQUEST'],
         approveTo: 'DOC_VERIFICATION',
+        approveRequires: 'ISSUED_DOCUMENT',
         sendBackTo: 'CENTRAL_AUDIT',
     },
     DOC_VERIFICATION: {

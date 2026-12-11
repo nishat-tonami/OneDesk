@@ -4,6 +4,7 @@ import { FileText, ExternalLink, User, Hash, GraduationCap } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import StageActionPanel from '../../../components/staff/StageActionPanel.jsx'
 import ApplicationTimeline from '../../../components/staff/ApplicationTimeline.jsx'
+import StageNotes from '../../../components/staff/StageNotes.jsx'
 import client from '../../../services/api/client.js'
 import { label, tierLabel, formatDate } from '../../../utils/applicationLabels.js'
 
@@ -78,8 +79,6 @@ export default function DeptHeadRequestDetails() {
     const backTo = `/staff/dept-head/${typeLabel.toLowerCase().replace(' ', '-')}s`
     const finalizedCount = (request.records ?? []).filter((r) => r.finalized).length
     const cert = request.formData?.certificate ?? null
-    const lastLog = request.timeline.at(-1)
-    const returned = request.currentStage === 'DEPT_HEAD' && lastLog?.type === 'SEND_BACK'
 
     return (
         <StaffLayout title={`${typeLabel} Application`}>
@@ -106,14 +105,7 @@ export default function DeptHeadRequestDetails() {
                 </div>
             )}
 
-            {returned && (
-                <div className="mt-5 rounded-xl border border-[#F0D9A8] bg-[#FFF8EA] px-4 py-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-[#8A6416]">
-                        Returned from {label(lastLog.fromStage)}
-                    </p>
-                    <p className="mt-1 text-sm text-[#6B4E10]">{lastLog.remark}</p>
-                </div>
-            )}
+            <StageNotes request={request} />
 
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-8 items-start">
                 {/* Request information */}
@@ -389,7 +381,10 @@ export default function DeptHeadRequestDetails() {
                             APPROVE: {
                                 label: 'Approve Application',
                                 header: 'APPROVE APPLICATION',
+                                description: '',
                             },
+                            EDIT_REQUEST: { description: '' },
+                            REJECT: { description: '' },
                         }}
                     />
                 </div>

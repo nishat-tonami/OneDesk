@@ -428,11 +428,18 @@ export async function getApplicationDetail(user, id) {
     );
 
     // Internal send-back remarks are staff-only.
-    const timeline = logs.map((l) => (
-        isStudent && l.type === 'SEND_BACK'
-            ? { ...l, remark: null }
-            : l
-    ));
+    const reopened = new Map(); // stage -> 'RETURN' | 'CORRECTION'
+    const timeline = logs.map((l) => {
+        let afterReturn = null;
+        if (l.type === 'SEND_BACK' && l.toStage) reopened.set(l.toStage, 'RETURN');
+        else if (l.type === 'EDIT_REQUEST') reopened.set(l.fromStage, 'CORRECTION');
+        else if (l.type === 'APPROVE' && reopened.has(l.fromStage)) {
+            afterReturn = reopened.get(l.fromStage);
+            reopened.delete(l.fromStage);
+        }
+        const entry = isStudent && l.type === 'SEND_BACK' ? { ...l, remark: null } : l;
+        return { ...entry, afterReturn: isStudent ? null : afterReturn };
+    });
 
     let records = null;
 
@@ -490,6 +497,29 @@ export async function getApplicationDetail(user, id) {
         records = [...bySem.values()];
     }
 
+    let generatedDocument = null;
+
+    if (!isStudent) {
+        const [docs] = await pool.execute(
+            `SELECT d.document_no AS documentNo, d.content,
+                    d.generated_at AS generatedAt,
+                    u.name AS generatedByName
+             FROM issued_documents d
+             LEFT JOIN users u ON u.id = d.generated_by
+             WHERE d.application_id = ? AND d.generated_at IS NOT NULL`,
+            [id],
+        );
+
+        if (docs[0]) {
+            generatedDocument = {
+                ...docs[0],
+                content: typeof docs[0].content === 'string'
+                    ? JSON.parse(docs[0].content)
+                    : docs[0].content,
+            };
+        }
+    }
+
     return {
         id: app.id,
         applicationNo: app.application_no,
@@ -522,6 +552,7 @@ export async function getApplicationDetail(user, id) {
         })),
         timeline,
         records,
+        generatedDocument,
     };
 }
 
@@ -553,7 +584,7 @@ export async function listQueue(user, filters = {}) {
 
     for (const stage of stages) {
         const rule = STAGE_RULES[stage];
-        const params = [stage, rule.requiredStatus];
+        const params = [stage, filters.waiting ? 'EDIT_REQUESTED' : rule.requiredStatus];
         let extra = '';
 
         if (rule.scope === 'DEPARTMENT') {
@@ -583,7 +614,19 @@ export async function listQueue(user, filters = {}) {
                     d.code AS departmentCode,
                     p.amount,
                     p.method AS paymentMethod,
-                    p.verification_status AS paymentStatus
+                    p.verification_status AS paymentStatus,
+                    EXISTS (
+                        SELECT 1 FROM issued_documents idoc
+                        WHERE idoc.application_id = a.id AND idoc.generated_at IS NOT NULL
+                    ) AS hasDraft,
+                    (SELECT l.type FROM activity_logs l
+                     WHERE l.application_id = a.id ORDER BY l.id DESC LIMIT 1) AS lastType,
+                    EXISTS (
+                        SELECT 1 FROM activity_logs l
+                        WHERE l.application_id = a.id
+                          AND l.type IN ('SEND_BACK', 'EDIT_REQUEST')
+                          AND l.from_stage = a.current_stage
+                    ) AS reviewedBefore
              FROM applications a
              JOIN students s ON s.user_id = a.student_id
              JOIN users u ON u.id = a.student_id
@@ -628,6 +671,12 @@ export async function listQueue(user, filters = {}) {
                 ...r,
                 amount: r.amount == null ? null : Number(r.amount),
                 semesters: names.get(r.id) ?? [],
+                hasDraft: Boolean(r.hasDraft),
+                flag: r.lastType === 'SEND_BACK' ? 'RETURNED'
+                    : r.lastType === 'RESUBMIT' ? 'RESUBMITTED'
+                        : r.lastType === 'EDIT_REQUEST' ? 'AWAITING_STUDENT'
+                            : r.reviewedBefore ? 'RE_REVIEW'
+                                : null,
             })),
         });
     }

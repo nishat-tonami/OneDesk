@@ -4,6 +4,8 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { transition, WorkflowError } from '../services/workflow.js';
 import { submitApplication, resubmitApplication } from '../services/submission.js';
 import { getClearanceState } from '../services/clearanceGate.js';
+import { generateDraft } from '../services/documentGeneration.js';
+import { streamDocumentPdf } from '../services/documentPdf.js';
 import { handleApplicationUpload, UPLOAD_DIR } from '../middleware/upload.js';
 import path from 'node:path';
 import {
@@ -73,6 +75,7 @@ router.get('/queue', requireAuth, requireRole(...STAFF_ROLES), async (req, res) 
         res.json(await listQueue(req.user, {
             stage: req.query.stage ? String(req.query.stage) : undefined,
             documentType: req.query.documentType ? String(req.query.documentType) : undefined,
+            waiting: req.query.waiting === '1',
         }));
     } catch (err) {
         handleError(res, err);
@@ -202,6 +205,60 @@ router.post(
         }
     },
 );
+
+router.post(
+    '/:id/generate',
+    requireAuth,
+    requireRole('DOC_GENERATION_OFFICER'),
+    validId,
+    async (req, res) => {
+        try {
+            res.json(await generateDraft(toId(req.params.id), req.user));
+        } catch (err) {
+            handleError(res, err);
+        }
+    },
+);
+
+// The generated draft as a PDF. Staff only; students never see drafts.
+router.get('/:id/document', requireAuth, validId, async (req, res) => {
+    try {
+        const id = toId(req.params.id);
+
+        await loadViewable(req.user, id);
+
+        if (req.user.role === 'STUDENT') {
+            return res.status(404).json({ message: 'Application not found' });
+        }
+
+        const [rows] = await pool.execute(
+            `SELECT document_no AS documentNo, content, generated_at AS generatedAt
+             FROM issued_documents
+             WHERE application_id = ? AND generated_at IS NOT NULL`,
+            [id],
+        );
+
+        if (!rows[0]) {
+            return res.status(404).json({ message: 'No document has been generated yet' });
+        }
+
+        const content = typeof rows[0].content === 'string'
+            ? JSON.parse(rows[0].content)
+            : rows[0].content;
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${rows[0].documentNo}.pdf"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+
+        streamDocumentPdf(res, {
+            documentNo: rows[0].documentNo,
+            generatedAt: rows[0].generatedAt,
+            content,
+        });
+    } catch (err) {
+        handleError(res, err);
+    }
+});
 
 router.post('/:id/actions', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
