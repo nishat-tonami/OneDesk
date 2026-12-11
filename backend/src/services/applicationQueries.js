@@ -12,7 +12,6 @@ import {
 import { ACTIVE_STATUSES, getAcademicSummary } from './submission.js';
 import { getClearanceState } from './clearanceGate.js';
 import { STAGE_RULES } from '../config/stageRules.js';
-import { withChecklist } from './verificationChecks.js';
 
 export class QueryError extends Error {
     constructor(message, httpStatus = 400) {
@@ -504,7 +503,6 @@ export async function getApplicationDetail(user, id) {
         const [docs] = await pool.execute(
             `SELECT d.document_no AS documentNo, d.content,
                     d.generated_at AS generatedAt,
-                    d.verification_checks AS verificationChecks,
                     u.name AS generatedByName
              FROM issued_documents d
              LEFT JOIN users u ON u.id = d.generated_by
@@ -554,7 +552,7 @@ export async function getApplicationDetail(user, id) {
         })),
         timeline,
         records,
-        generatedDocument: withChecklist(generatedDocument),
+        generatedDocument,
     };
 }
 

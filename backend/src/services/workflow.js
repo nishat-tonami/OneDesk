@@ -1,7 +1,6 @@
 import { pool } from '../config/db.js';
 import { getStageRule, REMARK_REQUIRED } from '../config/stageRules.js';
 import { logActivity } from './activityLog.js';
-import { normalizeChecks, withUnticked } from './verificationChecks.js';
 
 export class WorkflowError extends Error {
     constructor(httpStatus, message) {
@@ -20,41 +19,7 @@ function canActAt(user, rule, studentDepartmentId) {
     return true;
 }
 
-async function loadDraftContent(conn, applicationId) {
-    const [rows] = await conn.execute(
-        'SELECT content FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL',
-        [applicationId]
-    );
-
-    if (!rows[0]) return null;
-
-    return typeof rows[0].content === 'string' ? JSON.parse(rows[0].content) : rows[0].content;
-}
-
-// The officer's ticks, matched to the fields of the saved draft. null when none were sent.
-async function readChecks(conn, applicationId, checks) {
-    if (checks === undefined) return null;
-
-    const content = await loadDraftContent(conn, applicationId);
-
-    if (!content) return null;
-
-    const result = normalizeChecks(checks, content);
-
-    if (!result) throw new WorkflowError(400, 'Invalid checklist');
-
-    return result;
-}
-
-async function assertApproveRequirement(conn, applicationId, requirement, ticks) {
-    if (requirement === 'VERIFICATION_CHECKS') {
-        if (!ticks || ticks.unticked.length) {
-            throw new WorkflowError(409, 'Tick every field before approving');
-        }
-
-        return;
-    }
-
+async function assertApproveRequirement(conn, applicationId, requirement) {
     if (requirement === 'VERIFIED') {
         const [rows] = await conn.execute(
             'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL AND verified_at IS NOT NULL',
@@ -89,7 +54,7 @@ const OVERRIDE_LABEL = {
 // asAdmin = Super Admin override: skips the role and scope check, works at any stage that is not
 // final, may also REJECT anywhere, needs a remark for EVERY action and is logged as ADMIN_OVERRIDE.
 // Only the admin route passes it, and it is double-checked against the user's role here.
-export async function transition(applicationId, user, { type, remark, checks } = {}, { asAdmin = false } = {}) {
+export async function transition(applicationId, user, { type, remark } = {}, { asAdmin = false } = {}) {
     // Cheap checks first, before taking a connection.
     if (asAdmin && user.role !== 'SUPER_ADMIN') {
         throw new WorkflowError(403, 'Only a super admin can override');
@@ -164,11 +129,8 @@ export async function transition(applicationId, user, { type, remark, checks } =
             );
         }
 
-        // Verification ticks arrive with every action at a stage that sets collectsChecks.
-        const savedChecks = rule.collectsChecks ? await readChecks(conn, applicationId, checks) : null;
-
         if (type === 'APPROVE' && !asAdmin && rule.approveRequires && rule.approveRequires !== 'ISSUED_DOCUMENT') {
-            await assertApproveRequirement(conn, applicationId, rule.approveRequires, savedChecks);
+            await assertApproveRequirement(conn, applicationId, rule.approveRequires);
         }
 
         if (type === 'APPROVE' && rule.approveRequires === 'ISSUED_DOCUMENT') {
@@ -205,13 +167,6 @@ export async function transition(applicationId, user, { type, remark, checks } =
             'UPDATE applications SET status = ?, current_stage = ? WHERE id = ?',
             [newStatus, toStage, applicationId]
         );
-
-        if (savedChecks) {
-            await conn.execute(
-                'UPDATE issued_documents SET verification_checks = ? WHERE application_id = ?',
-                [JSON.stringify(savedChecks.values), applicationId]
-            );
-        }
 
         if (type === 'APPROVE' && rule.approveStamp) {
             await stampIssued(conn, applicationId, rule.approveStamp, user.id, cleanRemark);
@@ -273,7 +228,7 @@ export async function transition(applicationId, user, { type, remark, checks } =
             toStage,
             remark: asAdmin
                 ? `${OVERRIDE_LABEL[type]} (Super Admin override): ${cleanRemark}`
-                : withUnticked(cleanRemark, type, savedChecks) || null,
+                : cleanRemark || null,
         });
 
         await conn.commit();

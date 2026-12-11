@@ -9,7 +9,6 @@ const FLAGS = {
     RETURNED: { text: 'Returned', cls: 'border-[#DDE3EA] bg-[#F4F6F9] text-[#596575]' },
     RESUBMITTED: { text: 'Resubmitted', cls: 'border-[#C8D9F5] bg-[#EEF4FF] text-[#2D68C4]' },
     RE_REVIEW: { text: 'Re-review', cls: 'border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416]' },
-    AWAITING_STUDENT: { text: 'Awaiting student', cls: 'border-[#F1D5A7] bg-[#FFF7E9] text-[#A26613]' },
 }
 
 const selectClass =
@@ -17,7 +16,6 @@ const selectClass =
 
 // documentType (API enum) presets the type filter for the sidebar's per-type links.
 export default function DocumentVerificationDashboard({ documentType: preset = '' }) {
-    const [view, setView] = useState('queue')
     const [type, setType] = useState(preset)
     const [flag, setFlag] = useState('')
     const [query, setQuery] = useState('')
@@ -27,7 +25,6 @@ export default function DocumentVerificationDashboard({ documentType: preset = '
     const { applications, loading, error } = useStageQueue({
         stage: 'DOC_VERIFICATION',
         documentType: type || undefined,
-        waiting: view === 'waiting',
     })
 
     const rows = useMemo(() => {
@@ -63,20 +60,15 @@ export default function DocumentVerificationDashboard({ documentType: preset = '
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <select value={view} onChange={(e) => setView(e.target.value)} className={selectClass}>
-                            <option value="queue">Needs my action</option>
-                            <option value="waiting">Waiting on student</option>
-                        </select>
-
                         <select value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
-                            <option value="">All documents</option>
+                            <option value="">All document types</option>
                             <option value="TRANSCRIPT">Transcript</option>
                             <option value="CERTIFICATE">Certificate</option>
                             <option value="GRADE_SHEET">Grade Sheet</option>
                         </select>
 
                         <select value={flag} onChange={(e) => setFlag(e.target.value)} className={selectClass}>
-                            <option value="">All flags</option>
+                            <option value="">All</option>
                             {Object.entries(FLAGS).map(([key, f]) => (
                                 <option key={key} value={key}>{f.text}</option>
                             ))}
