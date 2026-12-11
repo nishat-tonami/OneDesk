@@ -10,7 +10,8 @@ import Profile from './pages/student/Profile.jsx'
 import RequestDetails from './pages/student/RequestDetails.jsx'
 import DocumentEditRequest from './pages/student/DocumentEditRequest.jsx'
 import ProtectedStudentRoute from './components/student/ProtectedStudentRoute.jsx'
-//imports to second check
+
+// Staff imports
 import StaffDashboard from './pages/staff/StaffDashboard.jsx'
 import ProtectedStaffRoute from './components/staff/ProtectedStaffRoute.jsx'
 import CertificateQueue from './pages/staff/CertificateQueue.jsx'
@@ -19,7 +20,7 @@ import TranscriptVerification from './pages/staff/TranscriptVerification.jsx'
 import TranscriptVerificationReview from './pages/staff/TranscriptVerificationReview.jsx'
 import GradeSheetRequests from './pages/staff/GradeSheetRequests.jsx'
 import GradeSheetReview from './pages/staff/GradeSheetReview.jsx'
-//till here
+
 import DocumentInstructions from './pages/student/documents/DocumentInstructions.jsx'
 import ClearanceRequired from './pages/student/documents/ClearanceRequired.jsx'
 import ClearanceApplication from './pages/student/documents/ClearanceApplication.jsx'
@@ -27,32 +28,37 @@ import StudentClearanceDetails from './pages/student/StudentClearanceDetails.jsx
 import ClearanceActionHistory from './pages/staff/clearance/ClearanceActionHistory.jsx'
 import ClearanceActionRequired from './pages/staff/clearance/ClearanceActionRequired.jsx'
 import DocumentForm from './pages/student/documents/DocumentForm.jsx'
+
 import ApplicationVerificationDashboard from './pages/staff/applicationVerification/ApplicationVerificationDashboard.jsx'
 import ApplicationVerificationRequestList from './pages/staff/applicationVerification/ApplicationVerificationRequestList.jsx'
 import ApplicationVerificationRequest from './pages/staff/applicationVerification/ApplicationVerificationRequest.jsx'
 import ApplicationVerificationProfile from './pages/staff/applicationVerification/ApplicationVerificationProfile.jsx'
+
 import DocumentGenerationDashboard from './pages/staff/documentGenerator/DocumentGenerationDashboard.jsx'
 import DocumentGenerationRequest from './pages/staff/documentGenerator/DocumentGenerationRequest.jsx'
 import DocumentGenerationProfile from './pages/staff/documentGenerator/DocumentGenerationProfile.jsx'
+
 import DocumentVerificationDashboard from './pages/staff/documentVerification/DocumentVerificationDashboard.jsx'
 import DocumentVerificationRequest from './pages/staff/documentVerification/DocumentVerificationRequest.jsx'
 import DocumentVerificationProfile from './pages/staff/documentVerification/DocumentVerificationProfile.jsx'
 import DocumentSigningDashboard from './pages/staff/documentVerification/DocumentSigningDashboard.jsx'
 import DocumentSigningRequest from './pages/staff/documentVerification/DocumentSigningRequest.jsx'
-import SignedDocuments from './pages/staff/documentVerification/SignedDocuments.jsx'
-import DocumentSigningRequestList from './pages/staff/documentVerification/DocumentSigningRequestList.jsx'
 import DocumentSigningProfile from './pages/staff/documentVerification/DocumentSigningProfile.jsx'
+
 import DocumentDeliveryDashboard from './pages/staff/documentDelivery/DocumentDeliveryDashboard.jsx'
 import DocumentDeliveryRequestList from './pages/staff/documentDelivery/DocumentDeliveryRequestList.jsx'
 import DocumentDeliveryRequest from './pages/staff/documentDelivery/DocumentDeliveryRequest.jsx'
 import CollectedDocuments from './pages/staff/documentDelivery/CollectedDocuments.jsx'
 import DocumentDeliveryProfile from './pages/staff/documentDelivery/DocumentDeliveryProfile.jsx'
+
 import StaffNotices from './pages/staff/StaffNotices.jsx'
+
 import ClearanceDashboard from './pages/staff/clearance/ClearanceDashboard.jsx'
 import ClearanceApplications from './pages/staff/clearance/ClearanceApplications.jsx'
 import ClearanceRequestDetails from './pages/staff/clearance/ClearanceRequestDetails.jsx'
 import ClearanceProfile from './pages/staff/clearance/ClearanceProfile.jsx'
 import ClearanceNotices from './pages/staff/clearance/ClearanceNotices.jsx'
+
 import SuperAdminDashboard from './pages/staff/superAdmin/SuperAdminDashboard.jsx'
 import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestList.jsx'
 import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
@@ -66,10 +72,12 @@ import SuperAdminResultEntry from './pages/staff/superAdmin/SuperAdminResultEntr
 import SuperAdminStaff from './pages/staff/superAdmin/SuperAdminStaff.jsx'
 import SuperAdminStaffForm from './pages/staff/superAdmin/SuperAdminStaffForm.jsx'
 import SuperAdminResultBulk from './pages/staff/superAdmin/SuperAdminResultBulk.jsx'
+
 import DeptHeadDashboard from './pages/staff/deptHead/DeptHeadDashboard.jsx'
 import DeptHeadRequestList from './pages/staff/deptHead/DeptHeadRequestList.jsx'
 import DeptHeadRequestDetails from './pages/staff/deptHead/DeptHeadRequestDetails.jsx'
 import DeptHeadProfile from './pages/staff/deptHead/DeptHeadProfile.jsx'
+
 import { CLEARANCE_ROLES } from './services/clearanceConfig.js'
 
 function StudentRoute({ children }) {
@@ -121,7 +129,6 @@ export default function App() {
           </StudentRoute>
         }
       />
-
 
       <Route
         path="/student/edit-request/:requestId"
@@ -495,6 +502,7 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
       <Route
         path="/staff/clearance/action-required"
         element={
@@ -686,6 +694,7 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
       <Route
         path="/staff/document-generation/profile"
         element={
@@ -768,11 +777,12 @@ export default function App() {
           </ProtectedStaffRoute>
         }
       />
+
       <Route
         path="/staff/document-signing/transcripts"
         element={
           <ProtectedStaffRoute allowedRoles={['signing']}>
-            <DocumentSigningRequestList documentType="Transcript" />
+            <DocumentSigningDashboard documentType="TRANSCRIPT" />
           </ProtectedStaffRoute>
         }
       />
@@ -781,7 +791,7 @@ export default function App() {
         path="/staff/document-signing/certificates"
         element={
           <ProtectedStaffRoute allowedRoles={['signing']}>
-            <DocumentSigningRequestList documentType="Certificate" />
+            <DocumentSigningDashboard documentType="CERTIFICATE" />
           </ProtectedStaffRoute>
         }
       />
@@ -790,18 +800,11 @@ export default function App() {
         path="/staff/document-signing/grade-sheets"
         element={
           <ProtectedStaffRoute allowedRoles={['signing']}>
-            <DocumentSigningRequestList documentType="Grade Sheet" />
+            <DocumentSigningDashboard documentType="GRADE_SHEET" />
           </ProtectedStaffRoute>
         }
       />
-      <Route
-        path="/staff/document-signing/signed"
-        element={
-          <ProtectedStaffRoute allowedRoles={['signing']}>
-            <SignedDocuments />
-          </ProtectedStaffRoute>
-        }
-      />
+
       <Route
         path="/staff/document-signing/profile"
         element={

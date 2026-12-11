@@ -77,7 +77,6 @@ const ROLE_CONFIG = {
             { label: 'Transcript Requests', icon: FileText, to: '/staff/document-signing/transcripts' },
             { label: 'Certificate Requests', icon: FileCheck2, to: '/staff/document-signing/certificates' },
             { label: 'Grade Sheet Requests', icon: ClipboardList, to: '/staff/document-signing/grade-sheets' },
-            { label: 'Signed Documents', icon: FolderCheck, to: '/staff/document-signing/signed' },
         ],
         profileTo: '/staff/document-signing/profile',
     },
