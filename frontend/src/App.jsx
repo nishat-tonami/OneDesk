@@ -35,7 +35,6 @@ import DocumentGenerationDashboard from './pages/staff/documentGenerator/Documen
 import DocumentGenerationRequest from './pages/staff/documentGenerator/DocumentGenerationRequest.jsx'
 import DocumentGenerationProfile from './pages/staff/documentGenerator/DocumentGenerationProfile.jsx'
 import DocumentVerificationDashboard from './pages/staff/documentVerification/DocumentVerificationDashboard.jsx'
-import DocumentVerificationRequestList from './pages/staff/documentVerification/DocumentVerificationRequestList.jsx'
 import DocumentVerificationRequest from './pages/staff/documentVerification/DocumentVerificationRequest.jsx'
 import DocumentVerificationProfile from './pages/staff/documentVerification/DocumentVerificationProfile.jsx'
 import DocumentSigningDashboard from './pages/staff/documentVerification/DocumentSigningDashboard.jsx'
@@ -710,7 +709,7 @@ export default function App() {
         path="/staff/document-verification/transcripts"
         element={
           <ProtectedStaffRoute allowedRoles={['verifier']}>
-            <DocumentVerificationRequestList documentType="Transcript" />
+            <DocumentVerificationDashboard documentType="TRANSCRIPT" />
           </ProtectedStaffRoute>
         }
       />
@@ -719,7 +718,7 @@ export default function App() {
         path="/staff/document-verification/certificates"
         element={
           <ProtectedStaffRoute allowedRoles={['verifier']}>
-            <DocumentVerificationRequestList documentType="Certificate" />
+            <DocumentVerificationDashboard documentType="CERTIFICATE" />
           </ProtectedStaffRoute>
         }
       />
@@ -728,7 +727,7 @@ export default function App() {
         path="/staff/document-verification/grade-sheets"
         element={
           <ProtectedStaffRoute allowedRoles={['verifier']}>
-            <DocumentVerificationRequestList documentType="Grade Sheet" />
+            <DocumentVerificationDashboard documentType="GRADE_SHEET" />
           </ProtectedStaffRoute>
         }
       />

@@ -19,6 +19,31 @@ function canActAt(user, rule, studentDepartmentId) {
     return true;
 }
 
+async function assertApproveRequirement(conn, applicationId, requirement) {
+    if (requirement === 'VERIFIED') {
+        const [rows] = await conn.execute(
+            'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL AND verified_at IS NOT NULL',
+            [applicationId]
+        );
+
+        if (!rows[0]) throw new WorkflowError(409, 'This document has not been verified');
+    }
+}
+
+async function stampIssued(conn, applicationId, stamp, userId, remark) {
+    if (stamp === 'VERIFIED') {
+        await conn.execute(
+            'UPDATE issued_documents SET verified_by = ?, verified_at = NOW(), verification_notes = ? WHERE application_id = ?',
+            [userId, remark || null, applicationId]
+        );
+    } else if (stamp === 'SIGNED') {
+        await conn.execute(
+            'UPDATE issued_documents SET signed_by = ?, signed_at = NOW() WHERE application_id = ?',
+            [userId, applicationId]
+        );
+    }
+}
+
 const OVERRIDE_LABEL = {
     APPROVE: 'Approved',
     REJECT: 'Rejected',
@@ -104,6 +129,10 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             );
         }
 
+        if (type === 'APPROVE' && !asAdmin && rule.approveRequires && rule.approveRequires !== 'ISSUED_DOCUMENT') {
+            await assertApproveRequirement(conn, applicationId, rule.approveRequires);
+        }
+
         if (type === 'APPROVE' && rule.approveRequires === 'ISSUED_DOCUMENT') {
             const [docs] = await conn.execute(
                 'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL',
@@ -139,6 +168,10 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             [newStatus, toStage, applicationId]
         );
 
+        if (type === 'APPROVE' && rule.approveStamp) {
+            await stampIssued(conn, applicationId, rule.approveStamp, user.id, cleanRemark);
+        }
+
         // A draft is valid for one pass through Generation only.
         if (
             (toStage === 'DOC_GENERATION' && fromStage !== toStage) ||
@@ -147,8 +180,16 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             await conn.execute(
                 `UPDATE issued_documents
                  SET generated_at = NULL, verified_by = NULL, verified_at = NULL,
-                     verification_notes = NULL, signed_by = NULL, signed_at = NULL
+                     verification_notes = NULL, verification_checks = NULL, signed_by = NULL, signed_at = NULL
                  WHERE application_id = ?`,
+                [applicationId]
+            );
+        }
+
+        // Back into Verification (from Signing): the check starts again from scratch.
+        if (toStage === 'DOC_VERIFICATION' && fromStage !== toStage) {
+            await conn.execute(
+                'UPDATE issued_documents SET verified_by = NULL, verified_at = NULL, verification_notes = NULL, verification_checks = NULL, signed_by = NULL, signed_at = NULL WHERE application_id = ?',
                 [applicationId]
             );
         }

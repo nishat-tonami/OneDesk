@@ -7,6 +7,10 @@
 //   approveStatus  status after APPROVE (null = unchanged)
 //   approveLog     activity type to log for APPROVE (default 'APPROVE')
 //   sendBackTo     target of SEND_BACK, decided by the server and never by the client
+//   approveRequires  condition for APPROVE: ISSUED_DOCUMENT or VERIFIED
+//   approveStamp   who/when to record on the issued document at APPROVE: VERIFIED or SIGNED
+//   resubmitTo     stage the application resumes at after the student corrects it
+//                  (default: the stage that asked for the correction)
 
 export const REMARK_REQUIRED = new Set(['REJECT', 'SEND_BACK', 'EDIT_REQUEST']);
 
@@ -48,6 +52,8 @@ export const STAGE_RULES = {
         requiredStatus: 'IN_PROGRESS',
         actions: ['APPROVE', 'REJECT', 'SEND_BACK', 'EDIT_REQUEST'],
         approveTo: 'SIGNING',
+        approveStamp: 'VERIFIED',
+        resubmitTo: 'DOC_GENERATION',
         sendBackTo: 'DOC_GENERATION',
     },
     SIGNING: {
@@ -57,6 +63,9 @@ export const STAGE_RULES = {
         actions: ['APPROVE', 'REJECT', 'SEND_BACK', 'EDIT_REQUEST'],
         approveTo: 'COUNTER_DELIVERY',
         approveStatus: 'READY_FOR_COLLECTION',
+        approveRequires: 'VERIFIED',
+        approveStamp: 'SIGNED',
+        resubmitTo: 'DOC_GENERATION',
         sendBackTo: 'DOC_VERIFICATION',
     },
     COUNTER_DELIVERY: {
