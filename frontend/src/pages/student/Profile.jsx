@@ -5,13 +5,11 @@ import {
   Phone,
   Save,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import client from '../../services/api/client'
 import { getCurrentUser, setSessionUser } from '../../services/session.js'
 
-const PROFILE_PHOTO_URL = '/user.png'
-const SIGNATURE_URL = '/signature.jpg'
 
 export default function Profile() {
   const user = getCurrentUser()
@@ -21,6 +19,14 @@ export default function Profile() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // The photo and signature the administrator saved for this student (GET /api/profile/photo, /signature).
+  const [images, setImages] = useState({ loaded: false, hasPhoto: false, hasSignature: false })
+
+  useEffect(() => {
+    client.get('/profile')
+      .then(({ data }) => setImages({ loaded: true, hasPhoto: Boolean(data.hasPhoto), hasSignature: Boolean(data.hasSignature) }))
+      .catch(() => setImages((current) => ({ ...current, loaded: true })))
+  }, [])
 
   function toggleEditing() {
     if (editing) {
@@ -150,11 +156,15 @@ export default function Profile() {
             <div className="block">
               <span className="text-xs font-bold text-[#7E8A99]">Student Photo</span>
               <div className="mt-2 h-[145px] rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] p-2 flex items-center justify-center overflow-hidden">
-                <img
-                  src={PROFILE_PHOTO_URL}
-                  alt={`${user?.name || 'Student'} profile`}
-                  className="max-w-full max-h-full rounded-lg object-contain"
-                />
+                {images.hasPhoto ? (
+                  <img
+                    src="/api/profile/photo"
+                    alt={`${user?.name || 'Student'} profile`}
+                    className="max-w-full max-h-full rounded-lg object-contain"
+                  />
+                ) : (
+                  <span className="text-xs font-bold text-[#7E8A99]">{images.loaded ? 'No photo on file. Please contact the administrator.' : 'Loading...'}</span>
+                )}
               </div>
             </div>
 
@@ -197,11 +207,15 @@ export default function Profile() {
             <div className="block">
               <span className="text-xs font-bold text-[#7E8A99]">Saved Signature</span>
               <div className="mt-2 h-[82px] rounded-xl border border-[#E1E7F0] bg-[#F7F9FC] px-4 py-2 flex items-center justify-center overflow-hidden">
-                <img
-                  src={SIGNATURE_URL}
-                  alt="Student signature"
-                  className="max-w-full max-h-full object-contain"
-                />
+                {images.hasSignature ? (
+                  <img
+                    src="/api/profile/signature"
+                    alt="Student signature"
+                    className="max-w-full max-h-full object-contain"
+                  />
+                ) : (
+                  <span className="text-xs font-bold text-[#7E8A99]">{images.loaded ? 'No signature on file. Please contact the administrator.' : 'Loading...'}</span>
+                )}
               </div>
             </div>
           </div>

@@ -357,3 +357,58 @@ export async function resubmitClearance(clearanceId, user, body = {}) {
         conn.release();
     }
 }
+
+// ---------------------------------------------------------------------
+// Super Admin override: grant or refuse a whole clearance at once.
+//   APPROVE -> every open task becomes CLEARED, the application becomes CLEARED
+//   REJECT  -> the application becomes REJECTED (the student may start a new one)
+// A remark is mandatory and the action is logged as ADMIN_OVERRIDE.
+// ---------------------------------------------------------------------
+export async function overrideClearance(clearanceId, admin, body = {}) {
+    if (admin.role !== 'SUPER_ADMIN') throw new ClearanceError(403, 'Only a super admin can override');
+    const { type } = body;
+    if (type !== 'APPROVE' && type !== 'REJECT') {
+        throw new ClearanceError(400, 'A super admin can only approve or reject a clearance application');
+    }
+    const remark = cleanRemark(body.remark);
+    if (!remark) throw new ClearanceError(400, 'A remark is required for an override');
+
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+        const [rows] = await conn.execute(
+            'SELECT id, status FROM clearance_applications WHERE id = ? FOR UPDATE',
+            [clearanceId]
+        );
+        const app = rows[0];
+        if (!app) throw new ClearanceError(404, 'Clearance application not found');
+        if (app.status === 'CLEARED' || app.status === 'REJECTED') {
+            throw new ClearanceError(409, `This clearance is already ${app.status.toLowerCase()}`);
+        }
+
+        const label = type === 'APPROVE' ? 'Approved' : 'Rejected';
+        const newStatus = type === 'APPROVE' ? 'CLEARED' : 'REJECTED';
+        if (type === 'APPROVE') {
+            await conn.execute(
+                `UPDATE clearance_tasks
+                    SET status = 'CLEARED', head_id = ?, head_remark = ?, head_acted_at = NOW()
+                  WHERE clearance_application_id = ? AND status <> 'CLEARED'`,
+                [admin.id, `Cleared by Super Admin override: ${remark}`, clearanceId]
+            );
+        }
+        await conn.execute('UPDATE clearance_applications SET status = ? WHERE id = ?', [newStatus, clearanceId]);
+        await logActivity(conn, {
+            clearanceApplicationId: clearanceId,
+            actorId: admin.id,
+            type: 'ADMIN_OVERRIDE',
+            remark: `${label} (Super Admin override): ${remark}`,
+        });
+        await conn.commit();
+        return { id: clearanceId, status: newStatus };
+    } catch (err) {
+        await conn.rollback();
+        throw err;
+    } finally {
+        conn.release();
+    }
+}

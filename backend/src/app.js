@@ -7,6 +7,7 @@ import profileRoutes from './routes/profile.js'
 import noticeRoutes from './routes/notices.js'
 import applicationsRouter from './routes/applications.js';
 import clearanceRouter from './routes/clearance.js';
+import adminRouter from './routes/admin.js';
 
 const app = express();
 app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
@@ -20,6 +21,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/notices', noticeRoutes);
 
 app.use('/api/clearance', clearanceRouter);
+app.use('/api/admin', adminRouter);
 
 app.get('/api/health', async (_req, res, next) => {
   try {
