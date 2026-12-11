@@ -89,7 +89,7 @@ export default function DocumentVerificationDashboard({ documentType: preset = '
                         <table className="w-full min-w-[820px] border-collapse">
                             <thead>
                                 <tr className="border-b border-[#E2EAF5] bg-[#F8FAFD]">
-                                    {['Application', 'Student', 'Document', 'Delivery', 'Submitted', 'Flag', ''].map((h) => (
+                                    {['Application', 'Student', 'Document', 'Delivery', 'Submitted', 'Action'].map((h) => (
                                         <th
                                             key={h || 'open'}
                                             className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-muted"
@@ -128,19 +128,20 @@ export default function DocumentVerificationDashboard({ documentType: preset = '
                                                 {formatDate(a.submittedAt)}
                                             </td>
                                             <td className="px-4 py-3">
-                                                {f && (
-                                                    <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${f.cls}`}>
-                                                        {f.text}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <Link
-                                                    to={`/staff/document-verification/${a.id}`}
-                                                    className="inline-flex rounded-lg border border-[#D7E2F1] bg-white px-3 py-1.5 text-xs font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
-                                                >
-                                                    Open
-                                                </Link>
+                                                <div className="flex items-center gap-2">
+                                                    <Link
+                                                        to={`/staff/document-verification/${a.id}`}
+                                                        className="inline-flex rounded-lg border border-[#D7E2F1] bg-white px-3 py-1.5 text-xs font-extrabold text-[#536A84] hover:border-[#2D68C4] hover:text-[#2D68C4]"
+                                                    >
+                                                        Open
+                                                    </Link>
+
+                                                    {f && (
+                                                        <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${f.cls}`}>
+                                                            {f.text}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     )
