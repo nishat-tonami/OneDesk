@@ -4,7 +4,7 @@ import { getCurrentStaffUser } from '../../../services/session.js'
 export default function SuperAdminProfile() {
   const user = getCurrentStaffUser()
   return (
-    <StaffLayout eyebrow="Administration" title="Profile" description="Super Administrator account information.">
+    <StaffLayout title="Profile" description="Super Administrator account information.">
       <section className="mt-7 max-w-2xl rounded-2xl border border-[#E0E8F3] bg-white p-6">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div><p className="text-xs font-black uppercase tracking-[0.08em] text-muted">Name</p><p className="mt-1 text-sm font-extrabold text-ink">{user?.name || 'System Super Administrator'}</p></div>

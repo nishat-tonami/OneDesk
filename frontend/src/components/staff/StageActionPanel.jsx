@@ -2,7 +2,6 @@ import { CheckCircle2, PencilLine, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { label } from '../../utils/applicationLabels.js'
 
-// Keys are the API action names (same as stageRules.js).
 const DEFAULT_CONFIG = {
     APPROVE: {
         label: 'Approve & Advance',
@@ -40,8 +39,7 @@ const DEFAULT_CONFIG = {
 
 const ACTION_ORDER = ['APPROVE', 'SEND_BACK', 'EDIT_REQUEST', 'REJECT']
 
-// request.allowedActions comes from the server. An empty list means nothing can be done.
-// overrides: optional per-stage text, e.g. { APPROVE: { label: 'Sign & Approve', description: '...' } }
+
 export default function StageActionPanel({ request, onAction, overrides = {} }) {
     const [activeAction, setActiveAction] = useState(null)
     const [note, setNote] = useState('')

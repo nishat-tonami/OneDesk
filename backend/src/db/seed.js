@@ -195,17 +195,17 @@ async function main() {
       studentUserId[s.login_id] = user.id;
 
       const photoFile = `profile-${s.login_id}-photo.png`;
-      const signatureFile = `profile-${s.login_id}-signature.png`;
+      const signatureFile = `profile-${s.login_id}-signature.jpg`;
 
       await mkdir(UPLOAD_DIR, { recursive: true });
 
       await copyFile(
-        path.join(ASSET_DIR, 'demo-photo.png'),
+        path.join(ASSET_DIR, 'student-photo.png'),
         path.join(UPLOAD_DIR, photoFile),
       );
 
       await copyFile(
-        path.join(ASSET_DIR, 'demo-signature.png'),
+        path.join(ASSET_DIR, 'student-signature.jpg'),
         path.join(UPLOAD_DIR, signatureFile),
       );
 
@@ -215,7 +215,7 @@ async function main() {
            (user_id, father_name, mother_name, department_id, session_year, current_semester,
             degree, phone, nationality, present_address, permanent_address, is_residential,
             photo_path, photo_mime, signature_path, signature_mime)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Bangladeshi', ?, ?, ?, ?, 'image/png', ?, 'image/png')
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Bangladeshi', ?, ?, ?, ?, 'image/png', ?, 'image/jpeg')
          ON DUPLICATE KEY UPDATE father_name = VALUES(father_name), mother_name = VALUES(mother_name),
            department_id = VALUES(department_id), session_year = VALUES(session_year),
            current_semester = VALUES(current_semester), degree = VALUES(degree), phone = VALUES(phone),
