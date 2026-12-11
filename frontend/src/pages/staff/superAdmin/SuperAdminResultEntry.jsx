@@ -80,7 +80,7 @@ export default function SuperAdminResultEntry() {
   const locked = finalized
 
   return (
-    <StaffLayout eyebrow="Result Entry" title="Enter results" description="Enter or correct one student's results for one semester. Finalize when the results are confirmed.">
+    <StaffLayout title="Enter results" description="Enter or correct one student's results for one semester. Finalize when the results are confirmed.">
       <div className="mt-7 space-y-5">
         <section className="rounded-2xl border border-[#DDE6F2] bg-white p-5 sm:p-6">
           <div className="grid gap-5 lg:grid-cols-2">

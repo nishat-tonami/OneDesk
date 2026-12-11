@@ -73,7 +73,7 @@ export default function SuperAdminStudentDetail() {
   }
 
   return (
-    <StaffLayout eyebrow="System Administration" title="Student details" description="Profile, results and applications for one student.">
+    <StaffLayout title="Student details" description="Profile, results and applications for one student.">
       <Link to="/staff/super-admin/students" className="mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-primary"><ArrowLeft size={16} /> Back to students</Link>
       {student.loading && <p className="mt-6 text-sm text-muted">Loading...</p>}
       {student.error && <p className="mt-6 text-sm font-bold text-[#B42318]">{apiMessage(student.error, 'Could not load student')}</p>}

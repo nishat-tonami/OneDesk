@@ -4,7 +4,7 @@ import { adminApi } from '../../../services/api/admin.js'
 
 export default function SuperAdminResultBulk() {
   return (
-    <StaffLayout eyebrow="Result Entry" title="Bulk result import" description="Enter results for many students from an Excel sheet. Each semester is saved all-or-nothing, and you see a preview first.">
+    <StaffLayout title="Bulk result import" description="Enter results for many students from an Excel sheet. Each semester is saved all-or-nothing, and you see a preview first.">
       <BulkImportPanel
         templateKind="results"
         run={adminApi.importResults}

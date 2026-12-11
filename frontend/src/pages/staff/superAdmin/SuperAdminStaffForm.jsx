@@ -65,7 +65,7 @@ export default function SuperAdminStaffForm() {
   }
 
   return (
-    <StaffLayout eyebrow="System Administration" title={isEdit ? 'Edit staff' : 'New staff'} description={isEdit ? 'Update the staff profile. Login ID and role cannot be changed; create a new account for a different role.' : 'Create a staff account. The role decides which queue the person sees.'}>
+    <StaffLayout title={isEdit ? 'Edit staff' : 'New staff'} description={isEdit ? 'Update the staff profile. Login ID and role cannot be changed; create a new account for a different role.' : 'Create a staff account. The role decides which queue the person sees.'}>
       <Link to="/staff/super-admin/staff" className="mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-primary"><ArrowLeft size={16} /> Back to staff</Link>
       {existing.error && <p className="mt-4 text-sm font-bold text-[#B42318]">{apiMessage(existing.error, 'Could not load staff member')}</p>}
 

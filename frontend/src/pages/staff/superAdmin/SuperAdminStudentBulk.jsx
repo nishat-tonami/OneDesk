@@ -13,7 +13,7 @@ function downloadCredentials(created) {
 
 export default function SuperAdminStudentBulk() {
   return (
-    <StaffLayout eyebrow="System Administration" title="Bulk student import" description="Create many student accounts from an Excel sheet. You see a preview before anything is saved.">
+    <StaffLayout title="Bulk student import" description="Create many student accounts from an Excel sheet. You see a preview before anything is saved.">
       <Link to="/staff/super-admin/students" className="mt-6 inline-block text-sm font-extrabold text-primary">Back to students</Link>
       <BulkImportPanel
         templateKind="students"

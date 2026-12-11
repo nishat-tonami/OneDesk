@@ -8,14 +8,12 @@ export default function SuperAdminDashboard() {
 
   return (
     <StaffLayout
-      eyebrow="Global Administration"
       title="Super Admin Dashboard"
       description="Monitor applications across all document types and processing stages."
     >
       <section className="mt-7">
         <div className="mb-4">
           <h2 className="text-lg font-black text-ink">Latest Applications</h2>
-          <p className="mt-1 text-sm text-muted">Newest Clearance, Transcript, Certificate and Grade Sheet applications.</p>
         </div>
         {latest.error
           ? <p className="text-sm font-bold text-[#B42318]">{apiMessage(latest.error, 'Could not load applications')}</p>

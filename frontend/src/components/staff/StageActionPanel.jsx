@@ -2,12 +2,10 @@ import { CheckCircle2, PencilLine, Undo2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { label } from '../../utils/applicationLabels.js'
 
-// Keys are the API action names (same as stageRules.js).
 const DEFAULT_CONFIG = {
     APPROVE: {
         label: 'Approve & Advance',
         header: 'APPROVE & ADVANCE',
-        description: 'Approve this stage and forward the application to the next one.',
         icon: CheckCircle2,
         buttonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
@@ -25,7 +23,6 @@ const DEFAULT_CONFIG = {
     EDIT_REQUEST: {
         label: 'Request Correction',
         header: 'REQUEST CORRECTION',
-        description: 'Ask the student to correct their application and resubmit.',
         icon: PencilLine,
         buttonClass: 'border border-[#BFD1EF] bg-[#F3F7FE] text-[#2D68C4] hover:bg-[#EAF2FD]',
         confirmButtonClass: 'bg-[#2D68C4] text-white hover:bg-[#2459A7]',
@@ -34,7 +31,6 @@ const DEFAULT_CONFIG = {
     REJECT: {
         label: 'Reject Application',
         header: 'REJECT APPLICATION',
-        description: 'Reject this application. This ends processing for this request.',
         icon: XCircle,
         buttonClass: 'border border-[#E7BABA] bg-white text-[#B23D3D] hover:bg-[#FFF4F4]',
         confirmButtonClass: 'bg-[#B23D3D] text-white hover:bg-[#9A3232]',
@@ -44,8 +40,7 @@ const DEFAULT_CONFIG = {
 
 const ACTION_ORDER = ['APPROVE', 'SEND_BACK', 'EDIT_REQUEST', 'REJECT']
 
-// request.allowedActions comes from the server. An empty list means nothing can be done.
-// overrides: optional per-stage text, e.g. { APPROVE: { label: 'Sign & Approve', description: '...' } }
+
 export default function StageActionPanel({ request, onAction, overrides = {} }) {
     const [activeAction, setActiveAction] = useState(null)
     const [note, setNote] = useState('')
@@ -113,7 +108,11 @@ export default function StageActionPanel({ request, onAction, overrides = {} }) 
                                 <Icon size={16} />
                                 {config.header}
                             </p>
-                            <p className="mt-2 text-sm text-muted leading-6">{config.description}</p>
+                            {config.description && (
+  <p className="mt-2 text-sm text-muted leading-6">
+    {config.description}
+  </p>
+)}
 
                             {!isSelected ? (
                                 <button

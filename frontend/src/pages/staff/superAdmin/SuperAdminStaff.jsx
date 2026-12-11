@@ -46,7 +46,7 @@ export default function SuperAdminStaff() {
   const scope = (s) => (s.clearanceOffice ? OFFICE_LABELS[s.clearanceOffice] : s.departmentCode ? `${s.departmentCode} · ${s.departmentName}` : '-')
 
   return (
-    <StaffLayout eyebrow="System Administration" title="Staff" description="Create and manage staff accounts. Each role sees only the queue for its own stage.">
+    <StaffLayout title="Staff" description="Create and manage staff accounts. Each role sees only the queue for its own stage.">
       <section className="mt-7 rounded-2xl border border-[#DDE6F2] bg-white">
         <div className="flex flex-col gap-3 border-b border-[#EDF1F6] p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row">

@@ -112,7 +112,7 @@ export default function SuperAdminStudentForm() {
   const text = (key, props = {}) => <input className="form-input" value={values[key]} onChange={set(key)} {...props} />
 
   return (
-    <StaffLayout eyebrow="System Administration" title={isEdit ? 'Edit student' : 'New student'} description={isEdit ? 'Update the student profile. The registration number cannot be changed.' : 'Create a student account. The student can log in right away with the registration number.'}>
+    <StaffLayout  title={isEdit ? 'Edit student' : 'New student'} description={isEdit ? 'Update the student profile. The registration number cannot be changed.' : 'Create a student account. The student can log in right away with the registration number.'}>
       <Link to="/staff/super-admin/students" className="mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-primary"><ArrowLeft size={16} /> Back to students</Link>
 
       {existing.error && <p className="mt-4 text-sm font-bold text-[#B42318]">{apiMessage(existing.error, 'Could not load student')}</p>}

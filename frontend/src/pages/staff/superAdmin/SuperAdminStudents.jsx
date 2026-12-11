@@ -58,7 +58,7 @@ export default function SuperAdminStudents() {
   }
 
   return (
-    <StaffLayout eyebrow="System Administration" title="Students" description="Create and manage student accounts. Students log in with their registration number.">
+    <StaffLayout title="Students" description="Create and manage student accounts. Students log in with their registration number.">
       <section className="mt-7 rounded-2xl border border-[#DDE6F2] bg-white">
         <div className="flex flex-col gap-3 border-b border-[#EDF1F6] p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row">

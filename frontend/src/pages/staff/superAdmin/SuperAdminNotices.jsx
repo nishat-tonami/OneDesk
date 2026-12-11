@@ -53,7 +53,7 @@ export default function SuperAdminNotices() {
   }
 
   return (
-    <StaffLayout eyebrow="System Administration" title="Notices" description="Publish notices that every student and staff member sees in OneDesk.">
+    <StaffLayout title="Notices" >
       <div className="mt-7 grid gap-5 xl:grid-cols-[1fr_380px]">
         <section className="order-2 overflow-hidden rounded-2xl border border-[#DDE6F2] bg-white xl:order-1">
           <div className="border-b border-[#EDF1F6] px-5 py-5 sm:px-6">

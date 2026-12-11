@@ -27,12 +27,11 @@ const STAGE_PHRASE = {
   COUNTER_DELIVERY: 'Counter Delivery',
 }
 
-// Same inline panel the officers use. Every override needs a remark, so needsNote is on for all actions.
 function documentOverrides(meta) {
   const to = (stage) => STAGE_PHRASE[stage] ?? label(stage)
   return {
     APPROVE: meta.approveTo
-      ? { label: 'Approve & Forward', header: 'APPROVE & FORWARD', description: `Forwards to ${to(meta.approveTo)}.`, needsNote: true }
+      ? { label: 'Approve & Forward', header: 'APPROVE & FORWARD', needsNote: true }
       : { label: 'Mark as Collected', header: 'MARK AS COLLECTED', description: 'Records the document as collected. This completes the application.', needsNote: true },
     SEND_BACK: { description: `Returns the application to ${meta.sendBackTo ? to(meta.sendBackTo) : 'the previous stage'}.`, needsNote: true },
     EDIT_REQUEST: { needsNote: true },
@@ -40,16 +39,22 @@ function documentOverrides(meta) {
   }
 }
 
+
 const CLEARANCE_OVERRIDES = {
-  APPROVE: { label: 'Grant Clearance', header: 'GRANT CLEARANCE', description: 'Clears every office at once and approves the clearance. This cannot be undone.', needsNote: true },
-  REJECT: { description: 'Reject this clearance. The student can start a new one.', needsNote: true },
+  APPROVE: {
+    label: 'Grant Clearance',
+    header: 'GRANT CLEARANCE',
+    needsNote: true,
+  },
+  REJECT: {
+    needsNote: true,
+  },
 }
 
-// Right-hand column: the action cards, or a short note when nothing can be done.
+
 function ActionColumn({ request, allowedActions, onAction, overrides, closedNote }) {
   return (
     <div className="space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-      <p className="text-xs font-bold leading-5 text-muted">Super Admin override: every action needs a remark and is recorded in the activity history.</p>
       {allowedActions.length ? (
         <StageActionPanel request={{ ...request, allowedActions }} onAction={onAction} overrides={overrides} />
       ) : (
@@ -283,9 +288,7 @@ export default function SuperAdminRequestDetails() {
   const { kind, id } = useParams()
   return (
     <StaffLayout
-      eyebrow="Global Application Control"
       title={kind === 'clearance' ? 'Clearance Application' : 'Document Application'}
-      description="Review the complete application, its stage and activity before applying an override."
     >
       {kind === 'clearance' ? <ClearanceView id={id} key={id} /> : kind === 'application' ? <DocumentView id={id} key={id} /> : <p className="mt-6 text-sm font-bold text-[#B42318]">Unknown application type.</p>}
     </StaffLayout>

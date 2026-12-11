@@ -45,11 +45,7 @@ export default function SuperAdminRequestList({ documentType }) {
 
   return (
     <StaffLayout
-      eyebrow="Super Administration"
       title={TITLES[documentType] || 'Applications'}
-      description={isClearance
-        ? 'View every clearance application and override the normal clearance workflow when required.'
-        : `View and manage ${documentType} applications at any processing stage.`}
     >
       <div className="mt-7 rounded-2xl border border-[#E0E8F3] bg-white p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
