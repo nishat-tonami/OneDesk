@@ -20,9 +20,18 @@ export function TimelineList({ timeline = [] }) {
             {timeline.map((entry) => (
                 <div key={entry.id} className="rounded-2xl border border-[#DFE7F2] bg-[#FBFCFE] p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                        <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold ${typeClass(entry.type)}`}>
-                            {label(entry.type)}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold ${typeClass(entry.type)}`}>
+                                {label(entry.type)}
+                            </span>
+                            {entry.afterReturn && (
+                                <span className="text-xs font-bold text-[#8A6416]">
+                                    {entry.afterReturn === 'RETURN'
+                                        ? 'Approved again after return'
+                                        : 'Approved again after correction'}
+                                </span>
+                            )}
+                        </div>
                         <span className="flex items-center gap-1.5 text-xs font-bold text-muted">
                             <CalendarClock size={14} /> {formatDateTime(entry.createdAt)}
                         </span>

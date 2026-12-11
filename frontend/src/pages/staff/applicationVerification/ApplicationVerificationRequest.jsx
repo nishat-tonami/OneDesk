@@ -4,8 +4,8 @@ import { AlertTriangle, ArrowLeft, ExternalLink, FileText, GraduationCap, Hash, 
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import StageActionPanel from '../../../components/staff/StageActionPanel.jsx'
 import ApplicationTimeline from '../../../components/staff/ApplicationTimeline.jsx'
+import StageNotes from '../../../components/staff/StageNotes.jsx'
 import client from '../../../services/api/client.js'
-import { STAGE_NAME } from '../../../services/documentApplications.js'
 import { formatDate, formatDateTime, label, tierLabel, toMoney } from '../../../utils/applicationLabels.js'
 
 const QUEUE_PATH = '/staff/application-verification/dashboard'
@@ -27,17 +27,12 @@ const PANEL_OVERRIDES = {
         APPROVE: {
             label: 'Approve & Forward',
             header: 'APPROVE & FORWARD',
-            description: 'Forwards to the Department Head.',
         },
     },
     CENTRAL_AUDIT: {
         APPROVE: {
             label: 'Approve & Forward',
             header: 'APPROVE & FORWARD',
-            description: 'Forwards to Document Generation.',
-        },
-        SEND_BACK: {
-            description: 'Returns to the Department Head. The student doesn\'t see this remark.',
         },
     },
 }
@@ -136,10 +131,6 @@ export default function ApplicationVerificationRequest() {
     const nominee = request.formData?.nominee
     const cert = request.formData?.certificate ?? null
 
-    const lastLog = request.timeline.at(-1)
-    const returned = stage === 'CENTRAL_AUDIT' && lastLog?.type === 'SEND_BACK'
-    const resubmitted = lastLog?.type === 'RESUBMIT'
-
     const latestPayment = request.payments.at(-1)
     const receipt = request.attachments.find((a) => a.kind === 'PAYMENT_RECEIPT')
 
@@ -184,30 +175,7 @@ export default function ApplicationVerificationRequest() {
                     </Link>
                 </div>
             )}
-
-            {returned && (
-                <div className="mt-5 rounded-xl border border-[#F0D9A8] bg-[#FFF8EA] px-4 py-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-[#8A6416]">
-                        Returned from {STAGE_NAME[lastLog.fromStage] ?? label(lastLog.fromStage)}
-                    </p>
-
-                    <p className="mt-1 text-sm text-[#6B4E10]">
-                        {lastLog.remark}
-                    </p>
-                </div>
-            )}
-
-            {resubmitted && (
-                <div className="mt-5 rounded-xl border border-[#F0D9A8] bg-[#FFF8EA] px-4 py-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-[#8A6416]">
-                        Student resubmitted
-                    </p>
-
-                    <p className="mt-1 text-sm text-[#6B4E10]">
-                        {lastLog.remark || 'No note.'}
-                    </p>
-                </div>
-            )}
+            <StageNotes request={request} />
 
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-8 items-start">
                 {/* Action column */}

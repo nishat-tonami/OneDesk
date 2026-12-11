@@ -59,12 +59,7 @@ const ROLE_CONFIG = {
     },
     generator: {
         dashboardTo: '/staff/document-generation',
-        items: [
-            { label: 'Transcript Requests', icon: FileText, to: '/staff/document-generation/transcripts' },
-            { label: 'Certificate Requests', icon: FileCheck2, to: '/staff/document-generation/certificates' },
-            { label: 'Grade Sheet Requests', icon: ClipboardList, to: '/staff/document-generation/grade-sheets' },
-            { label: 'Generated Documents', icon: FileCheck2, to: '/staff/document-generation/generated' },
-        ],
+        items: [],
         profileTo: '/staff/document-generation/profile',
     },
     verifier: {
@@ -152,11 +147,6 @@ export default function StaffSidebar({ onLogout }) {
                     Notices
                 </NavLink>
 
-                {/* Notifications — available to everyone */}
-                <NavLink to="/staff/notifications" className={linkClass}>
-                    <Bell size={18} />
-                    Notifications
-                </NavLink>
             </nav>
 
             {/* Staff Profile */}

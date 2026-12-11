@@ -14,7 +14,6 @@ const DEFAULT_CONFIG = {
     SEND_BACK: {
         label: 'Send Back',
         header: 'SEND BACK',
-        description: 'Return this application to the previous internal stage. The student does not see this remark.',
         icon: Undo2,
         buttonClass: 'border border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416] hover:bg-[#FFF2D6]',
         confirmButtonClass: 'bg-[#8A6416] text-white hover:bg-[#6F5112]',
@@ -109,10 +108,8 @@ export default function StageActionPanel({ request, onAction, overrides = {} }) 
                                 {config.header}
                             </p>
                             {config.description && (
-  <p className="mt-2 text-sm text-muted leading-6">
-    {config.description}
-  </p>
-)}
+                                <p className="mt-2 text-sm text-muted leading-6">{config.description}</p>
+                            )}
 
                             {!isSelected ? (
                                 <button

@@ -1,282 +1,354 @@
-import {
-    ArrowLeft,
-    FileCheck2,
-    FileText,
-    User,
-} from 'lucide-react'
-
-import {
-    Link,
-    useNavigate,
-    useParams,
-} from 'react-router-dom'
-
-import { useEffect, useState } from 'react'
-
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, ExternalLink, FileOutput, GraduationCap, Hash, User } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
-import DocumentGenerationActionPanel from '../../../components/staff/documentGenerator/DocumentGenerationActionPanel.jsx'
-import DocumentGenerationStatusBadge from '../../../components/staff/documentGenerator/DocumentGenerationStatusBadge.jsx'
-import {
-    getDocumentGenerationRequestById,
-    updateDocumentGenerationRequest,
-} from '../../../services/documentGenerationStore.js'
-import RequestActivityLog from '../../../components/staff/RequestActivityLog.jsx'
+import StageActionPanel from '../../../components/staff/StageActionPanel.jsx'
+import ApplicationTimeline from '../../../components/staff/ApplicationTimeline.jsx'
+import StageNotes from '../../../components/staff/StageNotes.jsx'
+import client from '../../../services/api/client.js'
+import { formatDate, formatDateTime, label, tierLabel } from '../../../utils/applicationLabels.js'
 
-function InfoItem({ label, value }) {
-    return (
-        <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#71849A]">
-                {label}
-            </p>
+const QUEUE_PATH = '/staff/document-generation'
 
-            <p className="mt-1.5 text-[13px] font-bold text-[#17283D]">
-                {value}
-            </p>
-        </div>
-    )
+const CERT_TYPE_LABEL = {
+    PROVISIONAL: 'Provisional',
+    ORIGINAL: 'Original',
+    DUPLICATE: 'Duplicate',
+}
+
+const PANEL_OVERRIDES = {
+    APPROVE: { label: 'Approve & Forward', header: 'APPROVE & FORWARD', description: '' },
+    SEND_BACK: { description: '' },
+    EDIT_REQUEST: { description: '' },
+    REJECT: { description: '' },
+}
+
+function successText(action) {
+    switch (action) {
+        case 'APPROVE':
+            return 'Forwarded to Document Verification.'
+        case 'SEND_BACK':
+            return 'Sent back to Central Audit.'
+        case 'EDIT_REQUEST':
+            return 'Correction requested.'
+        case 'REJECT':
+            return 'Rejected.'
+        default:
+            return 'Done.'
+    }
 }
 
 export default function DocumentGenerationRequest() {
     const { requestId } = useParams()
-    const navigate = useNavigate()
 
     const [request, setRequest] = useState(null)
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState('')
+    const [justActed, setJustActed] = useState(null)
+    const [generating, setGenerating] = useState(false)
+    const [generateError, setGenerateError] = useState('')
 
-    function refresh() {
-        setRequest(getDocumentGenerationRequestById(requestId))
-    }
-
-    useEffect(() => {
-        refresh()
+    const load = useCallback(async () => {
+        try {
+            const { data } = await client.get(`/applications/${requestId}`)
+            setRequest(data)
+            setError('')
+        } catch (err) {
+            setRequest(null)
+            setError(err.response?.data?.message ?? 'Could not load the application.')
+        } finally {
+            setLoading(false)
+        }
     }, [requestId])
 
-    function goBack() {
-        navigate('/staff/document-generation')
+    useEffect(() => {
+        setLoading(true)
+        setJustActed(null)
+        load()
+    }, [load])
+
+    // Throws on failure; the action panel catches it and shows the message.
+    async function handleAction(action, remark) {
+        await client.post(`/applications/${requestId}/actions`, { type: action, remark })
+        setJustActed(action)
+        await load()
     }
 
-    function handleGenerate() {
-        navigate(`/staff/document-generation/${requestId}/preview`)
+    async function handleGenerate() {
+        if (generating) return
+        setGenerating(true)
+        setGenerateError('')
+        try {
+            await client.post(`/applications/${requestId}/generate`)
+            await load()
+        } catch (err) {
+            setGenerateError(err.response?.data?.message ?? 'Could not generate the document.')
+        } finally {
+            setGenerating(false)
+        }
     }
 
-    function handleAction(action, note) {
-        updateDocumentGenerationRequest(requestId, action, note)
-        refresh()
-    }
-
-    if (!request) {
+    if (loading || !request) {
         return (
-            <StaffLayout eyebrow="DOCUMENT GENERATION OFFICE" title="Application Not Found">
-                <div className="mt-8 rounded-2xl border border-[#DCE5F0] bg-white p-8 text-center">
-                    <p className="text-sm text-[#71849A]">The requested application could not be found.</p>
-                    <button onClick={goBack} className="mt-4 text-sm font-extrabold text-primary">Back to Applications</button>
+            <StaffLayout title={loading ? 'Loading…' : 'Application Not Found'}>
+                <div className="mt-8 rounded-2xl border border-[#E2EAF5] bg-white p-8 text-center">
+                    <p className="text-sm text-muted">
+                        {loading ? 'Loading…' : error || 'Application not found.'}
+                    </p>
+                    {!loading && (
+                        <Link
+                            to={QUEUE_PATH}
+                            className="mt-4 inline-block text-sm font-extrabold text-primary hover:underline"
+                        >
+                            Back to queue
+                        </Link>
+                    )}
                 </div>
             </StaffLayout>
         )
     }
 
+    const typeLabel = label(request.documentType)
+    const stage = request.currentStage
+    const canAct = stage === 'DOC_GENERATION' && request.allowedActions.length > 0
+    const draft = request.generatedDocument
+
+    const cert = request.formData?.certificate ?? null
+    const records = request.records ?? []
+
+    // Approve appears only once a draft exists.
+    const panelRequest = {
+        ...request,
+        allowedActions: draft
+            ? request.allowedActions
+            : request.allowedActions.filter((a) => a !== 'APPROVE'),
+    }
+
     return (
-        <StaffLayout
-            title="Document Generation"
-            eyebrow="DOCUMENT GENERATION OFFICE"
-            description="Review the application information before generating the official document."
-        >
-            <div className="w-full mt-8">
+        <StaffLayout title={`${typeLabel} Application`}>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <Link
+                    to={QUEUE_PATH}
+                    className="inline-flex items-center gap-2 text-sm font-extrabold text-primary hover:underline"
+                >
+                    <ArrowLeft size={15} />
+                    Back to queue
+                </Link>
 
-                {/* Back */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        onClick={goBack}
-                        className="inline-flex items-center gap-2 text-[12px] font-extrabold text-[#2D68C4] hover:text-[#1E55A6]"
-                    >
-                        <ArrowLeft size={16} />
-                        Back to Applications
-                    </button>
-                    <RequestActivityLog request={request} />
-                </div>
+                <ApplicationTimeline
+                    timeline={request.timeline}
+                    title={`${request.applicationNo} · ${typeLabel} · ${request.student.name}`}
+                />
+            </div>
 
-                {/* Main Card */}
-                <div className="mt-5 rounded-2xl border border-[#DCE5F0] bg-white shadow-[0_3px_14px_rgba(31,71,127,0.05)] overflow-hidden">
-
-                    {/* Header */}
-                    <div className="px-6 py-5 border-b border-[#E8EEF5] bg-[#FBFCFE]">
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-
-                            <div>
-                                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
-                                    APPLICATION DETAILS
-                                </p>
-
-                                <div className="flex flex-wrap items-center gap-3 mt-2">
-                                    <h2 className="text-[21px] font-black tracking-[-0.02em] text-[#132238]">
-                                        {request.id}
-                                    </h2>
-
-                                    <DocumentGenerationStatusBadge status={request.genStatus} />
-
-                                    {request.isGenerated && (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFE8CE] bg-[#EFFAF3] px-3 py-1.5 text-[11px] font-extrabold text-[#168044]">
-                                            <FileCheck2 size={13} />
-                                            PDF Generated
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <span className="rounded-lg bg-[#EEF5FF] px-3 py-2 text-[11px] font-extrabold text-[#2D68C4]">
-                                    {request.document}
-                                </span>
-
-                                <span className="rounded-lg bg-[#F4F6F9] px-3 py-2 text-[11px] font-extrabold text-[#536A84]">
-                                    {request.deliveryType}
-                                </span>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {/* Student Information */}
-                    <div className="p-6">
-
-                        <div className="flex items-center gap-3 mb-5">
-
-                            <div className="w-9 h-9 rounded-xl bg-[#EEF5FF] text-[#2D68C4] flex items-center justify-center">
-                                <User size={17} />
-                            </div>
-
-                            <div>
-                                <h3 className="text-[15px] font-black text-[#132238]">
-                                    Student Information
-                                </h3>
-
-                                <p className="text-[11px] text-[#71849A] mt-0.5">
-                                    Applicant information associated with this request
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
-
-                            <InfoItem label="Student Name" value={request.studentName} />
-                            <InfoItem label="Student ID" value={request.studentId} />
-                            <InfoItem label="Department" value={request.department} />
-                            <InfoItem label="Program" value={request.program} />
-                            <InfoItem label="Email" value={request.email} />
-                            <InfoItem label="Phone" value={request.phone} />
-                            <InfoItem label="Academic Session" value={request.session} />
-                            <InfoItem label="Graduation Year" value={request.graduation} />
-
-                        </div>
-                    </div>
-
-                    {/* Request Information */}
-                    <div className="px-6 pb-6">
-
-                        <div className="border-t border-[#E8EEF5] pt-6">
-
-                            <div className="flex items-center gap-3 mb-5">
-
-                                <div className="w-9 h-9 rounded-xl bg-[#F2F7FD] text-[#2D68C4] flex items-center justify-center">
-                                    <FileText size={17} />
-                                </div>
-
-                                <div>
-                                    <h3 className="text-[15px] font-black text-[#132238]">
-                                        Request Information
-                                    </h3>
-
-                                    <p className="text-[11px] text-[#71849A] mt-0.5">
-                                        Document and submission details
-                                    </p>
-                                </div>
-
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
-
-                                <InfoItem label="Request ID" value={request.id} />
-                                <InfoItem label="Document Type" value={request.document} />
-                                <InfoItem label="Delivery Type" value={request.deliveryType} />
-                                <InfoItem label="Submitted" value={request.submitted} />
-
-                            </div>
-
-                            <div className="mt-6 rounded-xl bg-[#F8FAFD] border border-[#E6EDF5] p-4">
-
-                                <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#71849A]">
-                                    Applicant Remarks
-                                </p>
-
-                                <p className="mt-2 text-[13px] leading-6 text-[#536A84]">
-                                    {request.remarks}
-                                </p>
-
-                            </div>
-
-                            {request.genRemarks && (
-                                <div className="mt-4 rounded-xl bg-[#F3F7FE] border border-[#BFD1EF] p-4">
-                                    <p className="text-[10px] font-black uppercase tracking-[0.08em] text-[#2D68C4]">
-                                        Latest Office Remarks
-                                    </p>
-                                    <p className="mt-2 text-[13px] leading-6 text-[#17283D]">
-                                        {request.genRemarks}
-                                    </p>
-                                </div>
-                            )}
-
-                        </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="px-6 py-5 bg-[#FBFCFE] border-t border-[#E8EEF5]">
-
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-
-                            <div>
-                                <p className="text-[12px] font-black text-[#132238]">
-                                    Available Actions
-                                </p>
-
-                                <p className="text-[11px] text-[#71849A] mt-1">
-                                    Review the information before taking a workflow action.
-                                </p>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2">
-
-                                {/* Generate PDF stays separate — it's not an accept/reject decision */}
-                                <button
-                                    type="button"
-                                    onClick={handleGenerate}
-                                    disabled={request.isGenerated}
-                                    className="h-9 px-3 rounded-lg border border-[#2D68C4] bg-[#2D68C4] text-white inline-flex items-center justify-center gap-1.5 text-[10.5px] font-extrabold hover:bg-[#255BAE] disabled:bg-[#F7F8FA] disabled:border-[#E6EAF0] disabled:text-[#B8BEC8] disabled:cursor-not-allowed"
-                                >
-                                    <FileCheck2 size={14} />
-                                    {request.isGenerated ? 'Generated' : 'Generate PDF'}
-                                </button>
-
-                                <DocumentGenerationActionPanel request={request} onAction={handleAction} compact />
-
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                {/* Footer */}
-                <div className="mt-5">
-                    <Link
-                        to="/staff/document-generation"
-                        className="inline-flex items-center gap-2 text-[11px] font-bold text-[#71849A] hover:text-[#2D68C4]"
-                    >
-                        <ArrowLeft size={14} />
-                        Return to generation queue
+            {justActed && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFE7CD] bg-[#EAF8EF] px-4 py-3">
+                    <p className="text-sm font-extrabold text-[#257A45]">{successText(justActed)}</p>
+                    <Link to={QUEUE_PATH} className="text-sm font-extrabold text-[#257A45] hover:underline">
+                        Back to queue
                     </Link>
                 </div>
+            )}
+            
+            <StageNotes request={request} />
 
+            <div className="mt-6 grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-8 items-start">
+                {/* Draft and actions */}
+                <div className="order-2 space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+                    <div className="rounded-2xl border border-[#E2EAF5] bg-white p-5">
+                        <div className="flex items-center justify-between gap-3">
+                            <p className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-ink">
+                                <FileOutput size={16} />
+                                Document Draft
+                            </p>
+                        </div>
+
+                        {draft ? (
+                            <div className="mt-3 space-y-1.5 text-sm">
+                                <Row name="Document no" value={draft.documentNo} />
+                                <Row name="Generated by" value={draft.generatedByName} />
+                                <Row name="Generated at" value={formatDateTime(draft.generatedAt)} />
+                            </div>
+                        ) : (
+                            <p className="mt-3 text-sm font-bold text-[#8A6416]">Not generated</p>
+                        )}
+
+                        {draft && (
+                            <a
+                                href={`/api/applications/${request.id}/document`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#2459A7]"
+                            >
+                                View PDF
+                                <ExternalLink size={14} />
+                            </a>
+                        )}
+
+                        {canAct && !draft && (
+                            <button
+                                type="button"
+                                disabled={generating}
+                                onClick={handleGenerate}
+                                className="mt-4 w-full rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#2459A7] disabled:opacity-50"
+                            >
+                                {generating ? 'Generating…' : 'Generate Document'}
+                            </button>
+                        )}
+
+                        {generateError && (
+                            <p className="mt-3 rounded-lg border border-[#F3C6C6] bg-[#FFF0F0] px-3 py-2 text-xs font-bold text-[#B13A3A]">
+                                {generateError}
+                            </p>
+                        )}
+                    </div>
+
+                    <StageActionPanel
+                        request={panelRequest}
+                        onAction={handleAction}
+                        overrides={PANEL_OVERRIDES}
+                    />
+                </div>
+
+                {/* Application information */}
+                <div className="order-1 space-y-6">
+                    <section>
+                        <p className="text-xs font-black uppercase tracking-wide text-muted">Application</p>
+
+                        <div className="mt-2 rounded-2xl border border-[#E2EAF5] bg-white p-5 space-y-2 shadow-xs">
+                            <div className="flex items-center justify-between border-b border-[#F0F4F9] pb-3">
+                                <div>
+                                    <p className="text-xs font-bold text-muted uppercase">Application No</p>
+                                    <p className="text-base font-black text-ink">{request.applicationNo}</p>
+                                </div>
+
+                                <span className="rounded-full border border-[#C8D9F5] bg-[#EEF4FF] px-2.5 py-1 text-xs font-extrabold text-[#2D68C4]">
+                                    {label(request.status)}
+                                </span>
+                            </div>
+
+                            <div className="pt-1 space-y-1.5 text-sm">
+                                <p className="flex items-center gap-2 text-ink font-bold">
+                                    <User size={15} className="text-muted" />
+                                    {request.student.name}
+                                </p>
+                                <p className="flex items-center gap-2 text-muted">
+                                    <Hash size={15} />
+                                    {request.student.registrationNo} • {request.student.departmentCode}
+                                </p>
+                                <p className="flex items-center gap-2 text-muted">
+                                    <GraduationCap size={15} />
+                                    {request.student.degree || '—'} • Session {request.student.sessionYear}
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section>
+                        <p className="text-xs font-black uppercase tracking-wide text-muted">Scope</p>
+
+                        <div className="mt-2 rounded-2xl border border-[#E2EAF5] bg-white p-5 space-y-2 text-sm shadow-xs">
+                            <Row name="Document" value={typeLabel} />
+
+                            {request.certificateType && (
+                                <Row
+                                    name="Certificate type"
+                                    value={CERT_TYPE_LABEL[request.certificateType] ?? request.certificateType}
+                                />
+                            )}
+
+                            <Row name="Delivery" value={tierLabel(request.serviceTier)} />
+
+                            {request.semesters.length > 0 ? (
+                                <Row name="Semesters" value={request.semesters.map((s) => s.name).join(', ')} />
+                            ) : (
+                                <Row name="Copies" value={request.copies} />
+                            )}
+
+                            {request.expectedDeliveryDate && (
+                                <Row name="Expected delivery" value={formatDate(request.expectedDeliveryDate)} />
+                            )}
+                        </div>
+                    </section>
+
+                    {cert && (
+                        <section>
+                            <p className="text-xs font-black uppercase tracking-wide text-muted">Certificate</p>
+
+                            <div className="mt-2 rounded-2xl border border-[#E2EAF5] bg-white p-5 space-y-2 text-sm shadow-xs">
+                                <Row name="Examination" value={cert.examinationName} />
+                                <Row name="Examination year" value={cert.examinationYear} />
+                                <Row name="Completed credits" value={cert.completedCredits} />
+                                <Row name="CGPA" value={Number(cert.cgpa).toFixed(2)} />
+                            </div>
+                        </section>
+                    )}
+
+                    {records.length > 0 && (
+                        <section>
+                            <p className="text-xs font-black uppercase tracking-wide text-muted">Academic Record</p>
+
+                            <div className="mt-2 rounded-2xl border border-[#E2EAF5] bg-white p-5 space-y-3 text-sm shadow-xs">
+                                {records.map((sem) => (
+                                    <details key={sem.semesterId} className="rounded-xl border border-[#E2EAF5]">
+                                        <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5">
+                                            <span className="font-bold text-ink">{sem.semesterName}</span>
+
+                                            <span className="flex items-center gap-2 text-xs">
+                                                <span className="font-bold text-muted">
+                                                    GPA {sem.gpa == null ? '—' : sem.gpa.toFixed(2)}
+                                                </span>
+
+                                                <span
+                                                    className={`rounded-full border px-2 py-0.5 font-extrabold ${sem.finalized
+                                                        ? 'border-[#BFE7CD] bg-[#EAF8EF] text-[#257A45]'
+                                                        : 'border-[#F0D9A8] bg-[#FFF8EA] text-[#8A6416]'
+                                                        }`}
+                                                >
+                                                    {sem.finalized ? 'Finalized' : 'Not finalized'}
+                                                </span>
+                                            </span>
+                                        </summary>
+
+                                        {sem.courses.length > 0 && (
+                                            <table className="w-full border-t border-[#F0F4F9] text-xs">
+                                                <thead className="bg-[#F7F9FC] text-[10px] font-black uppercase tracking-wide text-muted">
+                                                    <tr>
+                                                        <th className="px-3 py-1.5 text-left">Code</th>
+                                                        <th className="px-3 py-1.5 text-left">Title</th>
+                                                        <th className="px-3 py-1.5 text-left">Credits</th>
+                                                        <th className="px-3 py-1.5 text-left">Grade</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody className="divide-y divide-[#F0F4F9]">
+                                                    {sem.courses.map((c) => (
+                                                        <tr key={c.courseCode}>
+                                                            <td className="px-3 py-1.5 font-bold text-ink">{c.courseCode}</td>
+                                                            <td className="px-3 py-1.5 text-muted">{c.courseTitle}</td>
+                                                            <td className="px-3 py-1.5 text-muted">{c.credits}</td>
+                                                            <td className="px-3 py-1.5 font-bold text-ink">{c.grade}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        )}
+                                    </details>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                </div>
             </div>
         </StaffLayout>
+    )
+}
+
+function Row({ name, value }) {
+    return (
+        <div className="flex justify-between gap-4">
+            <span className="text-muted">{name}:</span>
+            <span className="font-bold text-ink text-right">{value || '—'}</span>
+        </div>
     )
 }
