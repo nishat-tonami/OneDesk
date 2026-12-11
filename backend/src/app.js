@@ -8,6 +8,7 @@ import profileRoutes from './routes/profile.js';
 import noticeRoutes from './routes/notices.js';
 import applicationsRouter from './routes/applications.js';
 import clearanceRouter from './routes/clearance.js';
+import adminRouter from './routes/admin.js';
 import paymentsRouter from './routes/payments.js';
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/applications', applicationsRouter);
 app.use('/api/profile', profileRoutes);
 app.use('/api/notices', noticeRoutes);
 app.use('/api/clearance', clearanceRouter);
+app.use('/api/admin', adminRouter);
 app.use('/api/payments', paymentsRouter);
 
 app.get('/api/health', async (_req, res, next) => {

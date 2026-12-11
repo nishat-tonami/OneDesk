@@ -19,14 +19,27 @@ function canActAt(user, rule, studentDepartmentId) {
     return true;
 }
 
-export async function transition(applicationId, user, { type, remark } = {}) {
+const OVERRIDE_LABEL = {
+    APPROVE: 'Approved',
+    REJECT: 'Rejected',
+    SEND_BACK: 'Sent back',
+    EDIT_REQUEST: 'Edit requested',
+};
+
+// asAdmin = Super Admin override: skips the role and scope check, works at any stage that is not
+// final, may also REJECT anywhere, needs a remark for EVERY action and is logged as ADMIN_OVERRIDE.
+// Only the admin route passes it, and it is double-checked against the user's role here.
+export async function transition(applicationId, user, { type, remark } = {}, { asAdmin = false } = {}) {
     // Cheap checks first, before taking a connection.
+    if (asAdmin && user.role !== 'SUPER_ADMIN') {
+        throw new WorkflowError(403, 'Only a super admin can override');
+    }
     if (!ACTION_TYPES.includes(type)) {
         throw new WorkflowError(400, 'Invalid action type');
     }
     const cleanRemark = typeof remark === 'string' ? remark.trim() : '';
-    if (REMARK_REQUIRED.has(type) && !cleanRemark) {
-        throw new WorkflowError(400, 'A remark is required for this action');
+    if ((asAdmin || REMARK_REQUIRED.has(type)) && !cleanRemark) {
+        throw new WorkflowError(400, asAdmin ? 'A remark is required for an override' : 'A remark is required for this action');
     }
     if (cleanRemark.length > 1000) {
         throw new WorkflowError(400, 'Remark is too long (max 1000 characters)');
@@ -53,14 +66,36 @@ export async function transition(applicationId, user, { type, remark } = {}) {
         const studentDepartmentId = stuRows[0]?.department_id;
 
         const rule = getStageRule(app.current_stage);
-        if (!rule || !canActAt(user, rule, studentDepartmentId)) {
-            throw new WorkflowError(403, 'You cannot act on this application at its current stage');
+        let offered;
+        if (asAdmin) {
+            if (!rule) throw new WorkflowError(409, 'Application has no active stage');
+            if (['REJECTED', 'COLLECTED'].includes(app.status)) {
+                throw new WorkflowError(409, `Application is already ${app.status.toLowerCase()}`);
+            }
+            if (app.status === 'EDIT_REQUESTED') {
+                // Waiting for the student. The admin can only end it.
+                offered = ['REJECT'];
+            } else if (app.status !== rule.requiredStatus) {
+                throw new WorkflowError(409, `Application is ${app.status}, no action is possible right now`);
+            } else {
+                offered = [...new Set([...rule.actions, 'REJECT'])];
+            }
+        } else {
+            if (!rule || !canActAt(user, rule, studentDepartmentId)) {
+                throw new WorkflowError(403, 'You cannot act on this application at its current stage');
+            }
+            if (app.status !== rule.requiredStatus) {
+                throw new WorkflowError(409, `Application is ${app.status}, no action is possible right now`);
+            }
+            offered = rule.actions;
         }
-        if (app.status !== rule.requiredStatus) {
-            throw new WorkflowError(409, `Application is ${app.status}, no action is possible right now`);
-        }
-        if (!rule.actions.includes(type)) {
-            throw new WorkflowError(400, `${type} is not available at this stage`);
+        if (!offered.includes(type)) {
+            throw new WorkflowError(
+                asAdmin && app.status === 'EDIT_REQUESTED' ? 409 : 400,
+                asAdmin && app.status === 'EDIT_REQUESTED'
+                    ? 'This application is waiting for the student to correct it. You can only reject it.'
+                    : `${type} is not available at this stage`,
+            );
         }
 
         // Work out the result from the rules table.
@@ -80,6 +115,7 @@ export async function transition(applicationId, user, { type, remark } = {}) {
         } else if (type === 'SEND_BACK') {
             toStage = rule.sendBackTo;             // server decides, never the client
         }
+        if (asAdmin) logType = 'ADMIN_OVERRIDE';
 
         await conn.execute(
             'UPDATE applications SET status = ?, current_stage = ? WHERE id = ?',
@@ -103,7 +139,7 @@ export async function transition(applicationId, user, { type, remark } = {}) {
                     applicationId,
                     actorId: user.id,
                     type: 'PAYMENT_VERIFIED',
-                    remark: `Payment confirmed manually by Scrutiny (was ${pay[0].verification_status})`,
+                    remark: `Payment confirmed manually by ${asAdmin ? 'Super Admin override' : 'Scrutiny'} (was ${pay[0].verification_status})`,
                 });
             }
         }
@@ -114,7 +150,9 @@ export async function transition(applicationId, user, { type, remark } = {}) {
             type: logType,
             fromStage,
             toStage,
-            remark: cleanRemark || null,
+            remark: asAdmin
+                ? `${OVERRIDE_LABEL[type]} (Super Admin override): ${cleanRemark}`
+                : cleanRemark || null,
         });
 
         await conn.commit();

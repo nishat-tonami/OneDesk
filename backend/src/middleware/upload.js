@@ -87,3 +87,43 @@ export function handleApplicationUpload(req, res, next) {
 export async function removeFiles(files) {
     await Promise.all(files.map((f) => fs.promises.unlink(f.path).catch(() => { })));
 }
+
+// ---------------------------------------------------------------------
+// Super Admin: student profile photo + signature (images only, 2 MB each).
+// Same generated filenames and magic-byte check as the application upload.
+// ---------------------------------------------------------------------
+const profileImageUpload = multer({
+    storage,
+    fileFilter: (req, file, cb) => {
+        if (['photo', 'signature'].includes(file.fieldname) && IMAGES.includes(file.mimetype)) return cb(null, true);
+        const err = new Error(`${file.fieldname}: only JPG or PNG images are allowed`);
+        err.httpStatus = 400;
+        cb(err);
+    },
+    limits: { fileSize: 2 * 1024 * 1024, files: 2 },
+}).fields([{ name: 'photo', maxCount: 1 }, { name: 'signature', maxCount: 1 }]);
+
+export function handleProfileImageUpload(req, res, next) {
+    profileImageUpload(req, res, async (err) => {
+        if (err) {
+            if (err instanceof multer.MulterError || err.httpStatus === 400) {
+                const message = err.code === 'LIMIT_FILE_SIZE' ? 'Image too large (max 2 MB)' : err.message;
+                return res.status(400).json({ message });
+            }
+            console.error(err);
+            return res.status(500).json({ message: 'Server error' });
+        }
+        try {
+            const files = Object.values(req.files ?? {}).flat();
+            const results = await Promise.all(files.map(hasValidSignature));
+            if (results.includes(false)) {
+                await removeFiles(files);
+                return res.status(400).json({ message: 'Photo and signature must be real JPG or PNG images' });
+            }
+            next();
+        } catch (e) {
+            console.error(e);
+            res.status(500).json({ message: 'Server error' });
+        }
+    });
+}

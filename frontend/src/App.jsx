@@ -62,6 +62,14 @@ import SuperAdminRequestList from './pages/staff/superAdmin/SuperAdminRequestLis
 import SuperAdminRequestDetails from './pages/staff/superAdmin/SuperAdminRequestDetails.jsx'
 import SuperAdminProfile from './pages/staff/superAdmin/SuperAdminProfile.jsx'
 import SuperAdminNotices from './pages/staff/superAdmin/SuperAdminNotices.jsx'
+import SuperAdminStudents from './pages/staff/superAdmin/SuperAdminStudents.jsx'
+import SuperAdminStudentForm from './pages/staff/superAdmin/SuperAdminStudentForm.jsx'
+import SuperAdminStudentBulk from './pages/staff/superAdmin/SuperAdminStudentBulk.jsx'
+import SuperAdminStudentDetail from './pages/staff/superAdmin/SuperAdminStudentDetail.jsx'
+import SuperAdminResultEntry from './pages/staff/superAdmin/SuperAdminResultEntry.jsx'
+import SuperAdminStaff from './pages/staff/superAdmin/SuperAdminStaff.jsx'
+import SuperAdminStaffForm from './pages/staff/superAdmin/SuperAdminStaffForm.jsx'
+import SuperAdminResultBulk from './pages/staff/superAdmin/SuperAdminResultBulk.jsx'
 import DeptHeadDashboard from './pages/staff/deptHead/DeptHeadDashboard.jsx'
 import DeptHeadRequestList from './pages/staff/deptHead/DeptHeadRequestList.jsx'
 import DeptHeadRequestDetails from './pages/staff/deptHead/DeptHeadRequestDetails.jsx'
@@ -284,10 +292,100 @@ export default function App() {
       />
 
       <Route
-        path="/staff/super-admin/requests/:requestId"
+        path="/staff/super-admin/requests/:kind/:id"
         element={
           <ProtectedStaffRoute allowedRoles={['super-admin']}>
             <SuperAdminRequestDetails />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/students"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStudents />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/students/new"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStudentForm />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/students/:studentId/edit"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStudentForm />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/students/bulk"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStudentBulk />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/students/:studentId"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStudentDetail />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/results/entry"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminResultEntry />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/results/bulk"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminResultBulk />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/staff"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStaff />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/staff/new"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStaffForm />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/super-admin/staff/:staffId/edit"
+        element={
+          <ProtectedStaffRoute allowedRoles={['super-admin']}>
+            <SuperAdminStaffForm />
           </ProtectedStaffRoute>
         }
       />
