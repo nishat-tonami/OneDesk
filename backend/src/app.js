@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { pool } from './config/db.js';
+import { env } from './config/env.js';
 
 import authRoutes from './routes/auth.js';
 import profileRoutes from './routes/profile.js';
@@ -13,8 +14,12 @@ import paymentsRouter from './routes/payments.js';
 
 const app = express();
 
+// Railway sits in front of the API. Without this, every request appears to come from the
+// proxy's IP, which would break the login rate limit (step 3) and Secure cookies.
+app.set('trust proxy', 1);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL,
+  origin: env.frontendUrl,
   credentials: true,
 }));
 

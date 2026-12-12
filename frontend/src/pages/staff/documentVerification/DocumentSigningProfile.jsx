@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
+import ChangePasswordCard from '../../../components/ChangePasswordCard.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
 
 export default function DocumentSigningProfile() {
@@ -64,6 +65,7 @@ export default function DocumentSigningProfile() {
                     ))}
                 </div>
             </div>
+            <ChangePasswordCard />
         </StaffLayout>
     )
 }

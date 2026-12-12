@@ -1,11 +1,10 @@
-import 'dotenv/config';
+import { env } from './config/env.js';
 import app from './app.js';
 
-const port = process.env.PORT || 4000;
-app.listen(port, (err) => {
+app.listen(env.port, (err) => {
     if (err) {
-        console.error(`Could not start on port ${port}: ${err.message}`);
+        console.error(`Could not start on port ${env.port}: ${err.message}`);
         process.exit(1);
     }
-    console.log(`API running on http://localhost:${port}`);
+    console.log(`API running on port ${env.port}`);
 });

@@ -20,7 +20,18 @@ import { UPLOAD_DIR } from '../middleware/upload.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ASSET_DIR = path.join(here, 'demo-assets');
 
-const DEMO_PASSWORD = 'demo123';
+// Development falls back to demo123. Production must set DEMO_PASSWORD to something else.
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'demo123';
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+if (IS_PROD && (DEMO_PASSWORD === 'demo123' || DEMO_PASSWORD.length < 10)) {
+  console.error('Set DEMO_PASSWORD (at least 10 characters, not demo123) before seeding production.');
+  process.exit(1);
+}
+
+// Re-running the seed keeps existing passwords, because testers may have changed them.
+// SEED_RESET_PASSWORDS=true puts every demo account back on DEMO_PASSWORD.
+const KEEP_PW = process.env.SEED_RESET_PASSWORDS === 'true' ? 'password_hash = VALUES(password_hash),' : '';
 
 // ---------------------------------------------------------------------
 // Departments (SUST departments; SWE and CSE have demo staff and students)
@@ -167,7 +178,7 @@ async function main() {
       await conn.query(
         `INSERT INTO users (login_id, name, password_hash, role, department_id, clearance_office, designation)
          VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE name = VALUES(name), password_hash = VALUES(password_hash),
+         ON DUPLICATE KEY UPDATE name = VALUES(name), ${KEEP_PW}
            role = VALUES(role), department_id = VALUES(department_id),
            clearance_office = VALUES(clearance_office), designation = VALUES(designation)`,
         [loginId, name, hash, role, deptCode ? deptId[deptCode] : null, office, designation],
@@ -187,7 +198,7 @@ async function main() {
         `INSERT INTO users (login_id, name, email, password_hash, role, department_id, designation)
          VALUES (?, ?, ?, ?, 'STUDENT', ?, 'Student')
          ON DUPLICATE KEY UPDATE name = VALUES(name), email = VALUES(email),
-           password_hash = VALUES(password_hash), department_id = VALUES(department_id)`,
+          ${KEEP_PW} department_id = VALUES(department_id)`,
         [s.login_id, s.name, email, hash, deptId[s.dept]],
       );
 
@@ -378,7 +389,7 @@ async function main() {
     await conn.commit();
 
     console.log('Seed complete.');
-    console.log(`  Demo password for every account: ${DEMO_PASSWORD}`);
+    if (!IS_PROD) console.log(`  Demo password for every account: ${DEMO_PASSWORD}`);
     console.log(`  Students: ${STUDENTS.map((s) => s.login_id).join(', ')}`);
     console.log(`  Staff:    ${STAFF.map((s) => s[0]).join(', ')}`);
   } catch (err) {

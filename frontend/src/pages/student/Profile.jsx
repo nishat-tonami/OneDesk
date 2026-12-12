@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import StudentPageShell from '../../components/student/StudentPageShell.jsx'
 import client from '../../services/api/client'
 import { getCurrentUser, setSessionUser } from '../../services/session.js'
-
+import ChangePasswordCard from '../../components/ChangePasswordCard.jsx'
 
 export default function Profile() {
   const user = getCurrentUser()
@@ -234,6 +234,8 @@ export default function Profile() {
           )}
         </form>
       </section>
+
+      <ChangePasswordCard className="mt-6" />
     </StudentPageShell>
   )
 }
