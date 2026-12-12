@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
 import { getStageRule, REMARK_REQUIRED } from '../config/stageRules.js';
 import { logActivity } from './activityLog.js';
+import { COLLECTION_ID_METHODS, isCollectionIdMethod } from '../config/collection.js';
 
 export class WorkflowError extends Error {
     constructor(httpStatus, message) {
@@ -27,10 +28,39 @@ async function assertApproveRequirement(conn, applicationId, requirement) {
         );
 
         if (!rows[0]) throw new WorkflowError(409, 'This document has not been verified');
+    } else if (requirement === 'SIGNED') {
+        const [rows] = await conn.execute(
+            'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL AND verified_at IS NOT NULL AND signed_at IS NOT NULL',
+            [applicationId]
+        );
+
+        if (!rows[0]) throw new WorkflowError(409, 'This document has not been signed');
     }
 }
 
-async function stampIssued(conn, applicationId, stamp, userId, remark) {
+// What the counter officer must record at handover. Validated here, not in the browser.
+function parseCollection(input) {
+    const c = input && typeof input === 'object' ? input : {};
+    const name = typeof c.collectedByName === 'string' ? c.collectedByName.trim() : '';
+    const method = typeof c.idMethod === 'string' ? c.idMethod : '';
+    const surrendered = typeof c.surrenderedDocument === 'string' ? c.surrenderedDocument.trim() : '';
+
+    if (name.length < 2) throw new WorkflowError(400, "Enter the name of the person who collected the document");
+    if (name.length > 150) throw new WorkflowError(400, 'Receiver name is too long (max 150 characters)');
+    if (!isCollectionIdMethod(method)) throw new WorkflowError(400, 'Choose how the receiver\'s identity was verified');
+    if (surrendered.length > 150) throw new WorkflowError(400, 'Surrendered document is too long (max 150 characters)');
+
+    return { name, method, surrendered: surrendered || null };
+}
+
+function collectionRemark(c, note) {
+    const parts = [`Collected by ${c.name} (ID checked: ${COLLECTION_ID_METHODS[c.method]})`];
+    if (c.surrendered) parts.push(`Surrendered: ${c.surrendered}`);
+    if (note) parts.push(note);
+    return parts.join('. ');
+}
+
+async function stampIssued(conn, applicationId, stamp, userId, remark, collection) {
     if (stamp === 'VERIFIED') {
         await conn.execute(
             'UPDATE issued_documents SET verified_by = ?, verified_at = NOW(), verification_notes = ? WHERE application_id = ?',
@@ -40,6 +70,15 @@ async function stampIssued(conn, applicationId, stamp, userId, remark) {
         await conn.execute(
             'UPDATE issued_documents SET signed_by = ?, signed_at = NOW() WHERE application_id = ?',
             [userId, applicationId]
+        );
+    } else if (stamp === 'COLLECTED') {
+        // collection is null only for a Super Admin override, which has no receiver to record.
+        await conn.execute(
+            `UPDATE issued_documents
+             SET delivered_by = ?, delivered_at = NOW(), collected_at = NOW(),
+                 collected_by_name = ?, collected_id_method = ?, surrendered_document = ?
+             WHERE application_id = ?`,
+            [userId, collection?.name ?? null, collection?.method ?? null, collection?.surrendered ?? null, applicationId]
         );
     }
 }
@@ -54,7 +93,7 @@ const OVERRIDE_LABEL = {
 // asAdmin = Super Admin override: skips the role and scope check, works at any stage that is not
 // final, may also REJECT anywhere, needs a remark for EVERY action and is logged as ADMIN_OVERRIDE.
 // Only the admin route passes it, and it is double-checked against the user's role here.
-export async function transition(applicationId, user, { type, remark } = {}, { asAdmin = false } = {}) {
+export async function transition(applicationId, user, { type, remark, collection } = {}, { asAdmin = false } = {}) {
     // Cheap checks first, before taking a connection.
     if (asAdmin && user.role !== 'SUPER_ADMIN') {
         throw new WorkflowError(403, 'Only a super admin can override');
@@ -133,6 +172,12 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             await assertApproveRequirement(conn, applicationId, rule.approveRequires);
         }
 
+        // Handover at the counter: who received it, how they were identified, what they gave back.
+        let collected = null;
+        if (type === 'APPROVE' && rule.approveStamp === 'COLLECTED' && !asAdmin) {
+            collected = parseCollection(collection);
+        }
+
         if (type === 'APPROVE' && rule.approveRequires === 'ISSUED_DOCUMENT') {
             const [docs] = await conn.execute(
                 'SELECT 1 FROM issued_documents WHERE application_id = ? AND generated_at IS NOT NULL',
@@ -169,7 +214,7 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
         );
 
         if (type === 'APPROVE' && rule.approveStamp) {
-            await stampIssued(conn, applicationId, rule.approveStamp, user.id, cleanRemark);
+            await stampIssued(conn, applicationId, rule.approveStamp, user.id, cleanRemark, collected);
         }
 
         // A draft is valid for one pass through Generation only.
@@ -228,7 +273,9 @@ export async function transition(applicationId, user, { type, remark } = {}, { a
             toStage,
             remark: asAdmin
                 ? `${OVERRIDE_LABEL[type]} (Super Admin override): ${cleanRemark}`
-                : cleanRemark || null,
+                : collected
+                    ? collectionRemark(collected, cleanRemark)
+                    : cleanRemark || null,
         });
 
         await conn.commit();

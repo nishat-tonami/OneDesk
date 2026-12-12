@@ -7,8 +7,8 @@
 //   approveStatus  status after APPROVE (null = unchanged)
 //   approveLog     activity type to log for APPROVE (default 'APPROVE')
 //   sendBackTo     target of SEND_BACK, decided by the server and never by the client
-//   approveRequires  condition for APPROVE: ISSUED_DOCUMENT or VERIFIED
-//   approveStamp   who/when to record on the issued document at APPROVE: VERIFIED or SIGNED
+//   approveRequires  condition for APPROVE: ISSUED_DOCUMENT, VERIFIED or SIGNED
+//   approveStamp   who/when to record on the issued document at APPROVE: VERIFIED, SIGNED or COLLECTED
 //   resubmitTo     stage the application resumes at after the student corrects it
 //                  (default: the stage that asked for the correction)
 
@@ -76,6 +76,8 @@ export const STAGE_RULES = {
         approveTo: null,
         approveStatus: 'COLLECTED',
         approveLog: 'COLLECTED',
+        approveRequires: 'SIGNED',                     // only a signed document can be handed over
+        approveStamp: 'COLLECTED',                     // records who received it, how they were identified, what they surrendered
     },
 };
 

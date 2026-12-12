@@ -12,6 +12,7 @@ import {
     getFormInit,
     listMine,
     listQueue,
+    listCollected,
     getApplicationDetail,
     loadViewable,
     listMyAttachments,
@@ -76,6 +77,18 @@ router.get('/queue', requireAuth, requireRole(...STAFF_ROLES), async (req, res) 
             stage: req.query.stage ? String(req.query.stage) : undefined,
             documentType: req.query.documentType ? String(req.query.documentType) : undefined,
             waiting: req.query.waiting === '1',
+        }));
+    } catch (err) {
+        handleError(res, err);
+    }
+});
+
+// Documents already handed over at the counter. Registered before /:id.
+router.get('/collected', requireAuth, requireRole('COUNTER_OFFICER'), async (req, res) => {
+    try {
+        res.json(await listCollected({
+            documentType: req.query.documentType ? String(req.query.documentType) : undefined,
+            q: req.query.q ? String(req.query.q) : undefined,
         }));
     } catch (err) {
         handleError(res, err);

@@ -356,13 +356,15 @@ CREATE TABLE issued_documents (
   verified_by         INT UNSIGNED NULL,
   verified_at         DATETIME NULL,
   verification_notes  TEXT NULL,
+  verification_checks JSON NULL,                   -- not used yet (Verification checklist)
   signed_by           INT UNSIGNED NULL,
   signed_at           DATETIME NULL,
   delivered_by        INT UNSIGNED NULL,
   delivered_at        DATETIME NULL,
   collected_at        DATETIME NULL,
-  collected_by_name   VARCHAR(150) NULL,           
-  surrendered_document VARCHAR(150) NULL,         
+  collected_by_name   VARCHAR(150) NULL,           -- who received the document at the counter
+  collected_id_method VARCHAR(30)  NULL,           -- how the counter checked their identity (config/collection.js)
+  surrendered_document VARCHAR(150) NULL,          -- physical document handed back, e.g. provisional certificate no.
   PRIMARY KEY (application_id),
   CONSTRAINT fk_issued_application FOREIGN KEY (application_id)
     REFERENCES applications (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
