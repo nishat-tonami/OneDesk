@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showReset, setShowReset] = useState(false)
 
   useEffect(() => {
     if (!loading && user) navigate(getHomePath(user), { replace: true })
@@ -235,12 +236,19 @@ export default function LoginPage() {
                     <div className="flex justify-end">
                     <button
                        type="button"
-                      className="text-sm font-medium text-[#2D68C4] hover:underline"
+                  onClick={() => setShowReset((value) => !value)}
+                  className="text-sm font-medium text-[#2D68C4] hover:underline"
                     >
                        Forgot password?
                     </button>
                   </div>
 
+
+              {showReset && (
+                <p className="rounded-xl border border-[#CDD9E8] bg-white px-4 py-3 text-sm text-[#142B49]">
+                  To reset your password, contact the Exam Office.
+                </p>
+              )}
 
               {/* LOGIN BUTTON */}
               <button
