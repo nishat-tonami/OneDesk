@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import client from '../../../services/api/client.js'
 import { formatDateTime, label } from '../../../utils/applicationLabels.js'
-import { idMethodLabel } from '../../../utils/collection.js'
+import { idMethodLabel, receiverTypeLabel } from '../../../utils/collection.js'
 
 const selectClass =
     'h-11 rounded-xl border border-[#DDE6F3] bg-white px-3.5 text-sm font-bold text-ink outline-none focus:border-primary'
@@ -94,7 +94,14 @@ export default function CollectedDocuments() {
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-xs text-muted">{formatDateTime(r.collectedAt)}</td>
                                         <td className="px-4 py-3">
-                                            <p className="text-sm font-bold text-ink">{r.collectedByName || '—'}</p>
+                                            <p className="text-sm font-bold text-ink">
+                                                {r.collectedByName || '—'}
+                                                {r.collectedByType === 'NOMINEE' && (
+                                                    <span className="ml-2 rounded-full border border-[#C8D9F5] bg-[#EEF4FF] px-2 py-0.5 text-[10px] font-extrabold text-[#2D68C4]">
+                                                        {receiverTypeLabel(r.collectedByType)}
+                                                    </span>
+                                                )}
+                                            </p>
                                             {r.collectedIdMethod && <p className="mt-0.5 text-xs text-muted">{idMethodLabel(r.collectedIdMethod)}</p>}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-ink">{r.surrenderedDocument || '—'}</td>

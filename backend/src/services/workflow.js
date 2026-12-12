@@ -1,7 +1,9 @@
 import { pool } from '../config/db.js';
 import { getStageRule, REMARK_REQUIRED } from '../config/stageRules.js';
 import { logActivity } from './activityLog.js';
-import { COLLECTION_ID_METHODS, isCollectionIdMethod } from '../config/collection.js';
+import {
+    COLLECTION_ID_METHODS, COLLECTION_RECEIVERS, NOMINEE_ONLY_ID_METHODS, isCollectionIdMethod,
+} from '../config/collection.js';
 
 export class WorkflowError extends Error {
     constructor(httpStatus, message) {
@@ -39,22 +41,35 @@ async function assertApproveRequirement(conn, applicationId, requirement) {
 }
 
 // What the counter officer must record at handover. Validated here, not in the browser.
-function parseCollection(input) {
+// ctx = { studentName, nominee } comes from the application itself.
+function parseCollection(input, ctx) {
     const c = input && typeof input === 'object' ? input : {};
-    const name = typeof c.collectedByName === 'string' ? c.collectedByName.trim() : '';
+    const receiver = typeof c.receiver === 'string' ? c.receiver : '';
     const method = typeof c.idMethod === 'string' ? c.idMethod : '';
     const surrendered = typeof c.surrenderedDocument === 'string' ? c.surrenderedDocument.trim() : '';
 
-    if (name.length < 2) throw new WorkflowError(400, "Enter the name of the person who collected the document");
-    if (name.length > 150) throw new WorkflowError(400, 'Receiver name is too long (max 150 characters)');
+    if (!COLLECTION_RECEIVERS.includes(receiver)) throw new WorkflowError(400, 'Choose who is collecting the document');
+
+    let name;
+    if (receiver === 'NOMINEE') {
+        name = typeof ctx.nominee?.name === 'string' ? ctx.nominee.name.trim() : '';
+        if (!name) throw new WorkflowError(400, 'The student did not name a nominee for this application');
+    } else {
+        name = ctx.studentName;
+    }
+
     if (!isCollectionIdMethod(method)) throw new WorkflowError(400, 'Choose how the receiver\'s identity was verified');
+    if (receiver === 'STUDENT' && NOMINEE_ONLY_ID_METHODS.includes(method)) {
+        throw new WorkflowError(400, `${COLLECTION_ID_METHODS[method]} is only for a nominee collecting on the student's behalf`);
+    }
     if (surrendered.length > 150) throw new WorkflowError(400, 'Surrendered document is too long (max 150 characters)');
 
-    return { name, method, surrendered: surrendered || null };
+    return { name, type: receiver, method, surrendered: surrendered || null };
 }
 
 function collectionRemark(c, note) {
-    const parts = [`Collected by ${c.name} (ID checked: ${COLLECTION_ID_METHODS[c.method]})`];
+    const who = c.type === 'NOMINEE' ? `${c.name} (nominee)` : `${c.name} (student)`;
+    const parts = [`Collected by ${who} (ID checked: ${COLLECTION_ID_METHODS[c.method]})`];
     if (c.surrendered) parts.push(`Surrendered: ${c.surrendered}`);
     if (note) parts.push(note);
     return parts.join('. ');
@@ -76,9 +91,9 @@ async function stampIssued(conn, applicationId, stamp, userId, remark, collectio
         await conn.execute(
             `UPDATE issued_documents
              SET delivered_by = ?, delivered_at = NOW(), collected_at = NOW(),
-                 collected_by_name = ?, collected_id_method = ?, surrendered_document = ?
+                 collected_by_name = ?, collected_by_type = ?, collected_id_method = ?, surrendered_document = ?
              WHERE application_id = ?`,
-            [userId, collection?.name ?? null, collection?.method ?? null, collection?.surrendered ?? null, applicationId]
+            [userId, collection?.name ?? null, collection?.type ?? null, collection?.method ?? null, collection?.surrendered ?? null, applicationId]
         );
     }
 }
@@ -119,7 +134,7 @@ export async function transition(applicationId, user, { type, remark, collection
         // Lock the row. A second officer clicking at the same moment waits here,
         // then re-reads the NEW stage and fails the checks below.
         const [rows] = await conn.execute(
-            `SELECT id, student_id, status, current_stage
+            `SELECT id, student_id, status, current_stage, form_data
              FROM applications WHERE id = ? FOR UPDATE`,
             [applicationId]
         );
@@ -175,7 +190,13 @@ export async function transition(applicationId, user, { type, remark, collection
         // Handover at the counter: who received it, how they were identified, what they gave back.
         let collected = null;
         if (type === 'APPROVE' && rule.approveStamp === 'COLLECTED' && !asAdmin) {
-            collected = parseCollection(collection);
+            const [who] = await conn.execute('SELECT name FROM users WHERE id = ?', [app.student_id]);
+            const formData = typeof app.form_data === 'string' ? JSON.parse(app.form_data) : app.form_data;
+
+            collected = parseCollection(collection, {
+                studentName: who[0]?.name ?? '',
+                nominee: formData?.nominee ?? null,
+            });
         }
 
         if (type === 'APPROVE' && rule.approveRequires === 'ISSUED_DOCUMENT') {

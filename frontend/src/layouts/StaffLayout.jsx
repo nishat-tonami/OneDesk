@@ -57,11 +57,7 @@ export default function StaffLayout({
                 <main className="max-w-[1220px] mx-auto px-5 sm:px-7 lg:px-8 py-7 sm:py-8">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
                         <div>
-                            {eyebrow && (
-                                <p className="text-xs font-black uppercase tracking-[0.16em] text-primary">
-                                    {eyebrow}
-                                </p>
-                            )}
+                            
 
                             <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-[-0.035em] text-ink">
                                 {title}

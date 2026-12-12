@@ -13,7 +13,7 @@ export default function DocumentDeliveryProfile() {
     ]
 
     return (
-        <StaffLayout eyebrow="Delivery & Collection Office" title="Profile" description="Staff account information for the Delivery & Collection portal.">
+        <StaffLayout  title="Profile" description="Staff account information for the Delivery & Collection portal.">
             <div className="mt-8 max-w-[820px] rounded-2xl border border-[#E2EAF5] bg-white p-5 sm:p-7">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {details.map(({ label, value, icon: Icon }) => (

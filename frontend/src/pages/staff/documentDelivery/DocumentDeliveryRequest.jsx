@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, GraduationCap, Hash, TriangleAlert, User } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ExternalLink, GraduationCap, Hash, TriangleAlert, User } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import StageActionPanel from '../../../components/staff/StageActionPanel.jsx'
 import ApplicationTimeline from '../../../components/staff/ApplicationTimeline.jsx'
 import client from '../../../services/api/client.js'
 import { formatDate, formatDateTime, label, tierLabel } from '../../../utils/applicationLabels.js'
-import { ID_METHODS, idMethodLabel } from '../../../utils/collection.js'
+import { idMethodLabel, idMethodsFor, receiverTypeLabel } from '../../../utils/collection.js'
 
 const QUEUE_PATH = '/staff/document-delivery'
 
@@ -32,7 +32,7 @@ export default function DocumentDeliveryRequest() {
     const [error, setError] = useState('')
     const [justCollected, setJustCollected] = useState(false)
 
-    const [receiver, setReceiver] = useState('')
+    const [receiver, setReceiver] = useState('STUDENT') // 'STUDENT' | 'NOMINEE'
     const [idMethod, setIdMethod] = useState('')
     const [surrendered, setSurrendered] = useState('')
     const [idChecked, setIdChecked] = useState(false)
@@ -41,7 +41,6 @@ export default function DocumentDeliveryRequest() {
         try {
             const { data } = await client.get(`/applications/${requestId}`)
             setRequest(data)
-            setReceiver((current) => current || data.student.name)
             setError('')
         } catch (err) {
             setRequest(null)
@@ -54,7 +53,7 @@ export default function DocumentDeliveryRequest() {
     useEffect(() => {
         setLoading(true)
         setJustCollected(false)
-        setReceiver('')
+        setReceiver('STUDENT')
         setIdMethod('')
         setSurrendered('')
         setIdChecked(false)
@@ -65,15 +64,15 @@ export default function DocumentDeliveryRequest() {
     async function handleAction(action, remark) {
         if (action !== 'APPROVE') return
 
-        if (receiver.trim().length < 2) fail('Enter the name of the person collecting the document.')
         if (!idMethod) fail('Choose how the receiver’s identity was verified.')
         if (!idChecked) fail('Confirm that you have checked the receiver’s identity.')
 
         await client.post(`/applications/${requestId}/actions`, {
             type: 'APPROVE',
             remark,
+            // The server takes the receiver's name from the application (student or nominee).
             collection: {
-                collectedByName: receiver.trim(),
+                receiver,
                 idMethod,
                 surrenderedDocument: surrendered.trim(),
             },
@@ -105,7 +104,20 @@ export default function DocumentDeliveryRequest() {
     const collected = request.status === 'COLLECTED'
     const unsigned = canCollect && !trail?.signedAt
     const isOriginalCertificate = request.documentType === 'CERTIFICATE' && request.certificateType === 'ORIGINAL'
-    const ready = receiver.trim().length >= 2 && idMethod && idChecked && !unsigned
+    const ready = idMethod && idChecked && !unsigned
+
+    // Only when the student turned the nominee option on while applying.
+    const nominee = request.formData?.nominee ?? null
+    const nomineePhoto = request.attachments.find((a) => a.kind === 'NOMINEE_PHOTO')
+    const nomineeIdDoc = request.attachments.find((a) => a.kind === 'NOMINEE_ID')
+    const fileUrl = (a) => `/api/applications/${request.id}/attachments/${a.id}/file`
+    const receiverName = receiver === 'NOMINEE' && nominee ? nominee.name : request.student.name
+
+    function changeReceiver(value) {
+        setReceiver(value)
+        // The chosen ID method may not exist for the other receiver (authorization letter).
+        if (!idMethodsFor(value).some((m) => m.value === idMethod)) setIdMethod('')
+    }
 
     return (
         <StaffLayout title={`${typeLabel} Collection`}>
@@ -187,6 +199,46 @@ export default function DocumentDeliveryRequest() {
                         </div>
                     </div>
 
+                    {nominee && (
+                        <div className="rounded-2xl border border-[#C8D9F5] bg-[#F7FAFF] p-5">
+                            <div className="flex items-center justify-between gap-3 border-b border-[#DCE6F2] pb-3">
+                                <p className="text-sm font-black uppercase tracking-wide text-ink">Nominee</p>
+                                
+                            </div>
+
+                            <div className="mt-3 flex gap-4">
+                                {nomineePhoto && (
+                                    <a href={fileUrl(nomineePhoto)} target="_blank" rel="noreferrer" className="shrink-0">
+                                        <img
+                                            src={fileUrl(nomineePhoto)}
+                                            alt="Nominee"
+                                            className="h-24 w-24 rounded-xl border border-[#E2EAF5] bg-white object-cover"
+                                        />
+                                    </a>
+                                )}
+
+                                <div className="min-w-0 flex-1 space-y-1.5 text-sm">
+                                    <Row name="Name" value={nominee.name} />
+                                    <Row name="Phone" value={nominee.phone} />
+                                    <Row name="Email" value={nominee.email} />
+                                    <Row name="ID type" value={nominee.idDocumentType} />
+                                </div>
+                            </div>
+
+                            {nomineeIdDoc && (
+                                <a
+                                    href={fileUrl(nomineeIdDoc)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-primary hover:underline"
+                                >
+                                    <ExternalLink size={13} />
+                                    Open nominee ID document
+                                </a>
+                            )}
+                        </div>
+                    )}
+
                     {unsigned && (
                         <div className="flex items-start gap-3 rounded-2xl border border-[#F0D9A8] bg-[#FFF8EA] p-4">
                             <TriangleAlert size={18} className="mt-0.5 shrink-0 text-[#8A6416]" />
@@ -202,21 +254,23 @@ export default function DocumentDeliveryRequest() {
 
                             <label className="block text-xs font-black uppercase tracking-[0.08em] text-muted">
                                 Received by
-                                <input
-                                    value={receiver}
-                                    onChange={(e) => setReceiver(e.target.value)}
-                                    maxLength={150}
-                                    className={inputClass}
-                                    placeholder="Full name of the person collecting"
-                                />
+                                <select value={receiver} onChange={(e) => changeReceiver(e.target.value)} className={inputClass}>
+                                    <option value="STUDENT">{request.student.name} (Student)</option>
+                                    {nominee && <option value="NOMINEE">{nominee.name} (Nominee)</option>}
+                                </select>
                             </label>
 
                             <label className="block text-xs font-black uppercase tracking-[0.08em] text-muted">
                                 Identity checked with
                                 <select value={idMethod} onChange={(e) => setIdMethod(e.target.value)} className={inputClass}>
                                     <option value="">Select</option>
-                                    {ID_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                                    {idMethodsFor(receiver).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                                 </select>
+                                {receiver === 'NOMINEE' && nominee?.idDocumentType && (
+                                    <span className="mt-1 block text-[11px] font-bold normal-case tracking-normal text-muted">
+                                        The student declared this nominee’s ID as: {nominee.idDocumentType}
+                                    </span>
+                                )}
                             </label>
 
                             <label className="block text-xs font-black uppercase tracking-[0.08em] text-muted">
@@ -237,7 +291,7 @@ export default function DocumentDeliveryRequest() {
                                     onChange={(e) => setIdChecked(e.target.checked)}
                                     className="mt-0.5 h-4 w-4"
                                 />
-                                I have checked the receiver’s identity.
+                                I have checked {receiverName}’s identity.
                             </label>
                         </div>
                     )}
@@ -260,7 +314,7 @@ export default function DocumentDeliveryRequest() {
 
                             <div className="mt-3 space-y-1.5 text-sm">
                                 <Row name="Collected on" value={formatDateTime(trail.collectedAt)} />
-                                <Row name="Received by" value={trail.collectedByName} />
+                                <Row name="Received by" value={trail.collectedByName ? `${trail.collectedByName}${trail.collectedByType ? ` (${receiverTypeLabel(trail.collectedByType)})` : ''}` : null} />
                                 <Row name="Identity checked" value={trail.collectedIdMethod ? idMethodLabel(trail.collectedIdMethod) : null} />
                                 <Row name="Surrendered" value={trail.surrenderedDocument} />
                                 <Row name="Handed over by" value={trail.deliveredByName} />

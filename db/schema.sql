@@ -363,6 +363,7 @@ CREATE TABLE issued_documents (
   delivered_at        DATETIME NULL,
   collected_at        DATETIME NULL,
   collected_by_name   VARCHAR(150) NULL,           -- who received the document at the counter
+  collected_by_type   VARCHAR(10)  NULL,           -- STUDENT or NOMINEE
   collected_id_method VARCHAR(30)  NULL,           -- how the counter checked their identity (config/collection.js)
   surrendered_document VARCHAR(150) NULL,          -- physical document handed back, e.g. provisional certificate no.
   PRIMARY KEY (application_id),

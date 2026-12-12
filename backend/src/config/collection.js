@@ -8,3 +8,10 @@ export const COLLECTION_ID_METHODS = {
 };
 
 export const isCollectionIdMethod = (v) => Object.hasOwn(COLLECTION_ID_METHODS, v);
+
+// Who can receive a document. The name is never typed in: the server takes it from the application,
+// so it always matches the student or the nominee the student named when applying.
+export const COLLECTION_RECEIVERS = ['STUDENT', 'NOMINEE'];
+
+// An authorization letter only makes sense for someone collecting on the student's behalf.
+export const NOMINEE_ONLY_ID_METHODS = ['AUTHORIZATION_LETTER'];

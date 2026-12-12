@@ -508,6 +508,7 @@ export async function getApplicationDetail(user, id) {
                     d.verified_at AS verifiedAt, vu.name AS verifiedByName,
                     d.signed_at AS signedAt, su.name AS signedByName,
                     d.collected_at AS collectedAt, d.collected_by_name AS collectedByName,
+                    d.collected_by_type AS collectedByType,
                     d.collected_id_method AS collectedIdMethod,
                     d.surrendered_document AS surrenderedDocument,
                     du.name AS deliveredByName
@@ -523,7 +524,7 @@ export async function getApplicationDetail(user, id) {
         if (docs[0]) {
             const {
                 verifiedAt, verifiedByName, signedAt, signedByName, collectedAt, collectedByName,
-                collectedIdMethod, surrenderedDocument, deliveredByName, ...draft
+                collectedByType, collectedIdMethod, surrenderedDocument, deliveredByName, ...draft
             } = docs[0];
 
             generatedDocument = {
@@ -536,7 +537,7 @@ export async function getApplicationDetail(user, id) {
             // Who verified, signed and handed over the document, and when. Staff only.
             documentTrail = {
                 verifiedAt, verifiedByName, signedAt, signedByName,
-                collectedAt, collectedByName, collectedIdMethod, surrenderedDocument, deliveredByName,
+                collectedAt, collectedByName, collectedByType, collectedIdMethod, surrenderedDocument, deliveredByName,
             };
         }
     }
@@ -743,6 +744,7 @@ export async function listCollected({ documentType, q } = {}) {
                 d.document_no AS documentNo,
                 d.collected_at AS collectedAt,
                 d.collected_by_name AS collectedByName,
+                d.collected_by_type AS collectedByType,
                 d.collected_id_method AS collectedIdMethod,
                 d.surrendered_document AS surrenderedDocument,
                 du.name AS deliveredByName
