@@ -1,4 +1,5 @@
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
+import ChangePasswordCard from '../../../components/ChangePasswordCard.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
 
 export default function SuperAdminProfile() {
@@ -13,6 +14,7 @@ export default function SuperAdminProfile() {
           <div><p className="text-xs font-black uppercase tracking-[0.08em] text-muted">Access</p><p className="mt-1 text-sm font-extrabold text-ink">All OneDesk application stages</p></div>
         </div>
       </section>
+        <ChangePasswordCard />
     </StaffLayout>
   )
 }

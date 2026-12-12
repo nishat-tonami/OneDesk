@@ -1,5 +1,6 @@
 import { Building2, IdCard, UserRound } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
+import ChangePasswordCard from '../../../components/ChangePasswordCard.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
 import { getClearanceOfficeByRole } from '../../../services/clearanceConfig.js'
 
@@ -37,6 +38,7 @@ export default function ClearanceProfile() {
           ))}
         </div>
       </section>
+        <ChangePasswordCard />
     </StaffLayout>
   )
 }

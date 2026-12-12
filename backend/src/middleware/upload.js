@@ -1,10 +1,13 @@
 import multer from 'multer';
 import fs from 'node:fs';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-// backend/uploads/, outside src/. Never serve this folder with express.static.
-export const UPLOAD_DIR = fileURLToPath(new URL('../../uploads/', import.meta.url));
+// Production: point UPLOAD_DIR at the Railway volume so files survive restarts.
+export const UPLOAD_DIR = process.env.UPLOAD_DIR
+    ? path.resolve(process.env.UPLOAD_DIR)
+    : fileURLToPath(new URL('../../uploads/', import.meta.url));
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const IMAGES = ['image/jpeg', 'image/png'];

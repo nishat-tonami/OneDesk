@@ -1,5 +1,6 @@
 import { Building2, IdCard, ShieldCheck, UserRound } from 'lucide-react'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
+import ChangePasswordCard from '../../../components/ChangePasswordCard.jsx'
 import { getCurrentStaffUser } from '../../../services/session.js'
 
 export default function ApplicationVerificationProfile() {
@@ -29,6 +30,7 @@ export default function ApplicationVerificationProfile() {
                     ))}
                 </div>
             </div>
+            <ChangePasswordCard />
         </StaffLayout>
     )
 }
