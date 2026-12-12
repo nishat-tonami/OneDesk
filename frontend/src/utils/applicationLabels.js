@@ -1,4 +1,3 @@
-// Enum -> display text. Enums stay uppercase everywhere except what the user sees.
 export const label = (value) =>
     value
         ? String(value).toLowerCase().split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
@@ -6,7 +5,7 @@ export const label = (value) =>
 
 export const tierLabel = (tier) => ({ REGULAR: 'Normal', URGENT: 'Express' }[tier] ?? label(tier))
 
-// 'Grade Sheet' (page prop) -> 'GRADE_SHEET' (API enum)
+
 export const toTypeEnum = (name) => name.toUpperCase().replace(' ', '_')
 
 export const toMoney = (amount) => (amount == null ? '—' : `৳${amount}`)

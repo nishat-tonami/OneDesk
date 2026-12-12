@@ -498,24 +498,46 @@ export async function getApplicationDetail(user, id) {
     }
 
     let generatedDocument = null;
+    let documentTrail = null;
 
     if (!isStudent) {
         const [docs] = await pool.execute(
             `SELECT d.document_no AS documentNo, d.content,
                     d.generated_at AS generatedAt,
-                    u.name AS generatedByName
+                    u.name AS generatedByName,
+                    d.verified_at AS verifiedAt, vu.name AS verifiedByName,
+                    d.signed_at AS signedAt, su.name AS signedByName,
+                    d.collected_at AS collectedAt, d.collected_by_name AS collectedByName,
+                    d.collected_by_type AS collectedByType,
+                    d.collected_id_method AS collectedIdMethod,
+                    d.surrendered_document AS surrenderedDocument,
+                    du.name AS deliveredByName
              FROM issued_documents d
              LEFT JOIN users u ON u.id = d.generated_by
+             LEFT JOIN users vu ON vu.id = d.verified_by
+             LEFT JOIN users su ON su.id = d.signed_by
+             LEFT JOIN users du ON du.id = d.delivered_by
              WHERE d.application_id = ? AND d.generated_at IS NOT NULL`,
             [id],
         );
 
         if (docs[0]) {
+            const {
+                verifiedAt, verifiedByName, signedAt, signedByName, collectedAt, collectedByName,
+                collectedByType, collectedIdMethod, surrenderedDocument, deliveredByName, ...draft
+            } = docs[0];
+
             generatedDocument = {
-                ...docs[0],
-                content: typeof docs[0].content === 'string'
-                    ? JSON.parse(docs[0].content)
-                    : docs[0].content,
+                ...draft,
+                content: typeof draft.content === 'string'
+                    ? JSON.parse(draft.content)
+                    : draft.content,
+            };
+
+            // Who verified, signed and handed over the document, and when. Staff only.
+            documentTrail = {
+                verifiedAt, verifiedByName, signedAt, signedByName,
+                collectedAt, collectedByName, collectedByType, collectedIdMethod, surrenderedDocument, deliveredByName,
             };
         }
     }
@@ -553,6 +575,7 @@ export async function getApplicationDetail(user, id) {
         timeline,
         records,
         generatedDocument,
+        documentTrail,
     };
 }
 
@@ -619,6 +642,8 @@ export async function listQueue(user, filters = {}) {
                         SELECT 1 FROM issued_documents idoc
                         WHERE idoc.application_id = a.id AND idoc.generated_at IS NOT NULL
                     ) AS hasDraft,
+                    (SELECT idoc.signed_at FROM issued_documents idoc
+                     WHERE idoc.application_id = a.id) AS signedAt,
                     (SELECT l.type FROM activity_logs l
                      WHERE l.application_id = a.id ORDER BY l.id DESC LIMIT 1) AS lastType,
                     EXISTS (
@@ -682,4 +707,58 @@ export async function listQueue(user, filters = {}) {
     }
 
     return { queues };
+}
+
+// ---------- Delivery Counter: documents already handed over ----------
+
+// Newest first. Counter officers only (the route checks the role).
+export async function listCollected({ documentType, q } = {}) {
+    if (documentType && !DOCUMENT_TYPES.includes(documentType)) {
+        throw new QueryError('Invalid document type', 400);
+    }
+
+    const where = [`a.status = 'COLLECTED'`];
+    const params = [];
+
+    if (documentType) {
+        where.push('a.document_type = ?');
+        params.push(documentType);
+    }
+
+    const search = typeof q === 'string' ? q.trim() : '';
+
+    if (search) {
+        where.push('(a.application_no LIKE ? OR u.name LIKE ? OR u.login_id LIKE ? OR d.collected_by_name LIKE ?)');
+        params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+    }
+
+    const [rows] = await pool.query(
+        `SELECT a.id,
+                a.application_no AS applicationNo,
+                a.document_type AS documentType,
+                a.certificate_type AS certificateType,
+                a.service_tier AS serviceTier,
+                u.name AS studentName,
+                u.login_id AS registrationNo,
+                dep.code AS departmentCode,
+                d.document_no AS documentNo,
+                d.collected_at AS collectedAt,
+                d.collected_by_name AS collectedByName,
+                d.collected_by_type AS collectedByType,
+                d.collected_id_method AS collectedIdMethod,
+                d.surrendered_document AS surrenderedDocument,
+                du.name AS deliveredByName
+         FROM applications a
+         JOIN students s ON s.user_id = a.student_id
+         JOIN users u ON u.id = a.student_id
+         JOIN departments dep ON dep.id = s.department_id
+         LEFT JOIN issued_documents d ON d.application_id = a.id
+         LEFT JOIN users du ON du.id = d.delivered_by
+         WHERE ${where.join(' AND ')}
+         ORDER BY COALESCE(d.collected_at, a.updated_at) DESC, a.id DESC
+         LIMIT 200`,
+        params,
+    );
+
+    return { collected: rows };
 }

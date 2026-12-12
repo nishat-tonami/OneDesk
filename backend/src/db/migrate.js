@@ -3,6 +3,7 @@
 // Adds what older databases are missing:
 //   students.photo_path / photo_mime / signature_path / signature_mime
 //   applications.certificate_type (+ its CHECK constraint)
+//   issued_documents.verification_checks, collected_by_type, collected_id_method
 // Uses the same .env settings as the server. To start from scratch instead, use: npm run db:reset
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
@@ -58,6 +59,13 @@ try {
   await step('applications CHECK chk_applications_cert_type', await hasConstraint('applications', 'chk_applications_cert_type'),
     () => conn.query(`ALTER TABLE applications ADD CONSTRAINT chk_applications_cert_type
       CHECK ((document_type = 'CERTIFICATE') = (certificate_type IS NOT NULL))`));
+
+  await step('issued_documents.verification_checks', await hasColumn('issued_documents', 'verification_checks'),
+    () => conn.query('ALTER TABLE issued_documents ADD COLUMN verification_checks JSON NULL AFTER verification_notes'));
+  await step('issued_documents.collected_by_type', await hasColumn('issued_documents', 'collected_by_type'),
+    () => conn.query('ALTER TABLE issued_documents ADD COLUMN collected_by_type VARCHAR(10) NULL AFTER collected_by_name'));
+  await step('issued_documents.collected_id_method', await hasColumn('issued_documents', 'collected_id_method'),
+    () => conn.query('ALTER TABLE issued_documents ADD COLUMN collected_id_method VARCHAR(30) NULL AFTER collected_by_type'));
 
   console.log('Done. Run "npm run seed" if you want the demo students to get their photo and signature.');
 } finally {

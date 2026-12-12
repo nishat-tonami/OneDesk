@@ -46,7 +46,6 @@ import DocumentSigningRequest from './pages/staff/documentVerification/DocumentS
 import DocumentSigningProfile from './pages/staff/documentVerification/DocumentSigningProfile.jsx'
 
 import DocumentDeliveryDashboard from './pages/staff/documentDelivery/DocumentDeliveryDashboard.jsx'
-import DocumentDeliveryRequestList from './pages/staff/documentDelivery/DocumentDeliveryRequestList.jsx'
 import DocumentDeliveryRequest from './pages/staff/documentDelivery/DocumentDeliveryRequest.jsx'
 import CollectedDocuments from './pages/staff/documentDelivery/CollectedDocuments.jsx'
 import DocumentDeliveryProfile from './pages/staff/documentDelivery/DocumentDeliveryProfile.jsx'
@@ -837,7 +836,7 @@ export default function App() {
         path="/staff/document-delivery/transcripts"
         element={
           <ProtectedStaffRoute allowedRoles={['delivery']}>
-            <DocumentDeliveryRequestList documentType="Transcript" />
+            <DocumentDeliveryDashboard documentType="TRANSCRIPT" />
           </ProtectedStaffRoute>
         }
       />
@@ -846,7 +845,7 @@ export default function App() {
         path="/staff/document-delivery/certificates"
         element={
           <ProtectedStaffRoute allowedRoles={['delivery']}>
-            <DocumentDeliveryRequestList documentType="Certificate" />
+            <DocumentDeliveryDashboard documentType="CERTIFICATE" />
           </ProtectedStaffRoute>
         }
       />
@@ -855,7 +854,7 @@ export default function App() {
         path="/staff/document-delivery/grade-sheets"
         element={
           <ProtectedStaffRoute allowedRoles={['delivery']}>
-            <DocumentDeliveryRequestList documentType="Grade Sheet" />
+            <DocumentDeliveryDashboard documentType="GRADE_SHEET" />
           </ProtectedStaffRoute>
         }
       />

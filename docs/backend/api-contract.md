@@ -56,3 +56,14 @@ Super admin accounts, and your own account, are refused (403) by ban, reset and 
 | POST | /requests/clearance/:id/override | `{ type: APPROVE\|REJECT, remark }`. APPROVE clears every open office and the application. REJECT closes it (the student may start a new one). Logged as ADMIN_OVERRIDE |
 
 Details for the admin screens come from the existing `GET /api/applications/:id` and `GET /api/clearance/:id`, which already allow SUPER_ADMIN.
+
+## Delivery Counter (COUNTER_OFFICER)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /api/applications/queue?stage=COUNTER_DELIVERY&documentType= | Signed documents waiting for collection (status READY_FOR_COLLECTION). Rows include `signedAt` (null = not signed, cannot be handed over) |
+| GET | /api/applications/:id | Staff also get `documentTrail`: verified/signed by and when, and once collected: `collectedAt`, `collectedByName`, `collectedByType`, `collectedIdMethod`, `surrenderedDocument`, `deliveredByName`. Students never receive it |
+| POST | /api/applications/:id/actions | `{ type: "APPROVE", remark?, collection: { receiver, idMethod, surrenderedDocument? } }`. APPROVE at COUNTER_DELIVERY means "mark collected". `receiver` is `STUDENT` or `NOMINEE`; the server takes the name from the application (the student, or `form_data.nominee.name`), never from the request. `NOMINEE` is refused when the student did not name one. `idMethod` is one of STUDENT_ID_CARD, NATIONAL_ID, PASSPORT, AUTHORIZATION_LETTER (config/collection.js); AUTHORIZATION_LETTER is refused for `STUDENT`. 409 if the document is not signed or the application is already collected. Sets status COLLECTED and stamps delivered_by/at, collected_at, collected_by_name, collected_by_type, collected_id_method, surrendered_document. Logged as COLLECTED. REJECT, SEND_BACK and EDIT_REQUEST are not offered here |
+| GET | /api/applications/collected?documentType=&q= | Collected documents, newest first (max 200). `q` matches application no, student name, registration no or receiver |
+
+A Super Admin override of APPROVE at the counter marks the application collected without receiver details.
