@@ -5,6 +5,7 @@ import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import useStageQueue from '../../../hooks/useStageQueue.js'
 import { label, tierLabel, formatDateTime } from '../../../utils/applicationLabels.js'
 import QueueFlagBadge from '../../../components/staff/QueueFlagBadge.jsx'
+import { getCurrentStaffUser } from '../../../services/session.js'
 
 const TYPE_OPTIONS = ['TRANSCRIPT', 'CERTIFICATE', 'GRADE_SHEET']
 
@@ -37,7 +38,7 @@ export default function DeptHeadDashboard() {
 
     return (
         <StaffLayout
-            eyebrow="Department of Software Engineering"
+            eyebrow={getCurrentStaffUser()?.office || 'Department Head'}
             title="Department Head Dashboard"
         >
             <div className="mt-8">

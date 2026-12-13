@@ -9,7 +9,7 @@ export default function DeptHeadProfile() {
     const details = [
         { label: 'Staff Name', value: user?.name || 'Department Head', icon: UserRound },
         { label: 'Staff ID', value: user?.id || 'DH-SWE-01', icon: IdCard },
-        { label: 'Office', value: user?.office || 'Department of Software Engineering', icon: Building2 },
+        { label: 'Office', value: user?.office || '—', icon: Building2 },
         { label: 'Role', value: 'Department Head', icon: ShieldCheck },
     ]
 
