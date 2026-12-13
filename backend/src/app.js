@@ -45,8 +45,14 @@ app.get('/api/health', async (_req, res, next) => {
 
 app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(err.status || 500).json({
-    message: err.message || 'Server error',
+  
+  const status = err.status || 500;
+
+  res.status(status).json({
+    message:
+      env.isProd && status >= 500
+        ? 'Server error'
+        : (err.message || 'Server error'),
   });
 });
 
