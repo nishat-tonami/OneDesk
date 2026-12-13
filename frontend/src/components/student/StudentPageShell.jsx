@@ -2,7 +2,6 @@ import { UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../Logo.jsx'
 import StudentSidebar from './StudentSidebar.jsx'
-import NotificationBell from './NotificationBell.jsx'
 import { getCurrentUser, logoutMockUser } from '../../services/session.js'
 
 export default function StudentPageShell({
@@ -65,8 +64,6 @@ export default function StudentPageShell({
             </div>
 
             <div className="flex items-center gap-3">
-              <NotificationBell />
-
               <button
                 type="button"
                 onClick={() => navigate('/student/profile')}

@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StaffLayout from '../../../layouts/StaffLayout.jsx'
 import useStageQueue from '../../../hooks/useStageQueue.js'
@@ -13,10 +13,12 @@ function scopeText(request) {
     return `${request.copies} ${request.copies === 1 ? 'copy' : 'copies'}`
 }
 
-export default function DocumentGenerationDashboard() {
+export default function DocumentGenerationDashboard({ documentType: preset = '' }) {
     const [query, setQuery] = useState('')
-    const [typeFilter, setTypeFilter] = useState('ALL')
+    const [typeFilter, setTypeFilter] = useState(preset || 'ALL')
     const [flagFilter, setFlagFilter] = useState('ALL')
+
+    useEffect(() => setTypeFilter(preset || 'ALL'), [preset])
 
     const { applications, loading, error } = useStageQueue({
         stage: 'DOC_GENERATION',

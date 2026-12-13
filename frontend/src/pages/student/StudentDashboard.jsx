@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom'
 
 import Logo from '../../components/Logo.jsx'
 import StudentSidebar from '../../components/student/StudentSidebar.jsx'
-import NotificationBell from '../../components/student/NotificationBell.jsx'
 import { getCurrentUser, logoutMockUser } from '../../services/session.js'
 
 function getGreeting() {
@@ -174,8 +173,6 @@ export default function StudentDashboard() {
             </div>
 
             <div className="flex items-center gap-3">
-              <NotificationBell />
-
               <button
                 type="button"
                 onClick={() => navigate('/student/profile')}

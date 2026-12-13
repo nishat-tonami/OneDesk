@@ -77,6 +77,7 @@ import DeptHeadRequestList from './pages/staff/deptHead/DeptHeadRequestList.jsx'
 import DeptHeadRequestDetails from './pages/staff/deptHead/DeptHeadRequestDetails.jsx'
 import DeptHeadProfile from './pages/staff/deptHead/DeptHeadProfile.jsx'
 
+import StaffHistory from './pages/staff/StaffHistory.jsx'
 import { CLEARANCE_ROLES } from './services/clearanceConfig.js'
 
 function StudentRoute({ children }) {
@@ -695,6 +696,33 @@ export default function App() {
       />
 
       <Route
+        path="/staff/document-generation/transcripts"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationDashboard documentType="TRANSCRIPT" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/certificates"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationDashboard documentType="CERTIFICATE" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/grade-sheets"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <DocumentGenerationDashboard documentType="GRADE_SHEET" />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
         path="/staff/document-generation/profile"
         element={
           <ProtectedStaffRoute allowedRoles={['generator']}>
@@ -873,6 +901,72 @@ export default function App() {
         element={
           <ProtectedStaffRoute allowedRoles={['delivery']}>
             <DocumentDeliveryProfile />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      {/* Staff history: processed and waiting-on-student lists */}
+      <Route
+        path="/staff/application-verification/history"
+        element={
+          <ProtectedStaffRoute allowedRoles={['intake']}>
+            <StaffHistory
+              eyebrow="Application Verification Desk"
+              title="History"
+              detailBase="/staff/application-verification"
+            />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/dept-head/history"
+        element={
+          <ProtectedStaffRoute allowedRoles={['dept-head']}>
+            <StaffHistory
+              eyebrow="Department Head"
+              title="History"
+              detailBase="/staff/dept-head/requests"
+            />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-generation/history"
+        element={
+          <ProtectedStaffRoute allowedRoles={['generator']}>
+            <StaffHistory
+              eyebrow="Document Generation"
+              title="History"
+              detailBase="/staff/document-generation"
+            />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-verification/history"
+        element={
+          <ProtectedStaffRoute allowedRoles={['verifier']}>
+            <StaffHistory
+              eyebrow="Document Verification"
+              title="History"
+              detailBase="/staff/document-verification"
+            />
+          </ProtectedStaffRoute>
+        }
+      />
+
+      <Route
+        path="/staff/document-signing/history"
+        element={
+          <ProtectedStaffRoute allowedRoles={['signing']}>
+            <StaffHistory
+              eyebrow="Document Signing"
+              title="History"
+              detailBase="/staff/document-signing"
+            />
           </ProtectedStaffRoute>
         }
       />
