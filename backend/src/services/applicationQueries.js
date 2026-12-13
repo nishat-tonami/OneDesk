@@ -762,3 +762,73 @@ export async function listCollected({ documentType, q } = {}) {
 
     return { collected: rows };
 }
+// ---------- staff history: applications this person has acted on ----------
+
+const HISTORY_ACTIONS = ['APPROVE', 'REJECT', 'SEND_BACK', 'EDIT_REQUEST', 'COLLECTED'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// One row per application: the latest action by this user. Built from the activity log,
+// so it can't disagree with what actually happened.
+export async function listHistory(user, { documentType, from, to } = {}) {
+    if (documentType && !DOCUMENT_TYPES.includes(documentType)) {
+        throw new QueryError('Invalid document type', 400);
+    }
+
+    if ((from && !DATE_RE.test(from)) || (to && !DATE_RE.test(to))) {
+        throw new QueryError('Dates must look like 2026-12-31', 400);
+    }
+
+    const where = [];
+    const params = [user.id, HISTORY_ACTIONS];
+
+    if (documentType) {
+        where.push('a.document_type = ?');
+        params.push(documentType);
+    }
+
+    if (from) {
+        where.push('l.created_at >= ?');
+        params.push(from);
+    }
+
+    if (to) {
+        where.push('l.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+        params.push(to);
+    }
+
+    const [rows] = await pool.query(
+        `SELECT a.id,
+                a.application_no AS applicationNo,
+                a.document_type AS documentType,
+                a.certificate_type AS certificateType,
+                a.service_tier AS serviceTier,
+                a.status,
+                a.current_stage AS currentStage,
+                u.name AS studentName,
+                u.login_id AS registrationNo,
+                d.code AS departmentCode,
+                l.type AS myAction,
+                l.from_stage AS myStage,
+                l.remark AS myRemark,
+                l.created_at AS actedAt
+         FROM activity_logs l
+         JOIN applications a ON a.id = l.application_id
+         JOIN students s ON s.user_id = a.student_id
+         JOIN users u ON u.id = a.student_id
+         JOIN departments d ON d.id = s.department_id
+         WHERE l.id IN (
+                SELECT MAX(id)
+                FROM activity_logs
+                WHERE actor_id = ?
+                  AND application_id IS NOT NULL
+                  AND type IN (?)
+                GROUP BY application_id
+           )
+           ${where.length ? 'AND ' + where.join(' AND ') : ''}
+         ORDER BY l.id DESC
+         LIMIT 200`,
+        params,
+    );
+
+    return { history: rows };
+}
