@@ -13,6 +13,7 @@ import {
     listMine,
     listQueue,
     listCollected,
+    listHistory,
     getApplicationDetail,
     loadViewable,
     listMyAttachments,
@@ -77,6 +78,19 @@ router.get('/queue', requireAuth, requireRole(...STAFF_ROLES), async (req, res) 
             stage: req.query.stage ? String(req.query.stage) : undefined,
             documentType: req.query.documentType ? String(req.query.documentType) : undefined,
             waiting: req.query.waiting === '1',
+        }));
+    } catch (err) {
+        handleError(res, err);
+    }
+});
+
+// Applications this staff member has already acted on. Registered before /:id.
+router.get('/history', requireAuth, requireRole(...STAFF_ROLES), async (req, res) => {
+    try {
+        res.json(await listHistory(req.user, {
+            documentType: req.query.documentType ? String(req.query.documentType) : undefined,
+            from: req.query.from ? String(req.query.from) : undefined,
+            to: req.query.to ? String(req.query.to) : undefined,
         }));
     } catch (err) {
         handleError(res, err);
