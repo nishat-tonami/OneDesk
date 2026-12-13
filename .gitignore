@@ -10,3 +10,4 @@ backend/dist/
 Thumbs.db
 .vscode/
 .idea/
+backend/uploads/

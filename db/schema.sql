@@ -357,7 +357,6 @@ CREATE TABLE issued_documents (
   verified_at         DATETIME NULL,
   verification_notes  TEXT NULL,
   verification_checks JSON NULL,
-  verification_checks JSON NULL,                   -- not used yet (Verification checklist)
   signed_by           INT UNSIGNED NULL,
   signed_at           DATETIME NULL,
   delivered_by        INT UNSIGNED NULL,
